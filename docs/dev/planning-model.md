@@ -36,3 +36,34 @@ weights are comparable. An unestimated task contributes to the missing count.
 mean up, caps it at capacity and reports the sample count. No samples yields no estimate.
 `trackedMinutes` accepts half-open millisecond intervals, clips to the report window and
 measures their union. It cannot infer work from list residence.
+
+## Standalone planning note, version 1
+
+This note is separate from board files. The versioned payload is one reserved fenced block,
+with the opening marker at the start of its own line. An empty example:
+
+```starlane-planning
+{
+  "version": 1,
+  "areas": [],
+  "goals": [],
+  "links": [],
+  "weeks": [],
+  "days": [],
+  "reviews": []
+}
+```
+
+The exported `PlanningData` interface defines the shape. Area and goal IDs are stable.
+Each direct link binds one owning board path plus block ID to one goal. Its optional
+`qualifies` flag distinguishes qualifying events from preparation. Snapshots retain original
+identities even if a source is no longer available. A day contains its baseline and ordered
+changes. Reviews store a period, conclusion and next action. The test in
+`tests/unit/planning/note.test.ts` gives a populated example.
+
+`readPlanning` returns empty data for a note without this block. `writePlanning` validates both
+the current note and replacement, preserves surrounding prose verbatim, and keeps original
+formatting for unchanged data. Only reserved block content is managed. Treat all strings
+as inert text. Malformed, duplicated and unsupported blocks raise errors. Keep the original
+file intact and request manual repair. The codec does no file I/O. The adapter must enforce
+authorized storage paths, verify file revisions and avoid overwriting simultaneous edits.
