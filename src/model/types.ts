@@ -4,6 +4,8 @@ import { InlineField } from 'src/parsers/helpers/inlineMetadata';
 import { FileAccessor } from 'src/parsers/helpers/strings';
 import { KanbanSettings } from 'src/settings/types';
 
+import type { CardSize } from '../../packages/core/src/cards';
+
 export enum LaneSort {
   TitleAsc,
   TitleDsc,
@@ -85,9 +87,7 @@ export interface FileMetadata {
   [k: string]: PageData;
 }
 
-/** Card sizes (estimation), smallest first. Written as a tag such as `#size/M`. */
-export const CARD_SIZES = ['XS', 'S', 'M', 'L', 'XL'] as const;
-export type CardSize = (typeof CARD_SIZES)[number];
+export { CARD_SIZES, type CardSize } from '../../packages/core/src/cards';
 
 export interface ItemMetadata {
   dateStr?: string;

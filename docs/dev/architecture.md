@@ -223,3 +223,12 @@ Paths passed to `moveEntity`/`insertEntity` are *slot* paths counted before remo
   They can break on Obsidian updates — the e2e suite runs on the minimum and a pinned
   version, plus a daily run on the latest one (see `docs/dev/testing.md`).
 - **CSS**: every class is prefixed `kanban-starlane__` via `c('name')`.
+
+## Independent core
+
+The private npm workspace `packages/core` builds as ESM with TypeScript's ES2022 library
+and no host types. The plugin imports source modules so its esbuild bundle remains self-contained
+even before a standalone build. Card-size tags, estimates, completion-on-move policy and the
+lossless JSON block codec are shared. Obsidian resolves Tasks statuses and supplies file access.
+`npm run test:core` builds and runs the package in plain Node without the Vitest host shims.
+It runs as part of `npm run check`. See the [remaining extraction work](planning-roadmap.md).
