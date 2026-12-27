@@ -82,9 +82,10 @@ fails explicitly without a partial write.
 
 ## 6. Secretary, onboarding and delivery
 
-- [ ] Build the shared methodology and versioned Hermes, OpenClaw and generic instructions.
+- [x] Build the shared methodology and versioned Hermes, OpenClaw and generic instructions.
       Include the first conversation, goal discovery, project review, independent daily
       planning, weekly focus and review, period close and capacity coaching.
+      [Kit 1.0.0](../../agent-kit/README.md) · prompt assembly checks in `tests/unit/agentKit.test.ts`.
 - [ ] Deliver optional setup, permissions, schedule and delivery checks. Verify a real test
       notification and next run per supported platform, manual fallback, rerunning setup
       without duplicate jobs, permission revocation and stopping scheduled jobs.

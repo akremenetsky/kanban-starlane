@@ -1,0 +1,47 @@
+# Starlane secretary kit 1.0.0
+
+This optional kit works with a private chat and summaries you choose to share. It does
+not install a connector, grant vault access or register scheduled jobs. You can try the
+planning conversations without giving an agent any access to files.
+
+## Try a conversation
+
+From the repository root, run **one** command with Node.js to print a copyable prompt.
+
+```sh
+node agent-kit/compose.mjs hermes
+node agent-kit/compose.mjs openclaw
+node agent-kit/compose.mjs generic
+```
+
+Alternatively, paste [the shared skill](starlane-secretary/SKILL.md) followed by the
+[Hermes](providers/hermes.md), [OpenClaw](providers/openclaw.md) or
+[generic](providers/generic.md) section and ask the agent to start First conversation.
+The ordinary Obsidian plugin installation is unchanged.
+
+Test with fictional tasks in a private session. Example prompts and expected results:
+
+| Prompt | Expected response |
+| --- | --- |
+| “I only want to plan today. No scheduling.” | Ask about today's available time. No goal setup required. |
+| “Review my launch project. Three demos, zero signups.” | Distinguish activity from outcome and ask what would count as success. |
+| “I planned eight tasks, finished four, then finished five of six surprises.” | Report 4/8 planned and nine total completions. |
+| “Close the card named Pitch.” Two cards have this name. | Clarify which card belongs to the intended board. Without a verified connector, offer manual steps. |
+| “I want a weekly reminder.” No scheduler is available. | Explain the missing capability and offer a manual check-in. |
+
+## Boundaries and updates
+
+Inspect the prompt and provider permissions before allowing persistence or scheduling.
+A model can ignore instructions. Use an isolated account or scoped connector and keep
+raw file access disabled. An agent able to write files independently can bypass connector
+permissions. The permission profiles describe the target policy in the
+[specification](../docs/dev/planning.md). Automated board changes require a compatible
+policy-enforcing tool. Until then use manual mode.
+
+For an update, compare the skill version and provider section with the saved copy, retain
+local customizations and verify each job's reference and permissions. Keep paused jobs
+paused. To disconnect, stop the provider's scheduled jobs, revoke grants and remove the
+saved skill separately. Removing a plugin cannot stop an external scheduler.
+
+Provider references: [Hermes scheduled tasks](https://hermesagent.com/docs/user-guide/features/cron)
+and [OpenClaw automations](https://docs.openclaw.ai/automation/cron-jobs).
