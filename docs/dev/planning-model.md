@@ -1,0 +1,38 @@
+# Planning model
+
+The TypeScript entry point is `packages/core/src/planning/index.ts`. These pure functions
+do not read files, access the DOM, use the host clock or depend on Obsidian.
+
+## Dates and goals
+
+- Supply ISO calendar days (YYYY-MM-DD). Use `localDay(timestampMs, timeZone)` to convert
+  instants before aggregation. `period(kind, anchor, options)` returns inclusive boundaries
+  for the calendar period containing the anchor. Custom periods start at the anchor and
+  require an end. Open periods have no end. Week starts use Sunday 0 through Saturday 6,
+  defaulting to Monday. Persist the chosen week start when evaluating weekly goals.
+- `validateGoals(goals, areas)` checks references, cycles, thresholds, measurement values
+  and reviews. Resolve direct links before inherited links via `effectiveGoal`.
+- `goalProgress(goal, today, activities)` includes measurements and qualifying work up to
+  the earlier of today and period close. For same-day measurements the last supplied
+  value wins. Linear pace compares elapsed calendar days including today to raw progress.
+  Only the display bar is clamped. Open-ended goals omit linear pace.
+- Supply related completion events using owner board and stable block ID, after resolving
+  transfers. An archive event is never a completion. Preparatory work sets `qualifies` to
+  false. Linked copies and repeated completion of one card earn at most one credit in a
+  period, in the first qualifying week. Each genuine recurrence needs its own card ID.
+  Weekly goals count intersecting weeks including partial weeks, with an unchanged threshold.
+  Open goals count weeks through today.
+
+## Workload
+
+`startDay` copies card references, titles, estimates, focus and capacity into a baseline.
+Append ordered `DayChange` entries separately. `reviewDay` counts each owner/card once.
+Withdrawal preserves the original commitment. Adding the same card again reverses withdrawal.
+Reopening reverses completion without erasing evidence of the earlier action.
+
+`workload` groups estimates by unit and scale. Supply the same scale ID only when point
+weights are comparable. An unestimated task contributes to the missing count.
+`reserve` takes one interruption total per comparable prior period, rounds the arithmetic
+mean up, caps it at capacity and reports the sample count. No samples yields no estimate.
+`trackedMinutes` accepts half-open millisecond intervals, clips to the report window and
+measures their union. It cannot infer work from list residence.
