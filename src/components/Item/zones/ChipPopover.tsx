@@ -44,6 +44,7 @@ export function placePopover(
 interface ChipPopoverProps {
   anchor: HTMLElement;
   onClose: () => void;
+  focusFirst?: boolean;
   children: ComponentChildren;
 }
 
@@ -52,7 +53,7 @@ interface ChipPopoverProps {
  * it and pop-out windows get it in the right document. Closes on Escape, on a pointer down
  * outside it and on scroll (it would drift from its chip).
  */
-export function ChipPopover({ anchor, onClose, children }: ChipPopoverProps) {
+export function ChipPopover({ anchor, onClose, children, focusFirst }: ChipPopoverProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<PopoverPlacement | null>(null);
   const doc = anchor.ownerDocument;
@@ -70,6 +71,13 @@ export function ChipPopover({ anchor, onClose, children }: ChipPopoverProps) {
     );
   }, [anchor, win]);
 
+  useLayoutEffect(() => {
+    if (position && focusFirst)
+      ref.current
+        ?.querySelector<HTMLElement>('button, [tabindex="0"]')
+        ?.focus({ preventScroll: true });
+  }, [position, focusFirst]);
+
   useEffect(() => {
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target as Node;
@@ -79,6 +87,7 @@ export function ChipPopover({ anchor, onClose, children }: ChipPopoverProps) {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.stopPropagation();
+      if (focusFirst) anchor.focus({ preventScroll: true });
       onClose();
     };
     const onScroll = (e: Event) => {
@@ -93,7 +102,7 @@ export function ChipPopover({ anchor, onClose, children }: ChipPopoverProps) {
       doc.removeEventListener('keydown', onKeyDown, true);
       doc.removeEventListener('scroll', onScroll, true);
     };
-  }, [anchor, doc, onClose]);
+  }, [anchor, doc, onClose, focusFirst]);
 
   return createPortal(
     <div

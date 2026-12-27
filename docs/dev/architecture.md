@@ -146,6 +146,8 @@ a scroll. It is placed once, when it opens. Being outside the board root, popove
 gets no board/card CSS variables and no styles nested under `.kanban-starlane`: style it with
 top-level selectors. The table view renders its own cells and has no zones.
 
+The row measures its intrinsic chip widths and the +N button with a ResizeObserver from its own window. Lower-priority chips stay measurable but hidden while the overflow popover exposes their actions. Blocking state, dates and timers take priority over counts.
+
 ## Card relations
 
 Logic in `state/cardRelations.ts` (add, remove, resolve both sides, `pruneRelations`), format

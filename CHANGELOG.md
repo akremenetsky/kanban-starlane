@@ -3,6 +3,10 @@
 All notable changes to Kanban Starlane. Kanban Starlane is a modified version of the
 [Kanban plugin](https://github.com/mgmeyers/obsidian-kanban) by Matthew Meyers (2.0.51).
 
+## Unreleased
+
+- Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
+
 ## 0.4.0 — 2026-11-21
 
 ### Added

@@ -2,6 +2,7 @@
 import { Lang } from './en';
 
 const lang: Partial<Lang> = {
+  'More card details': 'Другие сведения о карточке',
   // main.ts
   'Open as kanban board': 'Открыть как Kanban-доску',
   'Create new board': 'Создать новую доску',

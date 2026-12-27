@@ -1,6 +1,7 @@
 // English
 
 const en = {
+  'More card details': 'More card details',
   // main.ts
   'Open as kanban board': 'Open as kanban board',
   'Create new board': 'Create new board',

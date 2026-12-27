@@ -62,3 +62,40 @@ describe('card zones', function () {
     expect(await browser.$$(`${cls('item-header')}, ${cls('item-footer')}`).length).toBe(0);
   });
 });
+
+describe('chip overflow', function () {
+  it('opens hidden actions and restores the row when space returns', async function () {
+    await resetWorkspace();
+    await obsidianPage.resetVault();
+    const content = md.replace('Plain', 'Call @{2026-10-14} @@{09:30} #size/XL').replace(
+      settings,
+      JSON.stringify({
+        'kanban-starlane': 'board',
+        'lane-width': 205,
+        'show-relative-date': true,
+        'show-card-size': true,
+      })
+    );
+    await browser.executeObsidian(
+      async ({ app }, path, text) => {
+        await app.vault.create(path, text);
+      },
+      BOARD,
+      content
+    );
+    await openBoard(BOARD);
+    const more = () => lane(0).$(cls('item-chip-more'));
+    await more().waitForDisplayed({ timeout: 3000 });
+    await more().click();
+    const picker = browser.$(cls('item-chip-popover')).$('[data-chip="size"]');
+    await picker.waitForDisplayed();
+    await picker.click();
+    await browser.$(cls('size-picker')).waitForDisplayed();
+    await browser.keys('Escape');
+    await browser.execute((selector) => {
+      document.querySelector<HTMLElement>(selector).style.width = '370px';
+    }, cls('lane-wrapper'));
+    await more().waitForDisplayed({ reverse: true });
+    await lane(0).$('[data-chip="size"]').waitForDisplayed();
+  });
+});
