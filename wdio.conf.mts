@@ -37,7 +37,7 @@ export const config: WebdriverIO.Config = {
     'wdio:obsidianOptions': {
       installerVersion,
       // Built by `npm run build` (main.js, manifest.json, styles.css).
-      plugins: ['./dist'],
+      plugins: ['./dist', ...(process.env.E2E_TASKS_DIR ? [process.env.E2E_TASKS_DIR] : [])],
       vault: 'tests/e2e/vaults/basic',
     },
     'goog:chromeOptions': {

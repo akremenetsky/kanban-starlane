@@ -1,17 +1,43 @@
 import { sendCardToLinkedBoard, transferBetweenBoards } from 'src/state/linkedMove';
 import { TransferJournal, recoverSource } from 'src/state/transferRecovery';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import { board } from '../../setup/fixtures';
 import { loadBoard } from '../../setup/harness';
 
-async function interrupted(mode: 'item' | 'lane' | 'replacement' = 'item') {
+async function interrupted(
+  mode: 'item' | 'lane' | 'replacement' | 'recurrence' | 'noHistory' = 'item'
+) {
   const from = 'Source.md',
     to = 'Target.md';
-  const start = board('kanban-starlane: board', '## A\n\n- [ ] Same ^card1\n- [ ] Same ^card2');
-  const end = board('kanban-starlane: board', '## A\n\n- [ ] Existing');
+  const recurring = mode === 'recurrence' || mode === 'noHistory';
+  const toggle = vi.fn(
+    () =>
+      '- [ ] Same 🔁 every day 📅 2030-01-16\n- [x] Same 🔁 every day 📅 2030-01-15 ✅ 2030-01-15'
+  );
+  const title = recurring ? 'Same 🔁 every day 📅 2030-01-15' : 'Same';
+  const start = board(
+    'kanban-starlane: board',
+    '## A\n\n- [ ] ' + title + ' ^card1\n- [ ] Same ^card2'
+  );
+  const end = board(
+    'kanban-starlane: board',
+    '## A\n\n' + (recurring ? '**Complete**\n' : '') + '- [ ] Existing'
+  );
   const src = await loadBoard(start, { path: from, contents: { [from]: start, [to]: end } });
-  const dst = await loadBoard(end, { path: to, contents: { [to]: end } });
+  const dst = await loadBoard(end, {
+    plugins: recurring
+      ? { 'obsidian-tasks-plugin': { apiV1: { executeToggleTaskDoneCommand: toggle } } }
+      : {},
+    path: to,
+    contents: { [to]: end },
+  });
+  if (mode === 'noHistory') {
+    const setting = src.stateManager.getSetting.bind(src.stateManager);
+    vi.spyOn(src.stateManager, 'getSetting').mockImplementation((key) =>
+      key === 'card-history' ? false : setting(key)
+    );
+  }
   const app = src.app;
   app.vault.getFileByPath = (name: string) =>
     name === from ? src.stateManager.file : app.vault.getAbstractFileByPath(name);
@@ -56,7 +82,7 @@ async function interrupted(mode: 'item' | 'lane' | 'replacement' = 'item') {
   const [record] = fresh.records();
   expect(record).toBeDefined();
   expect(JSON.stringify(saved)).not.toContain('Same');
-  return { src, app, record, copy, start, from, to };
+  return { src, app, record, copy, start, from, to, toggle };
 }
 it('finishes exactly one removal and accepts an already finished source', async () => {
   const { src, app, record, copy, from, to } = await interrupted();
@@ -112,5 +138,31 @@ it('refuses removal if the original also required a different edit', async () =>
   await expect(recoverSource(src.stateManager, record, () => true)).rejects.toThrow(
     'Cannot reproduce'
   );
+  expect(app.vault.writes).toHaveLength(0);
+});
+
+it.each(['recurrence', 'noHistory'] as const)(
+  'restores the exact next task without invoking Tasks again (%s)',
+  async (mode) => {
+    const { src, app, record, from, to, copy, toggle } = await interrupted(mode);
+    expect(copy).toContain('[x] Same 🔁 every day 📅 2030-01-15');
+    await recoverSource(src.stateManager, record, () => true);
+    const result = app.vault.contents.get(from);
+    expect(result).toContain('[ ] Same 🔁 every day 📅 2030-01-16');
+    expect(result).not.toContain('^card1');
+    expect(result.match(/🔁/g)).toHaveLength(1);
+    expect(result.match(/"type":"created"/g) ?? []).toHaveLength(mode === 'recurrence' ? 1 : 0);
+    expect(app.vault.contents.get(to)).toBe(copy);
+    expect(toggle).toHaveBeenCalledTimes(1);
+  }
+);
+
+it('refuses a different recurrence date even when the saved boards still match', async () => {
+  const { src, app, record, start, from } = await interrupted('recurrence');
+  record.occurrence.dates[0][1] = '2030-01-17';
+  await expect(recoverSource(src.stateManager, record, () => true)).rejects.toThrow(
+    'Cannot reproduce'
+  );
+  expect(app.vault.contents.get(from)).toBe(start);
   expect(app.vault.writes).toHaveLength(0);
 });

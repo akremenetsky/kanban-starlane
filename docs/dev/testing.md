@@ -83,3 +83,20 @@ Only linked lanes use it so far; tree operations are unit-tested in
 `npm run dev` builds in watch mode into `test-vault/` (see `test-vault/README.md`).
 Set `OBSIDIAN_PLUGIN_DIR=/path/to/vault/.obsidian/plugins/kanban-starlane` to also install
 into another vault.
+
+## Optional Tasks integration
+
+Use a clean installation of Obsidian Tasks with default settings in the project
+test vault. The integration spec runs separately because the repository does
+not distribute Tasks. WDIO loads it in disposable profiles alongside Starlane.
+Tested with Tasks 8.4.0.
+
+```sh
+unset OBSIDIAN_PLUGIN_DIR
+E2E_VERSIONS=all E2E_TASKS_DIR=./test-vault/.obsidian/plugins/obsidian-tasks-plugin \
+  npm run test:e2e -- --spec tests/e2e/integrations/tasks.e2e.ts
+```
+
+The spec pauses a cross-board move after the destination save and reloads
+Obsidian. It checks the completed copy, the next due date and the weekly link.
+The regular suite covers the same interruption for ordinary cards and whole lanes.

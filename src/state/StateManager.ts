@@ -260,9 +260,9 @@ export class StateManager {
   }
 
   // A cross-board transfer must know the exact resulting revision before the first write.
-  prepareEdit(next: Board) {
+  prepareEdit(next: Board, at?: string) {
     if (!this.state || !next || next === this.state || this.hasError()) return next;
-    if (this.getSetting('card-history') !== false) next = recordCardHistory(this.state, next);
+    if (this.getSetting('card-history') !== false) next = recordCardHistory(this.state, next, at);
     return pruneEpics(this.state, pruneRelations(this.state, next));
   }
 

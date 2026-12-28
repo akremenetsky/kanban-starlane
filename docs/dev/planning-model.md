@@ -142,10 +142,13 @@ and saves a vault-local entry under `kanban-starlane:board-transfers:v1`. Each e
 contains an operation ID, paths, source position, linked slot and optional lane
 collapse information, block ID mapping, optional planning folder and original
 day and week. SHA-256 digests identify the original source and both intended
-results. No note text is stored. An unavailable journal stops the transfer.
+results. For a recurring task whose title changes only at ISO dates, the entry
+also stores changed date offsets and values, the checkbox mark and, when present,
+the new block ID and creation timestamp. It stores no card title or note body. An unavailable journal stops the transfer.
 
 The recovery command requires closed files and explicit selection. It never
-inserts a second copy. It checks the destination and reconstructs the removal
+inserts a second copy or calls the Tasks completion command. It checks the
+destination and reconstructs the removal or next occurrence
 from the exact original source revision. A different result, including a
 recurring replacement that cannot be reproduced, requires manual review.
 The source revision is checked inside Vault.process. An already saved source
