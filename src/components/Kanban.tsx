@@ -11,9 +11,11 @@ import { Sortable } from 'src/dnd/components/Sortable';
 import { createHTMLDndHandlers } from 'src/dnd/managers/DragManager';
 import { t } from 'src/lang/helpers';
 import { DataTypes } from 'src/model/types';
+import { planningAccess, resolvePlan } from 'src/planning/cardAccess';
 import { StateManager } from 'src/state/StateManager';
 import { BoardFilter, addFilterTag, collectTags, emptyFilter } from 'src/state/boardFilter';
 import { getBoardModifiers } from 'src/state/boardModifiers';
+import type { LaneEntry } from 'src/state/linkedLanes';
 import { KanbanView } from 'src/view/KanbanView';
 
 import { FilterBar, FilterOption } from './FilterBar';
@@ -21,7 +23,7 @@ import { Icon } from './Icon/Icon';
 import { Lanes } from './Lane/Lane';
 import { LaneForm } from './Lane/LaneForm';
 import { TableView } from './Table/Table';
-import { KanbanContext, SearchContext } from './context';
+import { BoardPlan, KanbanContext, SearchContext } from './context';
 import { baseClassName, c, useSearchValue } from './helpers';
 import { LinkedLanesContext, getLaneEntries, useLinkedBoards } from './linkedLanes';
 
@@ -74,6 +76,34 @@ export const Kanban = ({ view, stateManager }: KanbanProps) => {
   const boardView = view.useViewState(FRONTMATTER_KEY);
   const showFilter = stateManager.useSetting('show-filter');
   const linkedLanes = useLinkedBoards(view, stateManager);
+
+  const service = planningAccess.get(view.app);
+  const [planVersion, setPlanVersion] = useState(0);
+  useEffect(() => service?.subscribe(() => setPlanVersion((v) => v + 1)), [service]);
+  const plan = useMemo<BoardPlan>(() => {
+    if (!boardData || !service || service.enabled === false || boardView === 'table')
+      return undefined;
+    const signals: BoardPlan = new Map();
+    for (const lane of boardData.children) {
+      const entries =
+        getLaneEntries(lane, linkedLanes) ??
+        lane.children.map((item): LaneEntry => ({ item, source: null }));
+      for (const { item, source } of entries) {
+        const owner = source ? linkedLanes.boards.get(source)?.board : boardData;
+        if (owner)
+          signals.set(
+            item,
+            resolvePlan(owner, item, source ?? filePath, (p, id) => service.get(p, id))
+          );
+      }
+    }
+    return signals;
+  }, [boardData, boardView, linkedLanes, filePath, service, planVersion]);
+
+  useEffect(() => {
+    if (!plan && (filter.focus || filter.goal || filter.epic))
+      setFilter({ tags: filter.tags, boards: filter.boards });
+  }, [plan, filter]);
 
   const closeFilter = useCallback(() => {
     setFilter(emptyFilter);
@@ -229,11 +259,12 @@ export const Kanban = ({ view, stateManager }: KanbanProps) => {
       view,
       stateManager,
       viewStateManager: stateManager,
+      plan,
       laneCount,
       boardModifiers,
       filePath,
     };
-  }, [view, stateManager, boardModifiers, filePath, dateColors, tagColors, laneCount]);
+  }, [view, stateManager, boardModifiers, filePath, dateColors, tagColors, laneCount, plan]);
 
   // Tags of the cards the view shows: the table has no linked cards.
   const filterTags = useMemo(() => {
@@ -292,7 +323,8 @@ export const Kanban = ({ view, stateManager }: KanbanProps) => {
     setSearchQuery,
     setDebouncedSearchQuery,
     setIsSearching,
-    linkedLanes
+    linkedLanes,
+    plan
   );
 
   return (
@@ -350,6 +382,7 @@ export const Kanban = ({ view, stateManager }: KanbanProps) => {
               {showFilter && isFilterOpen && (
                 <FilterBar
                   app={view.app}
+                  plan={plan}
                   filter={filter}
                   setFilter={setFilter}
                   tags={filterTags}

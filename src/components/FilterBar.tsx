@@ -1,9 +1,10 @@
 import { AbstractInputSuggest, App } from 'obsidian';
 import { useEffect, useRef } from 'preact/compat';
 import { t } from 'src/lang/helpers';
-import { BoardFilter, TagCount, addFilterTag } from 'src/state/boardFilter';
+import { BoardFilter, TagCount, addFilterTag, isFilterActive } from 'src/state/boardFilter';
 
 import { Icon } from './Icon/Icon';
+import type { BoardPlan } from './context';
 import { c } from './helpers';
 
 export interface FilterOption {
@@ -132,6 +133,7 @@ function Chip({ label, color, onRemove }: { label: string; color?: string; onRem
 
 export interface FilterBarProps {
   app: App;
+  plan?: BoardPlan;
   filter: BoardFilter;
   setFilter: (filter: BoardFilter) => void;
   tags: TagCount[];
@@ -144,6 +146,7 @@ export interface FilterBarProps {
 /** The tag/board filter row under the board header. */
 export function FilterBar({
   app,
+  plan,
   filter,
   setFilter,
   tags,
@@ -151,6 +154,15 @@ export function FilterBar({
   focusKey,
   onClose,
 }: FilterBarProps) {
+  const goals = new Set<string>();
+  const epics = new Map<string, string>();
+  plan?.forEach(({ goal, epic, epicTitle }) => {
+    if (goal) goals.add(goal);
+    if (epic) epics.set(epic, epicTitle);
+  });
+  if (filter.goal) goals.add(filter.goal);
+  if (filter.epic && !epics.has(filter.epic)) epics.set(filter.epic, t('Epic'));
+
   const selectedTags = new Set(filter.tags.map((tag) => tag.toLocaleLowerCase()));
   const tagOptions = tags
     .filter((tag) => !selectedTags.has(tag.tag.toLocaleLowerCase()))
@@ -158,7 +170,7 @@ export function FilterBar({
   const boardOptions = boards.filter((b) => !filter.boards.includes(b.value));
   const showBoards = boards.length > 1;
   const escape = () => {
-    if (!filter.tags.length && !filter.boards.length) onClose();
+    if (!isFilterActive(filter)) onClose();
   };
 
   return (
@@ -208,6 +220,50 @@ export function FilterBar({
             onEscape={escape}
           />
         </div>
+      )}
+      {plan && (
+        <>
+          <button
+            type="button"
+            className={c('filter-focus')}
+            aria-pressed={!!filter.focus}
+            onClick={() => setFilter({ ...filter, focus: !filter.focus })}
+          >
+            ✦ {t('Weekly focus only')}
+          </button>
+          {goals.size > 0 && (
+            <select
+              className={c('filter-plan')}
+              aria-label={t('All goals')}
+              value={filter.goal ?? ''}
+              onChange={(e) => setFilter({ ...filter, goal: e.currentTarget.value || undefined })}
+            >
+              <option value="">{t('All goals')}</option>
+              {Array.from(goals)
+                .sort()
+                .map((title) => (
+                  <option key={title} value={title}>
+                    {title}
+                  </option>
+                ))}
+            </select>
+          )}
+          {epics.size > 0 && (
+            <select
+              className={c('filter-plan')}
+              aria-label={t('All epics')}
+              value={filter.epic ?? ''}
+              onChange={(e) => setFilter({ ...filter, epic: e.currentTarget.value || undefined })}
+            >
+              <option value="">{t('All epics')}</option>
+              {Array.from(epics).map(([id, title]) => (
+                <option key={id} value={id}>
+                  {title}
+                </option>
+              ))}
+            </select>
+          )}
+        </>
       )}
       <a
         className={`${c('filter-clear')} clickable-icon`}

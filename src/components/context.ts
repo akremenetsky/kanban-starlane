@@ -1,12 +1,15 @@
 import { createContext } from 'preact/compat';
 import { IntersectionObserverHandler } from 'src/dnd/managers/ScrollManager';
 import { Item, Lane, LaneSort } from 'src/model/types';
+import type { resolvePlan } from 'src/planning/cardAccess';
 import { StateManager } from 'src/state/StateManager';
 import { BoardFilter } from 'src/state/boardFilter';
 import { BoardModifiers } from 'src/state/boardModifiers';
 import { KanbanView } from 'src/view/KanbanView';
 
+export type BoardPlan = Map<Item, ReturnType<typeof resolvePlan>>;
 export interface KanbanContextProps {
+  plan?: BoardPlan;
   filePath?: string;
   stateManager: StateManager;
   boardModifiers: BoardModifiers;

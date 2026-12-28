@@ -8,7 +8,7 @@ import { StateManager } from 'src/state/StateManager';
 import { BoardFilter, isFilterActive, itemPassesFilter } from 'src/state/boardFilter';
 import { LaneEntry } from 'src/state/linkedLanes';
 
-import { SearchContextProps } from './context';
+import { BoardPlan, SearchContextProps } from './context';
 import { LinkedLanesContextProps, getLaneEntries } from './linkedLanes';
 
 export const baseClassName = CSS_PREFIX;
@@ -96,7 +96,8 @@ export function useSearchValue(
   setSearchQuery: Dispatch<StateUpdater<string>>,
   setDebouncedSearchQuery: Dispatch<StateUpdater<string>>,
   setIsSearching: Dispatch<StateUpdater<boolean>>,
-  linkedLanes?: LinkedLanesContextProps
+  linkedLanes?: LinkedLanesContextProps,
+  plan?: BoardPlan
 ) {
   return useMemo<SearchContextProps>(() => {
     query = query.trim().toLocaleLowerCase();
@@ -114,7 +115,8 @@ export function useSearchValue(
           lane.children.map((item): LaneEntry => ({ source: null, item }));
         entries.forEach(({ source, item }) => {
           if (query && !item.data.titleSearch.includes(query)) return;
-          if (filterActive && !itemPassesFilter(item, source ?? filePath, filter)) return;
+          if (filterActive && !itemPassesFilter(item, source ?? filePath, filter, plan?.get(item)))
+            return;
           laneMatched = true;
           items.add(item);
         });
@@ -143,5 +145,5 @@ export function useSearchValue(
         }
       },
     };
-  }, [board, query, filter, filePath, setSearchQuery, setDebouncedSearchQuery, linkedLanes]);
+  }, [board, query, filter, filePath, setSearchQuery, setDebouncedSearchQuery, linkedLanes, plan]);
 }

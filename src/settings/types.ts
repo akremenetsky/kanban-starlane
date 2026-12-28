@@ -13,6 +13,7 @@ export const QUICK_ACTIONS = [
   'size',
   'relate',
   'epic',
+  'focus',
   'next-lane',
   'move-to-lane',
   'note',

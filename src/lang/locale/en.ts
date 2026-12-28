@@ -1,6 +1,17 @@
 // English
 
 const en = {
+  'Add to weekly focus': 'Add to weekly focus',
+  'Remove from weekly focus': 'Remove from weekly focus',
+  'Choose a goal': 'Choose a goal',
+  'Goal from epic': 'Goal from epic',
+  'Card goal': 'Card goal',
+  'Toggle weekly focus': 'Toggle weekly focus',
+  'Cannot identify this card': 'Cannot identify this card',
+  'Could not update the plan': 'Could not update the plan',
+  'Weekly focus only': 'Weekly focus only',
+  'All goals': 'All goals',
+  'All epics': 'All epics',
   'More card details': 'More card details',
   // main.ts
   'Open as kanban board': 'Open as kanban board',

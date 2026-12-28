@@ -2,6 +2,17 @@
 import { Lang } from './en';
 
 const lang: Partial<Lang> = {
+  'Add to weekly focus': 'Добавить в фокус недели',
+  'Remove from weekly focus': 'Убрать из фокуса недели',
+  'Choose a goal': 'Выбрать цель',
+  'Goal from epic': 'Цель эпика',
+  'Card goal': 'Цель карточки',
+  'Toggle weekly focus': 'Включить или выключить фокус недели',
+  'Cannot identify this card': 'Не удалось определить карточку',
+  'Could not update the plan': 'Не удалось обновить план',
+  'Weekly focus only': 'Только фокус недели',
+  'All goals': 'Все цели',
+  'All epics': 'Все эпики',
   'More card details': 'Другие сведения о карточке',
   // main.ts
   'Open as kanban board': 'Открыть как Kanban-доску',

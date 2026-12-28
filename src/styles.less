@@ -2468,3 +2468,20 @@ body:not(.native-scrollbars) .kanban-starlane__scroll-container::-webkit-scrollb
     flex-wrap: wrap;
   }
 }
+
+.kanban-starlane__item-focus.clickable-icon {
+  align-self: flex-start;
+  flex: none;
+  color: var(--text-accent);
+  padding: 0 4px;
+  line-height: inherit;
+}
+
+.kanban-starlane__filter-focus[aria-pressed='true'] {
+  background-color: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+.kanban-starlane__filter-plan {
+  max-width: min(14em, 100%);
+}

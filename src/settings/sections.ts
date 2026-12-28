@@ -194,6 +194,7 @@ function renderQuickActions(ctx: SettingsContext) {
     size: t('Set size'),
     relate: t('Add relation'),
     epic: t('Epic'),
+    focus: t('Toggle weekly focus'),
     'next-lane': t('Move to next list'),
     'move-to-lane': t('Move to list'),
     note: t('Open or create note'),
