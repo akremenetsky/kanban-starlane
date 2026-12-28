@@ -51,16 +51,14 @@ function Week({ store }: { store: PlanningStore }) {
   const { week } = store;
   const list = week.outcomes.flatMap((o) => o.cards);
   const entries = list.map((card) => store.describe(card)?.entry).filter(Boolean);
-  const earlier = store.data.weeks
-    .filter((w) => w.start < week.start)
-    .sort((a, b) => b.start.localeCompare(a.start))[0];
+  const earlier = store.precedingWeek;
   const carry =
     earlier?.outcomes
       .flatMap((o) => o.cards)
       .filter(
         (item) =>
           !list.some((card) => same(card, item)) &&
-          !store.describe(item)?.done &&
+          store.describe(item)?.done === false &&
           !store.describe(item)?.archived
       ) ?? [];
   return (
@@ -168,8 +166,18 @@ function Day({ store }: { store: PlanningStore }) {
         return v && !v.archived && !v.done;
       })
   );
-  const baseline =
-    day?.cards ?? selected.map((card) => store.describe(card)?.entry).filter(Boolean);
+  const previous = store.previousOpen;
+  const entry = (card: CardRef) => {
+    const current = store.describe(card);
+    if (!current || current.done || current.archived) return;
+    return previous.some((i) => same(i.card, card))
+      ? { ...current.entry, carryOver: true }
+      : current.entry;
+  };
+  const baseline = day?.cards ?? selected.map(entry).filter(Boolean);
+  const candidates = previous.filter(
+    (i) => entry(i.card) && !selected.some((c) => same(c, i.card))
+  );
   const added = day?.changes.flatMap((ch) => (ch.type === 'add' ? [ch.item] : [])) ?? [];
   const visible = [...baseline, ...added];
   const update = (change: DayChange) =>
@@ -177,6 +185,17 @@ function Day({ store }: { store: PlanningStore }) {
       ...data,
       days: data.days.map((d) => (d === day ? { ...d, changes: [...d.changes, change] } : d)),
     });
+  const withdrawal = (card: CardRef) =>
+    day.changes.some((ch) => ch.type === 'withdraw' && same(ch.card, card)) ? (
+      <small>{t('Withdrawn')}</small>
+    ) : (
+      <button
+        className={c('planning-withdraw')}
+        onClick={() => void update({ type: 'withdraw', card })}
+      >
+        {t('Withdraw')}
+      </button>
+    );
   const suggestion = reserve(
     { unit: 'cards', amount: day?.capacity?.amount ?? capacity },
     data.days
@@ -192,6 +211,7 @@ function Day({ store }: { store: PlanningStore }) {
         {baseline.map((item) => (
           <div key={cardKey(item.card)} className={c('planning-row')}>
             <Task store={store} card={item.card} title={item.title} />
+            {item.carryOver && <small>{t('Carried over')}</small>}
             {!day ? (
               <button
                 title={t('Remove')}
@@ -199,20 +219,30 @@ function Day({ store }: { store: PlanningStore }) {
               >
                 ×
               </button>
-            ) : day.changes.some((ch) => ch.type === 'withdraw' && same(ch.card, item.card)) ? (
-              <small>{t('Withdrawn')}</small>
             ) : (
-              <button onClick={() => void update({ type: 'withdraw', card: item.card })}>
-                {t('Withdraw')}
-              </button>
+              withdrawal(item.card)
             )}
           </div>
         ))}
+        {!day && candidates.length > 0 && (
+          <details className={c('planning-carry')}>
+            <summary>{t('Reconsider unfinished work')}</summary>
+            {candidates.map(({ card }) => (
+              <button key={cardKey(card)} onClick={() => setSelected((prev) => [...prev, card])}>
+                ＋ {entry(card).title} · {card.board}
+              </button>
+            ))}
+          </details>
+        )}
         {day && (
           <>
             <h3>{t('Added later')}</h3>
             {added.map((item) => (
-              <Task key={cardKey(item.card)} store={store} card={item.card} title={item.title} />
+              <div key={cardKey(item.card)} className={c('planning-row')}>
+                <Task store={store} card={item.card} title={item.title} />
+                {item.carryOver && <small>{t('Carried over')}</small>}
+                {withdrawal(item.card)}
+              </div>
             ))}
           </>
         )}
@@ -220,9 +250,9 @@ function Day({ store }: { store: PlanningStore }) {
           className={c('planning-choose')}
           onClick={() =>
             store.pick((card) => {
-              const value = store.describe(card);
-              if (!value || value.done || visible.some((i) => same(i.card, card))) return;
-              if (day) void update({ type: 'add', item: value.entry });
+              const value = entry(card);
+              if (!value || visible.some((i) => same(i.card, card))) return;
+              if (day) void update({ type: 'add', item: value });
               else setSelected((prev) => [...prev, card]);
             })
           }
@@ -328,7 +358,8 @@ function Review({ store }: { store: PlanningStore }) {
               {v.addedDone} / {v.added} · {t('Total completed')} · {v.totalDone}
             </p>
             <small>
-              {t('Withdrawn')} · {v.withdrawn} · {t('Reopened')} · {v.reopened}
+              {t('Carried over')} · {v.carried} · {t('Withdrawn')} · {v.withdrawn} · {t('Reopened')}{' '}
+              · {v.reopened}
             </small>
           </article>
         );

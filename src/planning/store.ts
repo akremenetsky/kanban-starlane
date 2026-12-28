@@ -20,6 +20,7 @@ import {
   emptyPlanning,
   period,
   readPlanning,
+  unfinishedCards,
   writePlanning,
 } from '../../packages/core/src/planning';
 import { type PlanCardAccess } from './cardAccess';
@@ -128,9 +129,9 @@ export class PlanningStore implements PlanCardAccess {
   private boardChanged = () => {
     this.notify();
     this.dirtyDay = true;
-    this.syncDay();
+    void this.syncDay();
   };
-  private syncDay() {
+  private async syncDay() {
     if (this.writing || this.stopped || !this.configured || !this.dirtyDay) return;
     this.dirtyDay = false;
     const day = this.data.days.find((d) => d.day === this.today);
@@ -151,7 +152,7 @@ export class PlanningStore implements PlanCardAccess {
       if (current.done !== done) changes.push({ type: current.done ? 'complete' : 'reopen', card });
     }
     if (changes.length !== day.changes.length)
-      void this.save({
+      await this.save({
         ...this.data,
         days: this.data.days.map((d) => (d === day ? { ...d, changes } : d)),
       });
@@ -194,9 +195,22 @@ export class PlanningStore implements PlanCardAccess {
     await this.hydrate();
   }
 
+  get precedingWeek() {
+    return this.data.weeks
+      .filter((w) => w.start < this.start)
+      .sort((a, b) => b.start.localeCompare(a.start))[0];
+  }
+  get previousOpen() {
+    const last = this.data.days
+      .filter((d) => d.day < this.today)
+      .sort((a, b) => b.day.localeCompare(a.day))[0];
+    return last ? unfinishedCards(last) : [];
+  }
   private async hydrate() {
     const paths = new Set([
       ...this.data.links.map((l) => l.card.board),
+      ...this.previousOpen.map((i) => i.card.board),
+      ...(this.precedingWeek?.outcomes.flatMap((o) => o.cards.map((c) => c.board)) ?? []),
       ...this.week.outcomes.flatMap((o) => o.cards.map((c) => c.board)),
       ...this.data.days
         .filter((d) => d.day === this.today)
@@ -206,6 +220,8 @@ export class PlanningStore implements PlanCardAccess {
         ]),
     ]);
     for (const path of paths) await this.load(path);
+    this.dirtyDay = true;
+    await this.syncDay();
     this.notify();
   }
 
@@ -264,7 +280,7 @@ export class PlanningStore implements PlanCardAccess {
       return false;
     } finally {
       this.writing = false;
-      this.syncDay();
+      void this.syncDay();
     }
   }
 

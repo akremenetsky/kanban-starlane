@@ -37,13 +37,15 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Workspace | dd1acb7, 19 local Obsidian specs | Today, week, goals and review. Day sync and reopened tasks verified together in planning.e2e.ts |
 | Integration | Merged #48, 9d15559, feature/planning-integration, includes the work from #44 and #47. 438 Vitest and seven Node tests passed. 42 Obsidian specs passed across both versions during integration. Docs build passed | CI passed. Check UI permissions and mobile coverage |
 | Background revisions | 9ac57c1 on top of #48. 441 Vitest, seven Node tests and 21 pinned Obsidian specs passed. Tests cover a restore with and without notification and an older read resolving late | Standalone writers still have no lock shared with live Obsidian |
-| Shared status decisions | #49, 95cbbdc, 442 Vitest and eight Node tests. Core statusTransition and statusEvent used by both hosts. UI and standalone fixture agree through reopening | Custom Tasks execution remains host-only. No live CLI writer support |
-| Period reviews | feature/planning-reports. 443 Vitest, eight Node tests, 21 pinned specs, expanded two-board review spec on both versions and docs build passed | Markdown preview and clipboard export with day and group totals. Historical metrics, lead times and stalled work remain open |
+| Shared status decisions | Merged #49, 95cbbdc, 442 Vitest and eight Node tests. Core statusTransition and statusEvent used by both hosts. UI and standalone fixture agree through reopening | Custom Tasks execution remains host-only. No live CLI writer support |
+| Period reviews | #50, 58e03e6, feature/planning-reports. 443 Vitest, eight Node tests, 21 pinned specs, expanded two-board review spec on both versions and docs build passed | Markdown preview and clipboard export with day and group totals. Historical metrics, lead times and stalled work remain open |
+| Daily reconciliation | fix/day-reconciliation. 445 Vitest, eight Node tests, 42 Obsidian specs and docs build passed locally. Reconcile current day at load, suggest previous open work and count carry-over. No invented historical events | Test delayed indexing and multi-device edits separately |
 
-**Next engineering action:** reconcile #49 and the PR for `feature/planning-reports` with
-GitHub before resuming. #48 already contains the changes from #44 and #47. Continue from
-the merged main or the latest unmerged branch. Check for stale board data after reload,
-including changes made with Obsidian closed. Expand safe storage coordination in section 1.
+**Next engineering action:** reconcile the latest planning PRs with GitHub. #48 already
+contains the changes from #44 and #47. Continue from the merged main or the latest
+unmerged branch. Check the current limitation in [standalone](standalone.md) before
+implementing coordination for a running Obsidian host. Test unsaved views and a delayed
+writer against a disposable vault. Keep the plugin install unchanged.
 Do not infer completion from an archive or invent completion timestamps.
 Physical mobile validation and real delivery are still unverified.
 
@@ -112,7 +114,7 @@ fails explicitly without a partial write.
 
 - [ ] Select weekly outcomes and original tasks across boards, with or without goals. Keep
       the pane and full view consistent. Support manual rollover and flag inactive work.
-- [ ] Capture the morning plan. Track work added later, removals, reopening and carry-over.
+- [x] Capture the morning plan. Track work added later, removals, reopening and carry-over.
       Verify eight planned, six added, four planned and five added tasks completed. Report
       4/8 planned and 9 completed overall. Preserve the baseline after edits.
 - [ ] Show counts and comparable size weights, missing estimates and interruption reserves.

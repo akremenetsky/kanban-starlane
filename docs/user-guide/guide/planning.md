@@ -51,3 +51,16 @@ when you exclude a board. Review goal names before sharing.
 Daily totals count each original card once per day. A carried card can appear on several
 days and a tagged card in several groups. Days without a snapshot include future dates.
 The report counts planned and added cards. It does not estimate hours.
+
+## Start the next day
+
+Before starting a day, expand **Reconsider unfinished work** to select tasks from the
+last recorded plan. Completed, archived, unavailable and withdrawn cards are excluded.
+Weekly focus can already include a previous task. Review the suggestions and remove any
+you do not intend to take on. Starting the day marks repeated commitments as carried over.
+You can withdraw a planned or later addition without removing it from its original board.
+
+On loading the plan, Starlane checks today's recorded card states against the available
+boards. It can catch a completion or reopening made offline. It leaves earlier days intact.
+Only the final observable status can be recovered. Missing transitions and the time spent
+on a task cannot be reconstructed from this check.
