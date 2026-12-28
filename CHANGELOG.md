@@ -6,6 +6,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 ## Unreleased
 
 ### Added
+- Explain where to find linked cards in table view and what stays active when planning controls are hidden.
 - Preview affected epics and additional blocked cards before changing the archive policy.
 - Refresh open boards and daily plans when Tasks completion statuses change.
 - Defer unrelated metadata refreshes during board transfers so they do not interrupt a move.

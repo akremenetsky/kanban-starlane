@@ -118,6 +118,7 @@ describe('filter', function () {
     await openBoard(TAGGED);
     await browser.executeObsidianCommand('kanban-starlane:view-table');
     await browser.$(cls('table-wrapper')).waitForExist();
+    expect(await browser.$(cls('table-scope')).isExisting()).toBe(false);
     const rows = () => browser.$$(`${cls('table-wrapper')} tbody tr`).length;
     await expectEventually(rows, 5);
 

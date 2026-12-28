@@ -64,11 +64,12 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Linked completion routing | Merged #66, 4c45613. 495 Vitest, ten Node tests. All 27 pinned specs from #65 passed. Four additional linked checkbox cases passed on each Obsidian version. The viewing board stays byte-identical after closing and the owner retains the mark, history and destination on reopen. | Tasks alternate DONE routing uses a simulated Tasks API. |
 | Metadata refresh during transfer | Merged #67, 7e7cadc. A regression test reproduced an interrupted move after metadata invalidation. Delay unrelated refreshes until both saves settle. Three consecutive transferHistory.e2e.ts runs passed on both Obsidian versions under Xvfb. | Real edits still interrupt the transfer. |
 | Live Tasks completion | #68, fix/live-task-statuses. Tasks 8.4.0 on both desktop versions. A saved status change on an open board updates the quick action, styling, blockers, epic count, qualifying goal events and day plan. Board bytes remain unchanged. | Uses the installed Tasks settings format. Direct edits outside Tasks are not monitored. |
-| Archive impact | feature/archive-impact. 501 Vitest and ten Node tests. Both desktop versions verified the preview, epic totals, blockers and goal and day history. | Keep the previous policy by default. |
+| Archive impact | #69, feature/archive-impact. 501 Vitest and ten Node tests. Both desktop versions verified the preview, epic totals, blockers and goal and day history. | Keep the previous policy by default. |
+| Planning across views | feature/planning-view-scope. Both desktop versions verified linked cards in board and list, own rows in table, one daily event with controls hidden and focus restored on return. | Mobile layout remains unverified. |
 
-**Next engineering action:** reconcile #68 and feature/archive-impact with main.
+**Next engineering action:** reconcile #68, #69 and feature/planning-view-scope with main.
 The owner authorized pushing, opening ordinary PRs and merging after green CI.
-Continue section 3 with navigation across board, table and list and visibility independent of day collection.
+Continue section 3 with the resizable weekly pane, independent scrolling and compact mobile layout.
 #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
 
@@ -162,7 +163,7 @@ fails explicitly without a partial write.
 - [x] Implement priority-aware +N overflow and check 205, 272 and 370 px (overflow.test.ts).
 - [ ] Complete the overflow matrix for both themes, EN/RU, keyboard, touch and secondary windows.
 - [x] Introduce the Planning tab, ribbon and command palette access (register.tsx and planning.e2e.ts).
-- [ ] Verify board, table and list navigation, table scope and visibility independent of collection.
+- [x] Verify board, table and list navigation, table scope and visibility independent of collection.
 - [ ] Add a resizable weekly pane with independent horizontal board scrolling. Check that the
       final lane stays reachable, widths remain unchanged and mobile has a compact alternative.
 - [ ] Integrate variant C, goal context, filters and quick actions as their data becomes available.

@@ -201,6 +201,10 @@ const lang: Partial<Lang> = {
   'Score (0–1)': 'Оценка (0–1)',
   'Set up planning': 'Настроить планирование',
   'Show linear pace': 'Показывать линейный темп',
+  'This table shows cards from this board only. Switch to board or list view to see linked cards.':
+    'В таблице видны только карточки этой доски. Чтобы увидеть связанные карточки, переключитесь на доску или список.',
+  'Hiding planning controls keeps goals, weekly focus and daily tracking active.':
+    'Если скрыть элементы планирования, цели, фокус недели и учёт изменений в плане дня продолжат работать.',
   'Show planning on cards': 'Показывать планирование на карточках',
   'Slightly behind': 'Небольшое отставание',
   'Start day': 'Начать день',

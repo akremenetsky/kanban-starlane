@@ -82,6 +82,7 @@ export function renderSettings(ctx: SettingsContext, title: string) {
     heading(ctx, t('Planning'));
     toggleSetting(ctx, 'planning-enabled', {
       name: t('Show planning on cards'),
+      desc: t('Hiding planning controls keeps goals, weekly focus and daily tracking active.'),
       defaultValue: true,
     });
     dropdownSetting(ctx, 'planning-week-start', {
