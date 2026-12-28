@@ -7,6 +7,8 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 
 ### Added
 - Board settings can move newly completed cards to one completing list and keep unfinished archived cards open in epic counts and blockers. Both options default to off.
+- Optional [secretary prompts](agent-kit/README.md) for Hermes, OpenClaw and other agents.
+  Plan a day or review a week from a summary without granting access to boards.
 
 ## 0.4.0 — 2026-11-21
 

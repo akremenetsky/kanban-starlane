@@ -1,0 +1,46 @@
+import { execFileSync } from 'node:child_process';
+import { describe, expect, it } from 'vitest';
+
+const render = (provider: string) =>
+  execFileSync(process.execPath, ['agent-kit/compose.mjs', provider], {
+    encoding: 'utf8',
+    stdio: 'pipe',
+  });
+
+describe('secretary installation prompt', () => {
+  it.each(['hermes', 'openclaw', 'generic'])(
+    'includes a complete portable %s skill',
+    (provider) => {
+      const prompt = render(provider);
+      expect(prompt).toContain('name: starlane-secretary');
+      expect(prompt).toContain('Starlane secretary 1.0.0');
+      expect(prompt).toContain('## ' + provider);
+      for (const section of [
+        'First conversation',
+        'Scope and permissions',
+        'Morning',
+        'Weekly focus',
+        'Weekly review',
+        'Period close',
+        'Scheduling',
+      ]) {
+        expect(prompt).toContain('## ' + section);
+      }
+      expect(prompt).toContain('manual mode');
+      expect(prompt).toContain('one question at a time');
+      expect(prompt).toContain('4/8');
+      expect(prompt).toContain('test delivery');
+      expect(prompt).toContain('Never edit board Markdown');
+      expect(prompt).toContain('no authority');
+      expect(prompt).not.toMatch(/\{\{|\$\{|\[object Object\]/);
+    }
+  );
+  it('keeps platform capabilities scoped to the selected provider', () => {
+    expect(render('hermes')).toContain('cronjob_manage');
+    expect(render('openclaw')).toContain('Gateway');
+    expect(render('generic')).not.toMatch(/cronjob_manage|Gateway/);
+  });
+  it('rejects unknown providers instead of interpolating paths', () => {
+    expect(() => render('../README')).toThrow(/unknown provider/i);
+  });
+});

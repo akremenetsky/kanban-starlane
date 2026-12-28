@@ -1,0 +1,196 @@
+import { fromMarkdown } from 'mdast-util-from-markdown';
+import { parse } from 'yaml';
+
+import { completionDestination } from './cards.js';
+import { isRecordOfArrays, jsonBlock } from './jsonBlock.js';
+
+interface Event {
+  from?: string;
+  to?: string;
+  at: string;
+  type: string;
+  mark?: string;
+  operationId?: string;
+  actor?: string;
+}
+type History = Record<string, Event[]>;
+const historyMarker = '%% kanban-starlane:history';
+const historyCodec = jsonBlock(historyMarker, (v): v is History =>
+  isRecordOfArrays(
+    v,
+    (e) =>
+      typeof e === 'object' &&
+      e !== null &&
+      'at' in e &&
+      typeof e.at === 'string' &&
+      'type' in e &&
+      typeof e.type === 'string'
+  )
+);
+export interface SourceCard {
+  id?: string;
+  lane: string;
+  archived: boolean;
+  mark: string;
+  text: string;
+  offset: number;
+}
+
+/** Index top-level source items only. Never serialize unrelated Markdown through the AST. */
+export function readBoard(source: string) {
+  const header = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*\r?\n/.exec(source);
+  const meta: unknown = header ? parse(header[1]) : null;
+  if (
+    !header ||
+    !meta ||
+    typeof meta !== 'object' ||
+    !('kanban-starlane' in meta) ||
+    typeof meta['kanban-starlane'] !== 'string' ||
+    !['board', 'list', 'table', 'basic'].includes(meta['kanban-starlane'])
+  )
+    throw Error('Not a Starlane board');
+  const start = header[0].length;
+  const body = source.slice(start);
+  const cards: SourceCard[] = [];
+  const lanes: { title: string; shouldMarkItemsComplete?: boolean; insert?: number }[] = [];
+  let lane = '',
+    separator = false,
+    archived = false,
+    footer = source.length;
+  for (const node of fromMarkdown(body).children) {
+    const offset = start + node.position!.start.offset!;
+    const line = source.slice(offset, start + node.position!.end.offset!).split(/\r?\n/, 1)[0];
+    if (
+      node.type === 'paragraph' &&
+      /^%% kanban-starlane:(history|relations|epics|settings)\s*$/.test(line)
+    ) {
+      footer = offset;
+      break;
+    }
+    if (node.type === 'thematicBreak') {
+      separator = true;
+      lane = '';
+      continue;
+    }
+    if (node.type === 'heading' && node.depth === 2) {
+      lane = line.replace(/^##\s+/, '').replace(/\s+\(\d+\)$/, '');
+      archived = separator && lane === 'Archive';
+      separator = false;
+      if (!archived) lanes.push({ title: lane });
+    }
+    if (lane && !archived && node.type === 'paragraph' && line === '**Complete**') {
+      const target = lanes[lanes.length - 1];
+      target.shouldMarkItemsComplete = true;
+      target.insert = start + node.position!.end.offset!;
+    }
+    if (node.type !== 'list' || !lane) continue;
+    for (const entry of node.children) {
+      const begin = start + entry.position!.start.offset!;
+      const text = source.slice(begin, start + entry.position!.end.offset!);
+      const match = /^- \[([^\r\n])\](?: |$)/.exec(text);
+      if (!match) continue;
+      cards.push({
+        id: / \^([A-Za-z0-9-]+)$/.exec(text.split(/\r?\n/, 1)[0])?.[1],
+        lane,
+        archived,
+        mark: match[1],
+        text,
+        offset: begin + 3,
+      });
+    }
+  }
+  return { source, cards, footer, lanes };
+}
+
+export interface StatusRequest {
+  blockId: string;
+  done: boolean;
+  actor: string;
+  operationId: string;
+}
+export function changeStatus(
+  source: string,
+  cmd: StatusRequest,
+  clock: () => Date,
+  revisionMatches = true
+) {
+  const { cards, footer, lanes } = readBoard(source);
+  const matches = cards.filter((t) => t.id === cmd.blockId);
+  if (
+    !cmd.blockId ||
+    !cmd.actor ||
+    !cmd.operationId ||
+    typeof cmd.done !== 'boolean' ||
+    matches.length !== 1
+  )
+    throw Error('Invalid or ambiguous request');
+  const [card] = matches;
+  if (card.archived || !['x', ' '].includes(card.mark) || /🔁|\[repeat::/i.test(card.text))
+    throw Error('Requires host integration');
+  const tail = source.slice(footer);
+  const settings =
+    /^%% kanban-starlane:settings\r?\n\x60{3}\r?\n([\s\S]*?)\r?\n\x60{3}\r?\n%%\s*$/.exec(
+      tail.slice(tail.lastIndexOf('%% kanban-starlane:settings'))
+    );
+  if (!settings) throw Error('Cannot verify board settings');
+  const options: unknown = JSON.parse(settings[1]);
+  if (!options || typeof options !== 'object' || Array.isArray(options))
+    throw Error('Invalid settings');
+  const { value, raw } = historyCodec.extract(tail);
+  if (
+    raw !== undefined ||
+    tail.includes(historyMarker) !== Boolean(value) ||
+    tail.split(historyMarker).length > 2
+  )
+    throw Error('Cannot verify history');
+  const history: History = { ...value };
+  const type = cmd.done ? 'checked' : 'unchecked';
+  for (const [id, events] of Object.entries(history)) {
+    const previous = events.find((e) => e.operationId === cmd.operationId && e.actor === cmd.actor);
+    if (previous) {
+      if (id !== cmd.blockId || previous.type !== type) throw Error('Operation ID was reused');
+      return source;
+    }
+  }
+  // Only a recorded retry can succeed against an older revision.
+  if (!revisionMatches) throw Error('Stale revision');
+  const mark = cmd.done ? 'x' : ' ';
+  if (card.mark === mark) return source;
+  let changed = source.slice(0, card.offset) + mark + source.slice(card.offset + 1);
+  const destination =
+    'completion-destination' in options ? options['completion-destination'] : undefined;
+  const target =
+    cmd.done && typeof destination === 'string'
+      ? lanes[completionDestination(lanes, destination)]
+      : undefined;
+  const move = target && target.title !== card.lane;
+  if (move) {
+    const begin = card.offset - 3;
+    const end = begin + card.text.length;
+    const eol = source.startsWith('\r\n', end) ? '\r\n' : '\n';
+    const insert = target.insert!;
+    if (
+      !source.startsWith(eol, end) ||
+      !source.startsWith(eol, insert) ||
+      !source.slice(0, insert).endsWith('**Complete**')
+    )
+      throw Error('Requires host integration');
+    const row = changed.slice(begin, end) + eol;
+    const without = changed.slice(0, begin) + changed.slice(end + eol.length);
+    const at = insert + eol.length - (insert > begin ? row.length : 0);
+    changed = without.slice(0, at) + row + without.slice(at);
+  }
+  if ('card-history' in options && options['card-history'] === false) return changed;
+  const at = clock()
+    .toISOString()
+    .replace(/\.\d{3}Z$/, '+00:00');
+  history[cmd.blockId] = [
+    ...(Object.prototype.hasOwnProperty.call(history, cmd.blockId) ? history[cmd.blockId] : []),
+    ...(move ? [{ at, type: 'moved', from: card.lane, to: target.title, actor: cmd.actor }] : []),
+    { at, type, ...(cmd.done ? { mark } : {}), actor: cmd.actor, operationId: cmd.operationId },
+  ];
+  const eol = source.includes('\r\n') ? '\r\n' : '\n';
+  const block = historyCodec.toCodeblock(history, undefined).slice(2).split('\n').join(eol);
+  const stripped = historyCodec.strip(tail);
+  return changed.slice(0, footer) + block + (value ? '' : eol + eol) + stripped;
+}
