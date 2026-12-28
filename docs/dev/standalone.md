@@ -41,6 +41,32 @@ sync a temporary file, recheck the grant and source and replace the original by 
 Existing history records support retry recognition. With history disabled the revision
 still protects stale writes but an operation cannot be recognized across revisions.
 After a crash, check for live writers and inspect the original and pending files before
-manually resolving a leftover .starlane-lock. External editors, live Obsidian buffers and
-separate synchronized copies do not participate in this lock. A competing write between
+manually resolving a leftover .starlane-lock. Without the optional guard, live Obsidian buffers and
+separate synchronized copies do not participate in this lock. External editors never participate. A competing write between
 the final check and rename cannot be excluded. Multi-file commands are not supported.
+
+## Optional local session guard
+
+Use a disposable local vault. With Obsidian closed, create an empty directory named
+`.starlane-session` at its root. Use a real directory on the same filesystem, exclude it
+from sync and keep it outside the agent's control. Add `"guarded": true` to the trusted
+policy. This makes a missing directory an error on writes. The updated CLI and MCP also
+honor an existing directory if the policy omits the key. Never add or remove this
+directory during a session. Restart Obsidian after setup.
+
+On startup this version of the plugin publishes a unique empty `host-…` file before
+registering views. A CLI or MCP write first acquires `writer.lock` exclusively in the
+same directory and checks for hosts. An open host refuses external writes, even to
+closed boards. Listing still reads the last saved revision. If the writer arrived
+first, the plugin waits for its release before registering views. After five seconds
+it fails startup to avoid reading through an unresolved write. Ordinary vaults without
+the directory create no session files.
+
+On a clean unload each participant removes only its own marker. A crash or incomplete
+shutdown may leave markers behind. Close all hosts, stop external commands, compare the
+original and any temporary files with a backup, then remove only confirmed stale markers
+and board locks. Restart and list again before retrying. Never expire a lock by age.
+
+This protocol covers cooperating versions on one filesystem with the plugin loaded.
+A disabled or older plugin, a Markdown editor, independent sync copies and unguarded
+vaults have no such protection. Keep using a closed copy for standalone writes.
