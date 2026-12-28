@@ -164,7 +164,7 @@ export async function transferBetweenBoards(
         source.hasError() ||
         destination.hasError()
       ) {
-        journal.clear(ticket);
+        await journal.clear(ticket);
         journal.release(ticket);
         ticket = undefined;
         return interrupted();
@@ -182,7 +182,7 @@ export async function transferBetweenBoards(
     else source.setState(remove);
     if (source.state === before || !(await source.confirmSaved())) return interrupted();
     if (ids.size) await source.onTransfer(destination.file.path, ids);
-    if (ticket) journal.clear(ticket);
+    if (ticket) await journal.clear(ticket);
     return true;
   } catch {
     return interrupted();

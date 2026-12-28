@@ -5,6 +5,7 @@ import { removeEntity } from 'src/dnd/util/data';
 import { type Board, DataTypes } from 'src/model/types';
 
 import type { StateManager } from './StateManager';
+import { DesktopTransfers } from './desktopTransfers';
 import { dropOwnSlot } from './linkedMove';
 
 const key = 'kanban-starlane:board-transfers:v1';
@@ -125,11 +126,31 @@ export class TransferJournal {
     private app: App,
     private context?: () => TransferContext
   ) {}
-  private all(): TransferRecord[] {
+  private desktop?: DesktopTransfers;
+  private unavailable = false;
+  async initialize() {
+    const path = this.app.vault.adapter.basePath;
+    if (!path) return;
+    this.unavailable = true;
+    try {
+      this.desktop = new DesktopTransfers(key + ':' + (await revision(path)));
+      await this.desktop.load();
+      this.unavailable = false;
+    } catch {
+      // Keep ordinary board editing available. Block transfers without a readable checkpoint.
+    }
+  }
+  private legacy(): TransferRecord[] {
     const data: unknown = this.app.loadLocalStorage(key);
     if (data == null) return [];
     if (!Array.isArray(data) || !data.every(valid)) throw Error('Invalid transfer journal');
     return data as TransferRecord[];
+  }
+  private all() {
+    if (this.unavailable) throw Error('Unavailable transfer journal');
+    const rows = [...this.legacy(), ...(this.desktop?.records() ?? [])];
+    if (!rows.every(valid)) throw Error('Invalid transfer journal');
+    return rows;
   }
   records() {
     return this.all().filter((r) => !this.active.has(r.id));
@@ -137,8 +158,10 @@ export class TransferJournal {
   release(id: string) {
     this.active.delete(id);
   }
-  clear(id: string) {
-    const remaining = this.all().filter((r) => r.id !== id);
+  async clear(id: string) {
+    this.all();
+    if (this.desktop?.records().some((r) => r.id === id)) return this.desktop.clear(id);
+    const remaining = this.legacy().filter((r) => r.id !== id);
     this.app.saveLocalStorage(key, remaining.length ? remaining : null);
   }
   async begin(
@@ -183,7 +206,9 @@ export class TransferJournal {
     if (lane) record.collapsed = remaining.data.settings['list-collapse'];
     else record.occurrence = occurrenceEdit(board, remaining, position);
     if (!valid(record)) throw Error('Invalid transfer');
-    this.app.saveLocalStorage(key, [...this.all(), record]);
+    const previous = this.all();
+    if (this.desktop) await this.desktop.add(record);
+    else this.app.saveLocalStorage(key, [...previous, record]);
     this.active.add(record.id);
     return record.id;
   }

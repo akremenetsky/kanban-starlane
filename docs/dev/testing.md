@@ -100,3 +100,20 @@ E2E_VERSIONS=all E2E_TASKS_DIR=./test-vault/.obsidian/plugins/obsidian-tasks-plu
 The spec pauses a cross-board move after the destination save and reloads
 Obsidian. It checks the completed copy, the next due date and the weekly link.
 The regular suite covers the same interruption for ordinary cards and whole lanes.
+
+## Desktop process exit
+
+On Linux run `unset OBSIDIAN_PLUGIN_DIR` and `npm run build`, then run both probes.
+
+```sh
+xvfb-run -a node tests/e2e/integrations/crash.mjs
+xvfb-run -a node tests/e2e/integrations/crash.mjs --both
+```
+
+Set `E2E_OBSIDIAN=1.8.7` to exercise the minimum version. The launcher creates
+a private profile and a temporary copy of the basic fixture. A helper plugin
+prepares a move through the real journal and background managers. The probe
+kills only its own child after the destination save or both saves, checks the
+guarded CLI refusal and reopens the same profile. It checks explicit recovery,
+one planning write and an unchanged destination. The normal drag tests cover
+the UI path. This probe does not simulate a machine losing power.

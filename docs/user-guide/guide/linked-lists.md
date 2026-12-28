@@ -67,6 +67,7 @@ finish manually after backing up both files. Check the active planning folder
 and any [planning links](planning.md). **Dismiss** forgets the local recovery entry
 without editing either file. Use it only once you have checked the result.
 
+On desktop, keep the vault at its original path until you finish recovery.
 The recovery log stays on this device. It stores file paths, positions, version
 checks and IDs. For repeats it can also store changed dates, checkbox status
 and the creation time of the next occurrence. Clearing local app data removes it. Other devices may have
