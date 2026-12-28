@@ -14,11 +14,15 @@ async function setup() {
   const md = writePlanning('', data);
   const app = createFakeApp({ contents: { [path]: md } });
   app.vault.getFileByPath = app.vault.getAbstractFileByPath;
+  const local = new Map<string, unknown>();
+  app.loadLocalStorage = (key: string) => local.get(key) ?? null;
+  app.saveLocalStorage = (key: string, value: unknown) =>
+    value === null ? local.delete(key) : local.set(key, JSON.parse(JSON.stringify(value)));
   const store = new PlanningStore({ app, settings: {} } as KanbanPlugin);
   await store.setup('Moves', false);
   const move = () =>
     store.transfer(card.board, target.board, new Map([[card.blockId, target.blockId]]));
-  return { store, app, md, move };
+  return { store, app, md, move, local };
 }
 
 it('waits for a pending planning write and updates its latest data', async () => {
@@ -135,4 +139,118 @@ it('does not retarget another file reusing either path during rename recovery', 
   app.vault.getFileByPath = lookup;
   await store.retryMoves();
   expect(store.pendingMoves).toHaveLength(0);
+});
+
+async function journalSetup() {
+  const context = await setup();
+  const { store } = context;
+
+  const restart = async () => {
+    const fresh = new PlanningStore(store.plugin);
+    await fresh.setup('Moves', false);
+    return fresh;
+  };
+  return { ...context, restart };
+}
+
+it('journals before the planning write and recovers without running a board transfer', async () => {
+  const { app, store, local, move, restart, md } = await journalSetup();
+  const process = app.vault.process;
+  let resume!: () => void;
+  const gate = new Promise<void>((r) => {
+    resume = r;
+  });
+  app.vault.process = async (...args: Parameters<typeof process>) => {
+    await gate;
+    return process.apply(app.vault, args);
+  };
+  const writing = move();
+  await vi.waitFor(() => expect(local.size).toBe(1));
+  expect(JSON.stringify([...local.values()])).not.toContain('Launch');
+  store.unload();
+  app.vault.contents.set(path, 'External\n' + md);
+  resume();
+  await writing;
+  const fresh = await restart();
+  expect(fresh.pendingMoves).toHaveLength(1);
+  expect(app.vault.writes).toHaveLength(0);
+  await fresh.retryMoves();
+  expect(fresh.data.weeks[0].outcomes[0].cards).toEqual([target]);
+  expect(local.size).toBe(0);
+  expect((await restart()).pendingMoves).toHaveLength(0);
+});
+
+it('clears a committed journal without a second planning write', async () => {
+  const { app, local, move, restart } = await journalSetup();
+  const save = app.saveLocalStorage;
+  app.saveLocalStorage = (key: string, value: unknown) => {
+    if (value === null) throw Error('Interrupted');
+    save(key, value);
+  };
+  await move();
+  expect(local.size).toBe(1);
+  app.saveLocalStorage = save;
+  await (await restart()).retryMoves();
+  expect(app.vault.writes).toHaveLength(1);
+  expect(local.size).toBe(0);
+});
+
+it('keeps invalid local recovery data isolated from the plan', async () => {
+  const { app, local, move, restart, md } = await journalSetup();
+  app.vault.contents.set(path, 'External\n' + md);
+  await move();
+  expect(local.size).toBe(1);
+  const key = [...local.keys()][0];
+  const broken: unknown = { version: 1, updates: [{ moves: [] }] };
+  local.set(key, broken);
+  const fresh = await restart();
+  expect(fresh.pendingMoves).toHaveLength(0);
+  expect(fresh.data.weeks[0].outcomes[0].cards).toEqual([card]);
+  expect(local.get(key)).toEqual(broken);
+});
+
+it('blocks a restored transfer if a replacement file now occupies its destination', async () => {
+  const { app, move, md, restart } = await journalSetup();
+  const lookup = app.vault.getFileByPath;
+  const destination = { path: target.board, stat: { ctime: 10 } };
+  app.vault.getFileByPath = (name: string) => (name === target.board ? destination : lookup(name));
+  app.vault.contents.set(path, 'External\n' + md);
+  await move();
+  destination.stat.ctime = 11;
+  const fresh = await restart();
+  await fresh.retryMoves();
+  expect(fresh.pendingMoves).toHaveLength(1);
+  expect(app.vault.writes).toHaveLength(0);
+});
+
+it('keeps a journal scoped to its folder across fresh stores', async () => {
+  const { app, move, md, store, local } = await journalSetup();
+  app.vault.contents.set(path, 'External\n' + md);
+  await move();
+  const lookup = app.vault.getFileByPath;
+  const other = 'Other/Planning.md';
+  app.vault.contents.set(other, md);
+  app.vault.getFileByPath = (name: string) =>
+    name === other ? { ...lookup(path), path: other } : lookup(name);
+  const fresh = new PlanningStore(store.plugin);
+  await fresh.setup('Other', false);
+  await fresh.retryMoves();
+  expect(fresh.pendingMoves).toHaveLength(0);
+  expect(local.size).toBe(1);
+  expect(app.vault.contents.get(other)).toBe(md);
+  await fresh.setup('Moves', false);
+  expect(fresh.pendingMoves).toHaveLength(1);
+});
+
+it('retains an in-memory retry when local storage rejects the checkpoint', async () => {
+  const { app, md, move, store } = await setup();
+  app.saveLocalStorage = () => {
+    throw Error('Quota exceeded');
+  };
+  app.vault.contents.set(path, 'Other edits\n' + md);
+  await move();
+  expect(store.pendingMoves).toHaveLength(1);
+  await store.retryMoves();
+  expect(store.data.weeks[0].outcomes[0].cards).toEqual([target]);
+  expect(app.vault.contents.get(path)).toContain('Other edits');
 });

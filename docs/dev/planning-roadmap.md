@@ -48,17 +48,18 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Cross-board drag | Merged #55, 326ec16. 456 Vitest, ten Node tests and 22 pinned specs. Drag and menu share the destination-first check. Tested with the destination save held in a second pane, on both Obsidian versions. Unit coverage includes whole lanes and an unrelated destination change | CI passed. Recovery after a crash can still require duplicate inspection |
 | Planning transfers | Merged #56, 1d385d8. 463 Vitest, ten Node tests, all 22 pinned specs, focused tests on both versions and docs build passed. A linked menu transfer with an occupied destination ID retains goal and weekly focus. After reload, completing the task from Today checks only the moved card. Original day and events keep their original identity. Both Obsidian versions passed the focused case. See [locations](planning-model.md#card-locations-after-a-board-transfer) | CI passed. Planning is a separate third write |
 | View subscriptions | Merged #56, 1d385d8. Traced a blank tab to a second loadFile call for the same file with no subsequent setViewData. Keep the portal registered. The three-step reproduction passed on both Obsidian versions. Unit tests also cover missed registration, stale teardown and retained subscriptions | CI passed on both versions |
-| Retry planning links | Merged #57, 9ef6d4b. 465 Vitest, ten Node tests, 22 pinned specs, focused recovery checks on both versions and docs build passed. A forced planning failure after the board writes exposes a recovery button in Planning. The test checks that board contents remain unchanged. Store tests cover consecutive transfers, malformed notes and external prose | The pending list is in memory and scoped to the planning folder. A restart clears it |
+| Retry planning links | Merged #57, 9ef6d4b. 465 Vitest, ten Node tests, 22 pinned specs, focused recovery checks on both versions and docs build passed. A forced planning failure after the board writes exposes a recovery button in Planning. The test checks that board contents remain unchanged. Store tests cover consecutive transfers, malformed notes and external prose | Initial in-memory implementation. See local planning recovery below |
 | Linked epic goal labels | Merged #58, 6af0d61. 465 Vitest, ten Node tests, 23 pinned specs in serial, docs and focused tests on both versions passed. linkedPlanning.e2e.ts covers a member dragged between linked lanes, overriding the inherited goal and dragging the card from its owner into another board. An unrelated card with the same ID keeps its own goal | Existing epic membership remains local to its board |
 | Period measurements | Merged #58, 57fbea5. 468 Vitest, ten Node tests, docs and 23 pinned specs passed. The review test on both Obsidian versions compares two dated observations without a daily plan and excludes a later reading. Filtering a board omits global measurements from Markdown | Current goal definitions only. No reconstruction of earlier definitions or inferred task counts |
 | Board availability | Merged #58, ee787a4. 468 Vitest, ten Node tests and docs passed. Pinned run passed 22 of 23 specs. The linkedLanes drag timed out in parallel and all 11 cases passed on an isolated retry. Both supported Obsidian versions passed the rename, deletion and restoration scenario in planning.e2e.ts. Deleting a loaded board disables completion. Restoring the same path and ID loads fresh content and leaves Planning.md intact | A different file reusing both path and block ID is indistinguishable from a restore |
 | Guarded shutdown | Merged #59, af9d1b9. 470 Vitest, ten Node tests and docs passed. Pinned run passed 19 specs and four more on isolated reruns. Reproduced early host removal on unload. The CLI now refuses a write during final view save and again while a background board is saving after release. Both supported Obsidian versions passed. Session unit tests cover overlapping promises and failed cleanup | Opt-in, local coordinating writers only. An interrupted shutdown can leave a marker requiring inspection |
 | Consecutive renames | Merged #59, 583cef8. All 23 pinned specs passed in serial and CI passed. On both versions, planning.e2e.ts holds a planning write while the vault renames a loaded board twice. The final path reaches the day and week, the concurrent area remains and restoration still works | Offline renames remain unverified |
-| Rename recovery | fix/retry-board-rename. 473 Vitest, ten Node tests and docs passed. A conflicting external edit followed by two renames now exposes the retry button. Both Obsidian versions preserve the edited outcome and prose and leave the board untouched. Store tests cover mixed moves, removed references and reused paths | Session only. Retry refuses a path occupied by another file |
+| Rename recovery | Merged #60, 13d7454. 473 Vitest, ten Node tests and docs passed. A conflicting external edit followed by two renames now exposes the retry button. Both Obsidian versions preserve the edited outcome and prose and leave the board untouched. Store tests cover mixed moves, removed references and reused paths | Retry refuses a path occupied by another file |
+| Local planning recovery | fix/persist-planning-retry. 479 Vitest, ten Node tests and docs passed. planningRecovery.e2e.ts reloads Obsidian after failed transfers and renames on both versions. Store tests cover interruption before the write, interruption after commit, replacement files and unreadable storage. See [format](planning-model.md#local-planning-recovery) | Same device and vault. An interrupted board move can still leave a duplicate |
 
-**Next engineering action:** reconcile fix/retry-board-rename with main. The owner
+**Next engineering action:** reconcile fix/persist-planning-retry with main. The owner
 authorized pushing, opening ordinary PRs and merging after green CI. Continue section 1
-with crash recovery on disposable copies. #48 already contains #44 and #47.
+with interruption between destination and source writes on disposable copies. #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
 
 ### Where to resume in the code
@@ -71,10 +72,10 @@ Do not replay the separate UI worktrees. The combined code is in Git.
   Keep using disposable copies. A disabled plugin or external editor does not participate.
 - The session guard tracks the final view handoff and in-flight background writes
   through `src/plugin/session.ts`. Test forced process termination separately.
-- Renames now use the transfer queue. Test restart boundaries next. A changed
+- Renames now use the transfer queue. Check partial board writes next. A changed
   planning note is protected by revision checks and `tests/unit/planning/store.test.ts`
-  verifies mapping-only recovery after reload. The UI offers an explicit retry in the same session.
-  Verify recovery after a crash separately. No automatic retry should repeat the board transfer. Check
+  verifies mapping-only recovery after reload. The UI offers explicit retry after reload.
+  Verify forced termination before the planning checkpoint separately. No automatic retry should repeat the board transfer. Check
   `src/state/linkedMove.ts`, `src/planning/store.ts`, `packages/core/src/planning/transfers.ts`
   and `linkedPersistence.test.ts`. Keep standalone transfers disabled until safe retries are verified.
 - Planning lives in `src/planning/` and `packages/core/src/planning/`. The UI stores
@@ -104,9 +105,11 @@ Do not replay the separate UI worktrees. The combined code is in Git.
 - [x] Follow direct goal links and current week and day references across a confirmed
       linked menu move with an occupied destination block ID, preserving snapshot identity.
 - [x] Retry a failed planning write from the workspace in the same session. Reload the
-      note, preserve external edits and never repeat the move (see planning.e2e.ts).
+      note, preserve external edits and never repeat the move (see planningRecovery.e2e.ts).
 - [x] Retry conflicting board renames and transfers in order against the latest plan.
       Preserve external edits and refuse automatic relinking across reused paths.
+- [x] Checkpoint pending link changes before writing the plan. Restore explicit retry
+      after restart, isolate planning folders and preserve externally changed notes.
 - [ ] Add durable storage coordination. Test repeated commands, simultaneous edits, stale
       files, unsaved views, partial failure during transfers and safe recovery. Prevent
       overwriting newer work. Document limitations of separate synced vault copies.
