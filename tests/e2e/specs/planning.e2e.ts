@@ -409,12 +409,36 @@ describe('Planning board ownership', () => {
     await task.waitForDisplayed();
     await expectEventually(async () => task.$('input').isEnabled(), true);
     await browser.executeObsidian(async ({ app }, next) => {
-      await app.vault.rename(app.vault.getFileByPath('Boards/Basic.md'), next);
+      const store = (app as any).plugins.plugins['kanban-starlane'].planning;
+      const file = app.vault.getFileByPath('Boards/Basic.md');
+      const original = app.vault.process;
+      let resume!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        resume = resolve;
+      });
+      app.vault.process = async (target, edit, options) => {
+        if (target.path === store.path) await gate;
+        return original.call(app.vault, target, edit, options);
+      };
+      const pending = store.save({
+        ...store.data,
+        areas: [{ id: 'a', name: 'New area', color: '#4285de', icon: '✦' }],
+      });
+      try {
+        await app.vault.rename(file, 'Boards/Intermediate.md');
+        await app.vault.rename(file, next);
+      } finally {
+        app.vault.process = original;
+        resume();
+      }
+      await pending;
     }, board);
     const renamed = await waitForFile(
       path,
       (md) => md.includes(board) && !md.includes('Boards/Basic.md')
     );
+    expect(renamed).toContain('New area');
+    expect(renamed).not.toContain('Boards/Intermediate.md');
     await expectEventually(
       async () => (await browser.$(cls('planning-task')).getText()).includes(board),
       true

@@ -52,11 +52,12 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Linked epic goal labels | #58, 6af0d61. 465 Vitest, ten Node tests, 23 pinned specs in serial, docs and focused tests on both versions passed. linkedPlanning.e2e.ts covers a member dragged between linked lanes, overriding the inherited goal and dragging the card from its owner into another board. An unrelated card with the same ID keeps its own goal | Existing epic membership remains local to its board |
 | Period measurements | #58, 57fbea5. 468 Vitest, ten Node tests, docs and 23 pinned specs passed. The review test on both Obsidian versions compares two dated observations without a daily plan and excludes a later reading. Filtering a board omits global measurements from Markdown | Current goal definitions only. No reconstruction of earlier definitions or inferred task counts |
 | Board availability | #58, ee787a4. 468 Vitest, ten Node tests and docs passed. Pinned run passed 22 of 23 specs. The linkedLanes drag timed out in parallel and all 11 cases passed on an isolated retry. Both supported Obsidian versions passed the rename, deletion and restoration scenario in planning.e2e.ts. Deleting a loaded board disables completion. Restoring the same path and ID loads fresh content and leaves Planning.md intact | A different file reusing both path and block ID is indistinguishable from a restore |
-| Guarded shutdown | fix/guard-unload. 470 Vitest, ten Node tests and docs passed. Pinned run passed 19 specs and four more on isolated reruns. Reproduced early host removal on unload. The CLI now refuses a write during final view save and again while a background board is saving after release. Both supported Obsidian versions passed. Session unit tests cover overlapping promises and failed cleanup | Opt-in, local coordinating writers only. An interrupted shutdown can leave a marker requiring inspection |
+| Guarded shutdown | af9d1b9. 470 Vitest, ten Node tests and docs passed. Pinned run passed 19 specs and four more on isolated reruns. Reproduced early host removal on unload. The CLI now refuses a write during final view save and again while a background board is saving after release. Both supported Obsidian versions passed. Session unit tests cover overlapping promises and failed cleanup | Opt-in, local coordinating writers only. An interrupted shutdown can leave a marker requiring inspection |
+| Consecutive renames | fix/guard-unload. On both versions, planning.e2e.ts holds a planning write while the vault renames a loaded board twice. The final path reaches the day and week, the concurrent area remains and restoration still works | Renames while the plugin is offline and an external edit of the planning note remain separate cases |
 
 **Next engineering action:** reconcile #58 and fix/guard-unload with main. The owner
 authorized pushing, opening ordinary PRs and merging after green CI. Continue section 1
-with consecutive renames during a planning write. #48 already contains #44 and #47.
+with recovery after an external edit during a rename. #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
 
 ### Where to resume in the code
@@ -69,7 +70,7 @@ Do not replay the separate UI worktrees. The combined code is in Git.
   Keep using disposable copies. A disabled plugin or external editor does not participate.
 - The session guard tracks the final view handoff and in-flight background writes
   through `src/plugin/session.ts`. Test forced process termination separately.
-- Verify rapid consecutive renames during writes. A changed
+- Renames now use the transfer queue. Test conflicting revisions next. A changed
   planning note is protected by revision checks and `tests/unit/planning/store.test.ts`
   verifies mapping-only recovery after reload. The UI offers an explicit retry in the same session.
   Verify recovery after a crash separately. No automatic retry should repeat the board transfer. Check
@@ -156,6 +157,8 @@ fails explicitly without a partial write.
       owner and a cross-board drag with another card sharing the same ID.
 - [x] Follow a loaded board through a rename and disable missing tasks until a matching
       source returns. Verify the original daily plan is intact after restoration.
+- [x] Serialize consecutive renames behind a pending planning write. Check that the
+      pending change survives and the final owner path is used.
 - [ ] Verify cross-board goal activity totals after transfers and with unrelated tasks
       sharing a title. Cover offline renames separately.
 - [ ] Add recurring and cumulative goals, maintenance ranges and milestones. Verify that

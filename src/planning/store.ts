@@ -177,8 +177,16 @@ export class PlanningStore implements PlanCardAccess {
     this.notify();
   }
 
-  async rename(oldPath: string, path: string) {
-    if (!this.configured || !this.boards.has(oldPath)) return;
+  rename(oldPath: string, path: string) {
+    return this.queueUpdate((folder) => this.renameInFolder(folder, oldPath, path));
+  }
+
+  private async renameInFolder(folder: string, oldPath: string, path: string) {
+    // A preceding rename may still be moving the manager to oldPath.
+    if (!this.configured || this.stopped || folder !== this.folder) return;
+    while (this.writing !== undefined) await this.writing;
+    const manager = this.boards.get(oldPath);
+    if (!manager || this.stopped || folder !== this.folder) return;
     const card = (ref: CardRef) => (ref.board === oldPath ? { ...ref, board: path } : ref);
     const next = {
       ...this.data,
@@ -200,8 +208,8 @@ export class PlanningStore implements PlanCardAccess {
         ),
       })),
     };
-    if (await this.save(next)) {
-      this.boards.set(path, this.boards.get(oldPath));
+    if ((await this.save(next)) && this.boards.get(oldPath) === manager) {
+      this.boards.set(path, manager);
       this.boards.delete(oldPath);
       this.notify();
     }
