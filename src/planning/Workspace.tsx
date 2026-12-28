@@ -461,14 +461,11 @@ export function Workspace({ store, pinned }: { store: PlanningStore; pinned: boo
       )}
       {store.pendingMoves.length > 0 && (
         <article role="status">
-          <p>
-            {t(
-              'The cards moved, but planning links still need updating. Retry before closing Obsidian.'
-            )}
-          </p>
-          {store.pendingMoves.map(({ moves }, i) => (
+          <p>{t('Planning links still need updating. Retry before closing Obsidian.')}</p>
+          {store.pendingMoves.map((update, i) => (
             <div key={i}>
-              {moves[0].from.board} → {moves[0].to.board}
+              {'moves' in update ? update.moves[0].from.board : update.oldPath} →{' '}
+              {'moves' in update ? update.moves[0].to.board : update.path}
             </div>
           ))}
           <button

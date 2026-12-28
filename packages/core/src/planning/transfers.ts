@@ -52,3 +52,34 @@ export function followTransfers(
   });
   return changed ? { ...data, links, weeks, days } : data;
 }
+
+/** A board rename follows the same file, including references in historical snapshots. */
+export function followRename(data: PlanningData, oldPath: string, path: string): PlanningData {
+  let changed = false;
+  const card = (ref: CardRef) => {
+    if (ref.board !== oldPath) return ref;
+    changed = true;
+    return { ...ref, board: path };
+  };
+  const next = {
+    ...data,
+    links: data.links.map((l) => ({ ...l, card: card(l.card) })),
+    weeks: data.weeks.map((w) => ({
+      ...w,
+      outcomes: w.outcomes.map((o) => ({ ...o, cards: o.cards.map(card) })),
+    })),
+    days: data.days.map((d) => ({
+      ...d,
+      ...(d.locations
+        ? { locations: d.locations.map((pair) => ({ from: card(pair.from), to: card(pair.to) })) }
+        : {}),
+      cards: d.cards.map((i) => ({ ...i, card: card(i.card) })),
+      changes: d.changes.map((ch) =>
+        ch.type === 'add'
+          ? { ...ch, item: { ...ch.item, card: card(ch.item.card) } }
+          : { ...ch, card: card(ch.card) }
+      ),
+    })),
+  };
+  return changed ? next : data;
+}

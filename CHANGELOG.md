@@ -19,6 +19,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ### Fixed
+- Retry planning links after a board rename conflicts with an external edit of the plan.
 - Follow consecutive board renames while a planning edit is being saved.
 - Keep guarded CLI and MCP writes blocked while the plugin finishes saving boards on unload.
 - Disable planning checkboxes when the owning board disappears and reload restored tasks.

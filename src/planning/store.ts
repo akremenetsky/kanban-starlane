@@ -19,6 +19,7 @@ import {
   type PlanningData,
   type WeeklyOutcome,
   emptyPlanning,
+  followRename,
   followTransfers,
   liveCard,
   period,
@@ -51,6 +52,17 @@ class Select<T> extends FuzzySuggestModal<T> {
 export function same(a: CardRef, b: CardRef) {
   return a.board === b.board && a.blockId === b.blockId;
 }
+
+type LocationUpdate =
+  | { moves: CardTransfer[]; week: string; day: string }
+  | { oldPath: string; path: string; file: TFile };
+
+function applyLocation(data: PlanningData, change: LocationUpdate) {
+  return 'moves' in change
+    ? followTransfers(data, change.moves, change.week, change.day)
+    : followRename(data, change.oldPath, change.path);
+}
+
 export class PlanningStore implements PlanCardAccess {
   data = emptyPlanning();
   folder = '';
@@ -61,7 +73,7 @@ export class PlanningStore implements PlanCardAccess {
   private pending = new Map<string, Promise<void>>();
   private stopped = false;
   private writing?: Promise<void>;
-  private failedMoves = new Map<string, { moves: CardTransfer[]; week: string; day: string }[]>();
+  private failedMoves = new Map<string, LocationUpdate[]>();
   retrying = false;
   private locationUpdate = Promise.resolve();
 
@@ -78,10 +90,7 @@ export class PlanningStore implements PlanCardAccess {
   }
 
   private applyPending(data: PlanningData) {
-    return this.pendingMoves.reduce(
-      (plan, batch) => followTransfers(plan, batch.moves, batch.week, batch.day),
-      data
-    );
+    return this.pendingMoves.reduce(applyLocation, data);
   }
 
   /** Retry only the planning write, against the latest note for this folder. */
@@ -104,6 +113,17 @@ export class PlanningStore implements PlanCardAccess {
       const latest = readPlanning(source, true);
       const next = this.applyPending(latest);
       if (next !== latest) {
+        for (const update of this.pendingMoves) {
+          if ('moves' in update) continue;
+          const reused = [update.oldPath, update.path].some((name) => {
+            const occupant = vault.getFileByPath(name);
+            return occupant && occupant !== update.file;
+          });
+          if (reused) {
+            new Notice(t('Another file uses a board path. Check the links before retrying.'));
+            return;
+          }
+        }
         if (!(await this.save(next, source))) return;
       } else {
         this.source = source;
@@ -152,20 +172,22 @@ export class PlanningStore implements PlanCardAccess {
       from: { board: source, blockId: from },
       to: { board: destination, blockId: to },
     }));
-    const week = this.start,
-      day = this.today;
+    await this.persistLocation(folder, { moves, week: this.start, day: this.today });
+  }
+
+  private async persistLocation(folder: string, update: LocationUpdate) {
     const base = this.applyPending(this.data);
-    const next = followTransfers(base, moves, week, day);
+    const next = applyLocation(base, update);
     if (next === base) return;
     if (!this.pendingMoves.length && (await this.save(next))) {
       await this.hydrate();
       return;
     }
     const batches = this.failedMoves.get(folder) ?? [];
-    batches.push({ moves, week, day });
+    batches.push(update);
     this.failedMoves.set(folder, batches);
     this.notify();
-    new Notice(t('Card moved. Open Planning to retry the links before closing Obsidian.'));
+    new Notice(t('Open Planning to retry the links before closing Obsidian.'));
   }
   boardRemoved(path: string) {
     const manager = this.boards.get(path);
@@ -187,32 +209,10 @@ export class PlanningStore implements PlanCardAccess {
     while (this.writing !== undefined) await this.writing;
     const manager = this.boards.get(oldPath);
     if (!manager || this.stopped || folder !== this.folder) return;
-    const card = (ref: CardRef) => (ref.board === oldPath ? { ...ref, board: path } : ref);
-    const next = {
-      ...this.data,
-      links: this.data.links.map((l) => ({ ...l, card: card(l.card) })),
-      weeks: this.data.weeks.map((w) => ({
-        ...w,
-        outcomes: w.outcomes.map((o) => ({ ...o, cards: o.cards.map(card) })),
-      })),
-      days: this.data.days.map((d) => ({
-        ...d,
-        ...(d.locations
-          ? { locations: d.locations.map((pair) => ({ from: card(pair.from), to: card(pair.to) })) }
-          : {}),
-        cards: d.cards.map((i) => ({ ...i, card: card(i.card) })),
-        changes: d.changes.map((ch) =>
-          ch.type === 'add'
-            ? { ...ch, item: { ...ch.item, card: card(ch.item.card) } }
-            : { ...ch, card: card(ch.card) }
-        ),
-      })),
-    };
-    if ((await this.save(next)) && this.boards.get(oldPath) === manager) {
-      this.boards.set(path, manager);
-      this.boards.delete(oldPath);
-      this.notify();
-    }
+    this.boards.set(path, manager);
+    this.boards.delete(oldPath);
+    this.notify();
+    await this.persistLocation(folder, { oldPath, path, file: manager.file });
   }
   get today() {
     return moment().format('YYYY-MM-DD');

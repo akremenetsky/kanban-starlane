@@ -1,10 +1,12 @@
 // English
 
 const en = {
-  'Card moved. Open Planning to retry the links before closing Obsidian.':
-    'Card moved. Open Planning to retry the links before closing Obsidian.',
-  'The cards moved, but planning links still need updating. Retry before closing Obsidian.':
-    'The cards moved, but planning links still need updating. Retry before closing Obsidian.',
+  'Open Planning to retry the links before closing Obsidian.':
+    'Open Planning to retry the links before closing Obsidian.',
+  'Planning links still need updating. Retry before closing Obsidian.':
+    'Planning links still need updating. Retry before closing Obsidian.',
+  'Another file uses a board path. Check the links before retrying.':
+    'Another file uses a board path. Check the links before retrying.',
   'Retry planning links': 'Retry planning links',
   'Goal measurements': 'Goal measurements',
   'No measurement in this period': 'No measurement in this period',
