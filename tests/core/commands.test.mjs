@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
@@ -93,8 +93,71 @@ test('MCP uses host policy, honors revocation and denies agent-supplied approval
   assert.equal(call('complete', { ...approval, approved: true }).isError, true);
   await writeFile(config, JSON.stringify({ ...policy, approval }));
   assert.equal(call('complete', { ...approval, operationId: 'different' }).isError, true);
+  const session = join(dir, '.starlane-session');
+  const marker = join(session, 'host-obsidian');
+  await mkdir(session);
+  await writeFile(marker, '');
+  assert.equal(call('complete', { ...approval, guarded: false }).isError, true);
+  assert.equal(await readFile(file, 'utf8'), source);
+  await unlink(marker);
+  const modified = source.replace('No history yet', 'Edited in Obsidian');
+  await writeFile(file, modified);
+  assert.equal(call('complete', approval).isError, true);
+  assert.equal(await readFile(file, 'utf8'), modified);
+  await writeFile(file, source);
   assert.equal(JSON.parse(call('complete', approval).content[0].text).changed, true);
+  assert.equal(JSON.parse(call('complete', approval).content[0].text).changed, false);
   await writeFile(config, JSON.stringify({ ...policy, boards: [] }));
   assert.equal(call('list', { board: 'Board.md' }).isError, true);
   assert.equal(call('complete', approval).isError, true);
+});
+
+test('refuses a recurring task without changing the board or leaving a lock', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'sl-recurrence-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const board = 'Board.md';
+  const file = join(dir, board);
+  const config = join(dir, 'policy.json');
+  const recurring = source.replace('Write report', 'Write report 🔁 every week');
+  await writeFile(file, recurring);
+  await writeFile(
+    config,
+    JSON.stringify({ vault: dir, boards: [board], actor: 'test', profile: 'autonomous' })
+  );
+  const { revision } = await command(config, { action: 'list', board });
+  const edit = { action: 'complete', board, revision, blockId: 'k3f9a2', operationId: 'repeat' };
+  await assert.rejects(command(config, edit), /Requires host integration/);
+  assert.equal(await readFile(file, 'utf8'), recurring);
+  await assert.rejects(readFile(file + '.starlane-lock'), { code: 'ENOENT' });
+});
+
+test('guarded commands fail closed on missing or busy sessions and resume after cleanup', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'sl-session-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const board = 'Board.md';
+  const config = join(dir, 'policy.json');
+  const file = join(dir, board);
+  const session = join(dir, '.starlane-session');
+  const host = join(session, 'host-crash');
+  const writer = join(session, 'writer.lock');
+  await writeFile(file, source);
+  const policy = { vault: dir, boards: [board], actor: 'test', profile: 'autonomous' };
+  await writeFile(config, JSON.stringify({ ...policy, guarded: true }));
+  const { revision } = await command(config, { action: 'list', board });
+  const edit = { action: 'complete', board, revision, blockId: 'k3f9a2', operationId: 'guarded' };
+  await assert.rejects(command(config, edit), /Invalid Starlane session/);
+  await mkdir(session);
+  await writeFile(host, '');
+  await assert.rejects(command(config, edit), /unresolved Starlane session/);
+  await writeFile(config, JSON.stringify(policy));
+  await assert.rejects(command(config, edit), /unresolved Starlane session/);
+  await unlink(host);
+  await writeFile(writer, 'other');
+  await assert.rejects(command(config, edit), { code: 'EEXIST' });
+  assert.equal(await readFile(writer, 'utf8'), 'other');
+  assert.equal(await readFile(file, 'utf8'), source);
+  await unlink(writer);
+  await writeFile(config, JSON.stringify({ ...policy, guarded: true }));
+  assert.equal((await command(config, edit)).changed, true);
+  assert.deepEqual(await readdir(session), []);
 });

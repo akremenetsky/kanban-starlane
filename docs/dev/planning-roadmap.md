@@ -39,11 +39,13 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Background revisions | 9ac57c1 on top of #48. 441 Vitest, seven Node tests and 21 pinned Obsidian specs passed. Tests cover a restore with and without notification and an older read resolving late | Standalone writers still have no lock shared with live Obsidian |
 | Shared status decisions | Merged #49, 95cbbdc, 442 Vitest and eight Node tests. Core statusTransition and statusEvent used by both hosts. UI and standalone fixture agree through reopening | Custom Tasks execution remains host-only. No live CLI writer support |
 | Period reviews | Merged #50, 58e03e6, feature/planning-reports. 443 Vitest, eight Node tests, 21 pinned specs, expanded two-board review spec on both versions and docs build passed | Markdown preview and clipboard export with day and group totals. Historical metrics, lead times and stalled work remain open |
-| Daily reconciliation | Merged #51, a0ffc80, fix/day-reconciliation. 445 Vitest, eight Node tests, 42 Obsidian specs and docs build passed locally. Reconcile current day at load, suggest previous open work and count carry-over. No invented historical events | Test delayed indexing and multi-device edits separately |
+| Daily reconciliation | Merged #51, a0ffc80, fix/day-reconciliation. 445 Vitest, eight Node tests, 42 Obsidian specs and docs build passed locally. Reconcile current day at load, suggest previous open work and count carry-over. No invented historical events | Late indexing covered in #53. Verify multi-device edits separately |
 | Planning labels and filter focus | Merged #52, cdaa5c1. 445 Vitest, eight Node tests, 42 Obsidian specs and focused filter checks on both versions. Russian sample planning and board smoke checks passed in the isolated vault | CI passed |
-| Goal labels and late boards | fix/goal-chip. 446 Vitest and eight Node tests. Focused planning tests on both versions. Russian sample board verified. A lone goal shows an ellipsis and opens its full text. A late synced board reconciles completion and reopening exactly once | Check CI and verify changes across devices |
+| Goal labels and late boards | Merged #53, 0e99adf. 446 Vitest and eight Node tests. Focused planning tests on both versions. Russian sample board verified. A lone goal shows an ellipsis and opens its full text. A late synced board reconciles completion and reopening exactly once | CI passed. Verify changes across devices |
+| Offline replay and attribution | feature/agent-history, 462025a. Actual CLI processes completed and retried a disposable board. Both Obsidian versions opened the result, displayed the recorded actor and preserved the original event through a UI reopen and reload | The copy crosses into the test vault after CLI exit. No live command delivery |
+| Cooperative session guard | feature/agent-history. A held UI save and a concurrent CLI command reproduced the conflict. The optional guard rejects the write, preserves the UI edit after reload and refuses stale locks. See [setup and recovery](standalone.md) | Only for participating hosts using one local directory. Test shutdown and independent sync separately |
 
-**Next engineering action:** check the status of `fix/goal-chip`, then
+**Next engineering action:** check the status of `feature/agent-history`, then
 continue section 1 from the latest merged main. #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
 
@@ -52,13 +54,13 @@ Do not replay the separate UI worktrees. The combined code is in Git.
 - The desktop UI writes open boards through `src/view/KanbanView.tsx` and
   `src/state/StateManager.ts`. A debounced save may still be pending when the disk revision
   matches. Background boards use `Vault.process` with an expected revision. The CLI and
-  MCP use `packages/cli/src/commands.ts` and coordinate only with each other.
-- Start with a disposable test of a pending UI edit and a concurrent external command.
-  Require the second operation to be refused or serialized without losing either revision.
-  Verify after closing and reopening the file. Do not assume that two independent locks
-  are sufficient. Keep standalone writes limited to a closed test copy until this passes.
-  Existing regression coverage lives in `backgroundBoard.test.ts`, `standalone.test.ts`
-  and `tests/core/commands.test.mjs`. See [standalone limits](standalone.md).
+  MCP use `packages/cli/src/commands.ts` and share an optional guarded session with the plugin.
+  See `writerGuard.e2e.ts`, `session.test.ts` and `tests/core/commands.test.mjs`.
+  Keep using disposable copies. A disabled plugin or external editor does not participate.
+- Next, exercise a linked transfer interruption between destination and source writes.
+  Compare identity, history and recovery with `linkedMove.test.ts`. Do not enable standalone
+  transfers until persistence and safe retries across two files are verified. Also verify
+  shutdown with a pending save before broadening the local guard's scope.
 - Planning lives in `src/planning/` and `packages/core/src/planning/`. The UI stores
   snapshots in one note. It reconciles today's final observed status on load. It cannot
   recover unseen intermediate transitions. Verify transfers and renames
@@ -79,6 +81,8 @@ Do not replay the separate UI worktrees. The combined code is in Git.
 - [ ] Define typed command results, board and card identity, actor, clock, operation ID,
       revision and capability checks. Extract an end-to-end complete/reopen command before
       migrating the rest. Compare outcomes for UI, standalone and simulated agent calls.
+- [x] Reject cooperating CLI and MCP writes during an opted-in local Starlane session.
+      Cover pending edits, reload, stale locks, refused writes and recovery after cleanup.
 - [ ] Add durable storage coordination. Test repeated commands, simultaneous edits, stale
       files, unsaved views, partial failure during transfers and safe recovery. Prevent
       overwriting newer work. Document limitations of separate synced vault copies.

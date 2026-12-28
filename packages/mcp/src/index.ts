@@ -61,7 +61,7 @@ for await (const line of createInterface({ input: process.stdin })) {
             content: [
               {
                 type: 'text',
-                text: 'Request not applied. Check scope, approval, integration support and revision.',
+                text: 'Request not applied. Check scope, approval, session locks, integration support and revision.',
               },
             ],
           },

@@ -26,6 +26,7 @@ import { KanbanView } from 'src/view/KanbanView';
 import { registerCommands } from './commands';
 import { registerFileMenu } from './fileMenu';
 import { updateBoardsLinkingTo } from './linkedBoards';
+import { registerSession } from './session';
 import { registerVaultEvents } from './vaultEvents';
 import { registerWorkspacePatches } from './workspacePatches';
 
@@ -130,6 +131,7 @@ export default class KanbanPlugin extends Plugin {
   MarkdownEditor: EmbeddableMarkdownEditorClass;
 
   async onload() {
+    await registerSession(this);
     await this.loadSettings();
 
     this.MarkdownEditor = getEditorClass(this.app);

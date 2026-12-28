@@ -1,4 +1,8 @@
 import { browser, expect } from '@wdio/globals';
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, readFile as readDisk, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { obsidianPage } from 'wdio-obsidian-service';
 
 import {
@@ -33,6 +37,72 @@ describe('card history', function () {
 
   afterEach(async function () {
     await browser.executeObsidian(({ app }) => app.workspace.leftSplit.expand());
+  });
+
+  it('keeps a single attributed CLI completion after replay and a UI reopen', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'starlane-offline-'));
+    const board = 'Agent.md';
+    const path = join(dir, board);
+    const policy = join(dir, 'policy.json');
+    const source = (await readDisk('tests/fixtures/boards/card-history.md', 'utf8')).replace(
+      '"kanban-starlane":"board"',
+      '"kanban-starlane":"board","show-checkboxes":true'
+    );
+    const run = (request: object) =>
+      JSON.parse(
+        execFileSync(
+          process.execPath,
+          ['packages/cli/dist/index.js', policy, JSON.stringify({ board, ...request })],
+          { encoding: 'utf8' }
+        )
+      );
+    let completed: string;
+    try {
+      await writeFile(path, source);
+      await writeFile(
+        policy,
+        JSON.stringify({
+          vault: dir,
+          boards: [board],
+          actor: 'Test secretary',
+          profile: 'autonomous',
+        })
+      );
+      const { revision } = run({ action: 'list' });
+      const edit = { action: 'complete', revision, blockId: 'k3f9a2', operationId: 'offline-1' };
+      expect(run(edit).changed).toBe(true);
+      completed = await readDisk(path, 'utf8');
+      expect(run(edit).changed).toBe(false);
+      expect(await readDisk(path, 'utf8')).toBe(completed);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+    // Only the persisted result crosses into the running Obsidian test vault.
+    await browser.executeObsidian(
+      async ({ app }, path, md) => {
+        await app.vault.create(path, md);
+      },
+      board,
+      completed
+    );
+    await openBoard(board);
+    await expectEventually(() => cardTitles(0), ['Write report', 'No history yet']);
+    await openHistory(0, 'Write report');
+    expect((await historyLines())[0]).toBe('Marked as done · Test secretary');
+    await browser.keys('Escape');
+    await browser.$(cls('card-history-modal')).waitForExist({ reverse: true });
+    await (await card(0, 'Write report')).$('input[type=checkbox]').click();
+    const saved = await waitForFile(board, (md) => md.includes('"type":"unchecked"'));
+    expect(saved).toContain('[ ] Write report ^k3f9a2');
+    expect(saved.match(/"operationId":"offline-1"/g)).toHaveLength(1);
+    expect(saved).toContain(completed.match(/\{[^{}]*"operationId":"offline-1"[^{}]*\}/)[0]);
+    await resetWorkspace();
+    await openBoard(board);
+    await openHistory(0, 'Write report');
+    expect((await historyLines()).slice(0, 2)).toEqual([
+      'Marked as not done',
+      'Marked as done · Test secretary',
+    ]);
   });
 
   it('records a checked card and shows it in the card menu', async function () {

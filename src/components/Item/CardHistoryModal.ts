@@ -11,6 +11,12 @@ const boardName = (path: string) => path.split('/').pop().replace(/\.md$/, '');
 
 /** One line of text for an event. */
 export function describeCardEvent(event: CardEvent): string {
+  const actor = typeof event.actor === 'string' ? event.actor.trim() : '';
+  const action = describeAction(event);
+  return actor ? `${action} · ${actor}` : action;
+}
+
+function describeAction(event: CardEvent): string {
   switch (event.type) {
     case 'created':
       return `${t('Created in list')} ${quoted(event.lane)}`;
