@@ -138,7 +138,10 @@ recovery before the board operations have completed or before local storage is f
 ### Board transfer checkpoint
 
 Before either write, the shared drag and linked menu path prepares both revisions
-and saves a vault-local entry under `kanban-starlane:board-transfers:v1`. Each entry
+and saves a vault-local entry. Desktop waits for a strict IndexedDB transaction
+under `kanban-starlane:board-transfers:v1` scoped by a digest of the vault path.
+Legacy localStorage entries remain readable. Adapters without a desktop base path
+retain the original localStorage behavior. Each entry
 contains an operation ID, paths, source position, linked slot and optional lane
 collapse information, block ID mapping, optional planning folder and original
 day and week. SHA-256 digests identify the original source and both intended

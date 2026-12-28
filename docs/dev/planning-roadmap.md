@@ -57,13 +57,12 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Rename recovery | Merged #60, 13d7454. 473 Vitest, ten Node tests and docs passed. A conflicting external edit followed by two renames now exposes the retry button. Both Obsidian versions preserve the edited outcome and prose and leave the board untouched. Store tests cover mixed moves, removed references and reused paths | Retry refuses a path occupied by another file |
 | Local planning recovery | Merged #61, 7ac4a54. 479 Vitest, ten Node tests and docs passed. planningRecovery.e2e.ts reloads Obsidian after failed transfers and renames on both versions. Store tests cover interruption before the write, interruption after commit, replacement files and unreadable storage. See [format](planning-model.md#local-planning-recovery) | Same device and vault. An interrupted board move can still leave a duplicate |
 | Interrupted board transfer | Merged #62, 8b31567. 486 Vitest, ten Node tests and docs passed. Unit coverage includes whole lanes, repeated recovery, changed buffers and mismatched edits. interruptedTransfer.e2e.ts reloads after destination persistence with the source still on disk. Both Obsidian versions refuse open files, then finish the removal, preserve the exact copy and follow the weekly link. See [checkpoint](planning-model.md#board-transfer-checkpoint) | Explicit same-device recovery only. Changed files and unreproducible edits require inspection |
-| Recurring tasks and lanes | fix/recurring-transfer-recovery. Both Obsidian versions passed interruptedLane.e2e.ts and the [optional Tasks integration](testing.md#optional-tasks-integration) with Tasks 8.4.0. The destination stays byte-identical and weekly links follow the completed copy. Unit tests cover history on and off and an incorrect replay date. | Only ISO date changes in the title can be reconstructed. Other rewrites require manual review. |
+| Recurring tasks and lanes | Merged #63, e46b66c. Both Obsidian versions passed interruptedLane.e2e.ts and the [optional Tasks integration](testing.md#optional-tasks-integration) with Tasks 8.4.0. The destination stays byte-identical and weekly links follow the completed copy. Unit tests cover history on and off and an incorrect replay date. | Only ISO date changes in the title can be reconstructed. Other rewrites require manual review. |
+| Desktop process exit | test/process-transfer-recovery. [Linux crash probe](testing.md#desktop-process-exit) reproduced a missing localStorage entry. A strict IndexedDB transaction precedes desktop board writes. | No power-loss or mobile guarantee. Guard markers require manual review. |
 
-**Next engineering action:** reconcile fix/recurring-transfer-recovery with main.
+**Next engineering action:** reconcile test/process-transfer-recovery with main.
 The owner authorized pushing, opening ordinary PRs and merging after green CI.
-Continue section 1 with forced termination of a disposable Obsidian process
-between the destination save and the planning checkpoint. Confirm stale session
-handling, persistence of the recovery entry and exactly one planning update.
+Add history-based lead times and inactivity evidence to period reviews.
 #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
 
@@ -76,11 +75,11 @@ Do not replay the separate UI worktrees. The combined code is in Git.
   See `writerGuard.e2e.ts`, `session.test.ts` and `tests/core/commands.test.mjs`.
   Keep using disposable copies. A disabled plugin or external editor does not participate.
 - The session guard tracks the final view handoff and in-flight background writes
-  through `src/plugin/session.ts`. Test forced process termination separately.
+  through `src/plugin/session.ts`. See the crash probe for Linux process termination.
 - Renames now use the transfer queue. Renderer reload tests cover lanes and daily Tasks repeats. A changed
   planning note is protected by revision checks and `tests/unit/planning/store.test.ts`
   verifies mapping-only recovery after reload. The UI offers explicit retry after reload.
-  Verify forced termination before the planning checkpoint separately. No automatic retry should repeat the board transfer. Check
+  The crash probe covers the gap before the planning checkpoint. No automatic retry should repeat the board transfer. Check
   `src/state/linkedMove.ts`, `src/planning/store.ts`, `packages/core/src/planning/transfers.ts`
   and `linkedPersistence.test.ts`. Keep standalone transfers disabled until safe retries are verified.
 - Planning lives in `src/planning/` and `packages/core/src/planning/`. The UI stores
@@ -119,6 +118,8 @@ Do not replay the separate UI worktrees. The combined code is in Git.
       Verify both revisions and refuse changed files, including an unsaved destination.
 - [x] Verify whole-lane and daily Tasks transfers after a renderer reload.
       Restore date-only repeats without invoking Tasks a second time.
+- [x] Verify a forced desktop exit after destination persistence and after both board
+      writes, including a stranded session guard and a single planning update on retry.
 - [ ] Add durable storage coordination. Test repeated commands, simultaneous edits, stale
       files, unsaved views, partial failure during transfers and safe recovery. Prevent
       overwriting newer work. Document limitations of separate synced vault copies.

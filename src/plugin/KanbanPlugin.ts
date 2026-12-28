@@ -169,6 +169,7 @@ export default class KanbanPlugin extends Plugin {
         ? { folder: this.planning.folder, week: this.planning.start, day: this.planning.today }
         : undefined
     );
+    await this.transfers.initialize();
     this.planning = registerPlanning(this);
     registerTransferRecovery(this);
     registerCommands(this);

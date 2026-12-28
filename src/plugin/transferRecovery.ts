@@ -39,7 +39,7 @@ async function finish(plugin: KanbanPlugin, record: TransferRecord) {
         new Map(record.ids),
         record.planning
       );
-    transfers.clear(record.id);
+    await transfers.clear(record.id);
   } finally {
     manager.release();
   }
@@ -81,9 +81,9 @@ export function registerTransferRecovery(plugin: KanbanPlugin) {
         );
         row
           .addButton((b) =>
-            b.setButtonText(t('Dismiss')).onClick(() => {
+            b.setButtonText(t('Dismiss')).onClick(async () => {
               try {
-                transfers.clear(record.id);
+                await transfers.clear(record.id);
                 modal.close();
               } catch {
                 new Notice(t('Cannot read the transfer log. Check both boards.'));
