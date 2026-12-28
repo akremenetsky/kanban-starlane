@@ -102,3 +102,45 @@ it('keeps four completed out of ten across archive, restore and bulk archive', a
     'restored',
   ]);
 });
+
+it('routes only the transition from a Tasks intermediate mark to alternate DONE', async () => {
+  const md = board(
+    'kanban-starlane: board',
+    '## Todo\n\n- [ ] Send ^abc\n\n## Done\n\n**Complete**\n\n## Other\n\n**Complete**',
+    JSON.stringify({ 'completion-destination': 'Other' })
+  );
+  const { stateManager: m, view } = await loadBoard(md, {
+    plugins: {
+      'obsidian-tasks-plugin': {
+        apiV1: {
+          executeToggleTaskDoneCommand: (line: string) =>
+            line.includes('[ ]') ? '- [/] Send' : '- [D] Send',
+        },
+      },
+    },
+  });
+  (m.app.workspace.editorSuggest.suggests as unknown[]).push({
+    settings: {
+      taskFormat: 'tasks',
+      statusSettings: {
+        coreStatuses: [{ symbol: 'x', type: 'DONE' }],
+        customStatuses: [
+          { symbol: '/', type: 'IN_PROGRESS' },
+          { symbol: 'D', type: 'DONE' },
+        ],
+      },
+    },
+  });
+  m.setState(m.getParsedBoard(md), false);
+  const mods = getBoardModifiers(view as any, m);
+  const toggle = () => toggleCardDone(m, mods, m.state.children[0].children[0], [0, 0]);
+  toggle();
+  expect(m.state.children[0].children[0].data.checkChar).toBe('/');
+  toggle();
+  expect(m.state.children[2].children[0].data).toMatchObject({ blockId: 'abc', checkChar: 'D' });
+  expect(m.state.data.history.abc.map((e) => [e.type, e.mark])).toEqual([
+    ['checked', '/'],
+    ['moved', undefined],
+    ['checked', 'D'],
+  ]);
+});

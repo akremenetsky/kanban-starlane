@@ -34,6 +34,10 @@ of some boards only, use the [filter](cards-and-lists.md#filtering-by-tags-and-b
 A linked card still belongs to its own board. Everything you do with it — check it, edit it,
 archive it, drag it — changes that board's file, even when that board is not open.
 
+- **Completing a card.** The owning board chooses the destination. If it has
+  several completing lists, only the configured one receives the card. With
+  routing off or no valid destination, the checkbox changes in place. The card
+  may disappear from your overview if its new list is not linked here.
 - **Dragging.** A linked card can go to any list that shows the same board, and it moves to
   the matching list there. Lists that do not show its board don't accept it.
 - **Order.** Put cards of all boards in any order. The other board only changes when its own

@@ -7,7 +7,7 @@ may take several PRs. Check it only after the stated behavior is verified.
 
 ## Session handoff
 
-Last checkpoint 2026-12-28. Read this section first when resuming. Read [the spec](planning.md)
+Last checkpoint 2026-12-29. Read this section first when resuming. Read [the spec](planning.md)
 before making product decisions. Work in **obsidian-kanban**, never the sibling simple-kanban.
 Use only the project's test vault and disposable fixtures. Never read, write or install into
 the owner's personal vault. Run `unset OBSIDIAN_PLUGIN_DIR` before any build or test.
@@ -58,13 +58,16 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Local planning recovery | Merged #61, 7ac4a54. 479 Vitest, ten Node tests and docs passed. planningRecovery.e2e.ts reloads Obsidian after failed transfers and renames on both versions. Store tests cover interruption before the write, interruption after commit, replacement files and unreadable storage. See [format](planning-model.md#local-planning-recovery) | Same device and vault. An interrupted board move can still leave a duplicate |
 | Interrupted board transfer | Merged #62, 8b31567. 486 Vitest, ten Node tests and docs passed. Unit coverage includes whole lanes, repeated recovery, changed buffers and mismatched edits. interruptedTransfer.e2e.ts reloads after destination persistence with the source still on disk. Both Obsidian versions refuse open files, then finish the removal, preserve the exact copy and follow the weekly link. See [checkpoint](planning-model.md#board-transfer-checkpoint) | Explicit same-device recovery only. Changed files and unreproducible edits require inspection |
 | Recurring tasks and lanes | Merged #63, e46b66c. Both Obsidian versions passed interruptedLane.e2e.ts and the [optional Tasks integration](testing.md#optional-tasks-integration) with Tasks 8.4.0. The destination stays byte-identical and weekly links follow the completed copy. Unit tests cover history on and off and an incorrect replay date. | Only ISO date changes in the title can be reconstructed. Other rewrites require manual review. |
-| Desktop process exit | test/process-transfer-recovery. [Linux crash probe](testing.md#desktop-process-exit) reproduced a missing localStorage entry. A strict IndexedDB transaction precedes desktop board writes. | No power-loss or mobile guarantee. Guard markers require manual review. |
-| Review lead time | feature/review-card-history. Median calendar days from creation to completion, deduplicated by resolved card identity. Tests include reopened cards, alternate DONE marks, a transferred carry-over and missing evidence. | Uses available history and current status definitions. |
-| Inactive work | feature/review-card-history. reviewTiming.e2e.ts on both versions verifies the seven-day list, board selection and aggregate-only export. Unit tests cover restoration and cutoff dates. | Scope is cards in day snapshots, including additions. |
+| Desktop process exit | #64, test/process-transfer-recovery. [Linux crash probe](testing.md#desktop-process-exit) reproduced a missing localStorage entry. A strict IndexedDB transaction precedes desktop board writes. | No power-loss or mobile guarantee. Guard markers require manual review. |
+| Review lead time | #65, feature/review-card-history. Median calendar days from creation to completion, deduplicated by resolved card identity. Tests include reopened cards, alternate DONE marks, a transferred carry-over and missing evidence. | Uses available history and current status definitions. |
+| Inactive work | #65, feature/review-card-history. reviewTiming.e2e.ts on both versions verifies the seven-day list, board selection and aggregate-only export. Unit tests cover restoration and cutoff dates. | Scope is cards in day snapshots, including additions. |
+| Linked completion routing | test/linked-completion-routing. 495 Vitest, ten Node tests. All 27 pinned specs from #65 passed. Four additional linked checkbox cases passed on each Obsidian version. The viewing board stays byte-identical after closing and the owner retains the mark, history and destination on reopen. | Tasks alternate DONE routing uses a simulated Tasks API. |
 
-**Next engineering action:** reconcile feature/review-card-history with main.
+**Next engineering action:** reconcile #64, #65 and test/linked-completion-routing with main.
 The owner authorized pushing, opening ordinary PRs and merging after green CI.
-Verify completion routing from linked lists with zero, one and multiple completing lists.
+Continue section 2 by verifying alternate DONE marks with a real Tasks profile on
+a disposable copy. Check blockers, goal activity and day reconciliation after a
+status configuration change while the board is open. Keep ordinary boards unchanged.
 #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
 
@@ -137,8 +140,11 @@ fails explicitly without a partial write.
 
 - [x] Offer an opt-in board destination for checkbox and standalone status actions.
       Verify ordinary UI and standalone parity through reopening (standalone.test.ts).
-- [ ] Finish shared classification for custom Tasks statuses and verify linked ownership
-      with zero, one and several completing lanes. Preserve lane completion behavior.
+- [x] Verify linked ownership with zero, one and several completing lanes and routing
+      off. Cover a conflicting destination on the viewing board (linkedCompletion.e2e.ts).
+- [x] Verify intermediate and alternate Tasks DONE routing (completionRules.test.ts).
+- [ ] Finish shared classification for custom Tasks statuses, including runtime
+      changes in a real Tasks profile. Preserve lane completion behavior.
 - [ ] Separate archive state from completion in epic totals, blockers, reports and goal counts.
       Preview impact on existing boards and provide an explicit transition. Verify 4/10
       completed with three unfinished archived, restore, archived blocker and bulk archive.
