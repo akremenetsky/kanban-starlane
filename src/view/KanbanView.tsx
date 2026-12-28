@@ -169,7 +169,9 @@ export class KanbanView extends TextFileView implements HoverParent {
   }
 
   async loadFile(file: TFile) {
-    this.plugin.removeView(this);
+    // Obsidian can reload the current file without calling setViewData again.
+    // Keep its portal registered when the file and leaf are unchanged.
+    if (file !== this.file) this.plugin.removeView(this);
     return super.loadFile(file);
   }
 

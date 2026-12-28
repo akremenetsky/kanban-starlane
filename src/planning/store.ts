@@ -18,6 +18,8 @@ import {
   type PlanningData,
   type WeeklyOutcome,
   emptyPlanning,
+  followTransfers,
+  liveCard,
   period,
   readPlanning,
   unfinishedCards,
@@ -57,7 +59,7 @@ export class PlanningStore implements PlanCardAccess {
   private awaitingIndex = new Set<string>();
   private pending = new Map<string, Promise<void>>();
   private stopped = false;
-  private writing = false;
+  private writing?: Promise<void>;
   constructor(readonly plugin: KanbanPlugin) {}
   get configured() {
     return Boolean(this.folder);
@@ -75,6 +77,19 @@ export class PlanningStore implements PlanCardAccess {
     await leaf.setViewState({ type, active: true });
     await workspace.revealLeaf(leaf);
   }
+  async transfer(source: string, destination: string, ids: Map<string, string>) {
+    if (!this.configured || this.stopped) return;
+    const folder = this.folder;
+    while (this.writing !== undefined) await this.writing;
+    if (this.stopped || folder !== this.folder) return;
+    const moves = Array.from(ids, ([from, to]) => ({
+      from: { board: source, blockId: from },
+      to: { board: destination, blockId: to },
+    }));
+    const next = followTransfers(this.data, moves, this.start, this.today);
+    if (next === this.data) return;
+    if (await this.save(next)) await this.hydrate();
+  }
   async rename(oldPath: string, path: string) {
     if (!this.configured || !this.boards.has(oldPath)) return;
     const card = (ref: CardRef) => (ref.board === oldPath ? { ...ref, board: path } : ref);
@@ -87,6 +102,9 @@ export class PlanningStore implements PlanCardAccess {
       })),
       days: this.data.days.map((d) => ({
         ...d,
+        ...(d.locations
+          ? { locations: d.locations.map((pair) => ({ from: card(pair.from), to: card(pair.to) })) }
+          : {}),
         cards: d.cards.map((i) => ({ ...i, card: card(i.card) })),
         changes: d.changes.map((ch) =>
           ch.type === 'add'
@@ -133,7 +151,7 @@ export class PlanningStore implements PlanCardAccess {
     void this.syncDay();
   };
   private async syncDay() {
-    if (this.writing || this.stopped || !this.configured || !this.dirtyDay) return;
+    if (this.writing !== undefined || this.stopped || !this.configured || !this.dirtyDay) return;
     this.dirtyDay = false;
     const day = this.data.days.find((d) => d.day === this.today);
     if (!day) return;
@@ -142,7 +160,7 @@ export class PlanningStore implements PlanCardAccess {
       ...day.cards,
       ...day.changes.flatMap((ch) => (ch.type === 'add' ? [ch.item] : [])),
     ]) {
-      const current = this.describe(card);
+      const current = this.describe(liveCard(day, card));
       if (!current) continue;
       let done = false;
       for (const ch of changes)
@@ -206,7 +224,7 @@ export class PlanningStore implements PlanCardAccess {
     const last = this.data.days
       .filter((d) => d.day < this.today)
       .sort((a, b) => b.day.localeCompare(a.day))[0];
-    return last ? unfinishedCards(last) : [];
+    return last ? unfinishedCards(last).map((i) => ({ ...i, card: liveCard(last, i.card) })) : [];
   }
   private referencedBoards() {
     return new Set([
@@ -217,8 +235,10 @@ export class PlanningStore implements PlanCardAccess {
       ...this.data.days
         .filter((d) => d.day === this.today)
         .flatMap((d) => [
-          ...d.cards.map((i) => i.card.board),
-          ...d.changes.flatMap((ch) => (ch.type === 'add' ? [ch.item.card.board] : [])),
+          ...d.cards.map((i) => liveCard(d, i.card).board),
+          ...d.changes.flatMap((ch) =>
+            ch.type === 'add' ? [liveCard(d, ch.item.card).board] : []
+          ),
         ]),
     ]);
   }
@@ -267,7 +287,7 @@ export class PlanningStore implements PlanCardAccess {
   }
 
   async refresh() {
-    if (!this.folder || this.writing) return;
+    if (!this.folder || this.writing !== undefined) return;
     try {
       await this.setup(this.folder, false);
     } catch {
@@ -276,11 +296,14 @@ export class PlanningStore implements PlanCardAccess {
   }
 
   async save(next: PlanningData) {
-    if (!this.configured || this.writing) {
+    if (!this.configured || this.writing !== undefined) {
       new Notice(t('Planning is unavailable. Retry after refreshing.'));
       return false;
     }
-    this.writing = true;
+    let finish: () => void;
+    this.writing = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
     try {
       const vault = this.plugin.app.vault,
         file = vault.getFileByPath(this.path);
@@ -298,7 +321,8 @@ export class PlanningStore implements PlanCardAccess {
       new Notice(t('Could not save. Check the values and reload if the note changed.'));
       return false;
     } finally {
-      this.writing = false;
+      this.writing = undefined;
+      finish();
       void this.syncDay();
     }
   }

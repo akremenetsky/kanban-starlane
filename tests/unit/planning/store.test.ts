@@ -1,0 +1,53 @@
+import { PlanningStore } from 'src/planning/store';
+import type KanbanPlugin from 'src/plugin/KanbanPlugin';
+import { expect, it, vi } from 'vitest';
+
+import { emptyPlanning, readPlanning, writePlanning } from '../../../packages/core/src/planning';
+import { createFakeApp } from '../../setup/harness';
+
+const path = 'Moves/Planning.md';
+const card = { board: 'A.md', blockId: 'old' };
+const target = { board: 'B.md', blockId: 'new' };
+async function setup() {
+  const data = emptyPlanning();
+  data.weeks.push({ start: '2090-01-02', outcomes: [{ result: 'Launch', cards: [card] }] });
+  const md = writePlanning('', data);
+  const app = createFakeApp({ contents: { [path]: md } });
+  app.vault.getFileByPath = app.vault.getAbstractFileByPath;
+  const store = new PlanningStore({ app, settings: {} } as KanbanPlugin);
+  await store.setup('Moves', false);
+  const move = () =>
+    store.transfer(card.board, target.board, new Map([[card.blockId, target.blockId]]));
+  return { store, app, md, move };
+}
+
+it('waits for a pending planning write and updates its latest data', async () => {
+  const { store, app, move } = await setup();
+  const pending = store.save({
+    ...store.data,
+    areas: [{ id: 'p', name: 'Product', icon: '✦', color: '#aaa' }],
+  });
+  await move();
+  expect(await pending).toBe(true);
+  const saved = readPlanning(app.vault.contents.get(path));
+  expect(saved.areas[0].name).toBe('Product');
+  expect(saved.weeks[0].outcomes[0].cards).toEqual([target]);
+});
+
+it('leaves a concurrently edited plan untouched and can reapply only the mapping after reload', async () => {
+  const { store, app, md, move } = await setup();
+  const external = 'New notes\n' + md;
+  app.vault.contents.set(path, external);
+  await move();
+  expect(app.vault.contents.get(path)).toBe(external);
+  expect(store.data.weeks[0].outcomes[0].cards).toEqual([card]);
+  await store.refresh();
+  await move();
+  expect(app.vault.contents.get(path)).toContain('New notes');
+  expect(store.data.weeks[0].outcomes[0].cards).toEqual([target]);
+});
+
+vi.mock('obsidian', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('obsidian')>()),
+  normalizePath: (path: string) => path,
+}));

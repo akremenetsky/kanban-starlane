@@ -59,6 +59,11 @@ describe('linked lanes', function () {
     await openBoard(D1);
     await expectEventually(async () => (await cardTitles(0)).length, 4);
 
+    await browser.executeObsidian(async ({ app }) => {
+      const view = app.workspace.getLeavesOfType('kanban-starlane')[0].view as any;
+      await view.loadFile(view.file);
+    });
+    await expectEventually(async () => (await cardTitles(0)).length, 4);
     await (await card(0, 'D2_A_0')).$('input[type=checkbox]').click();
 
     await waitForFile(D2, (md) => md.includes('- [x] D2_A_0'));
@@ -228,4 +233,79 @@ describe('linked lanes', function () {
     await (await browser.$('.menu-item-title=Edit card')).waitForDisplayed();
     expect(await browser.$$('.menu-item-title*=Move to board')).toHaveLength(0);
   });
+});
+
+it('preserves planning links and the original day across a block ID collision', async () => {
+  await resetWorkspace();
+  await obsidianPage.resetVault();
+  await browser.executeObsidian(
+    async ({ app }, source, destination) => {
+      await app.vault.process(app.vault.getFileByPath(source), (md) =>
+        md.replace('D1_A_0', 'D1_A_0 ^move1')
+      );
+      await app.vault.process(app.vault.getFileByPath(destination), (md) =>
+        md.replace('D2_A_0', 'D2_A_0 ^move1')
+      );
+      const store = (app as any).plugins.plugins['kanban-starlane'].planning;
+      await store.setup('Moves', true);
+      const card = { board: source, blockId: 'move1' };
+      await store.save({
+        ...store.data,
+        areas: [{ id: 'a', name: 'A', color: '#425abc', icon: '✦' }],
+        goals: [
+          {
+            id: 'g',
+            areaId: 'a',
+            outcome: 'Release',
+            period: { start: store.today },
+            status: 'active',
+            metric: { kind: 'numeric', start: 0, target: 2, unit: 'teams' },
+            measurements: [],
+          },
+        ],
+        links: [{ card, goalId: 'g' }],
+        weeks: [{ start: store.start, outcomes: [{ result: 'Demo', cards: [card] }] }],
+        days: [
+          { day: store.today, cards: [{ card, title: 'Morning title', focus: true }], changes: [] },
+        ],
+      });
+      await store.setup('Moves', false);
+    },
+    D1,
+    D2
+  );
+  await openBoard(D1);
+  await expectEventually(async () => (await cardTitles(0)).length, 4);
+  await (await card(0, 'D1_A_0')).$(cls('item-postfix-button')).click();
+  const action = browser.$('.menu-item-title=Move to board: Work');
+  await action.waitForDisplayed();
+  await action.click();
+  const md = await waitForFile(D2, (md) => md.includes('D1_A_0 ^'));
+  const id = md.match(/D1_A_0 \^([a-z0-9-]+)/i)[1];
+  expect(id).not.toBe('move1');
+  const path = 'Moves/Planning.md';
+  await waitForFile(path, (md) => md.includes(id));
+  await browser.executeObsidian(async ({ app }) => {
+    const store = (app as any).plugins.plugins['kanban-starlane'].planning;
+    await store.setup('Moves', false);
+  });
+  await browser.executeObsidianCommand('kanban-starlane:open-planning');
+  const tab = browser.$(cls('planning-tab-day'));
+  await tab.waitForDisplayed();
+  await tab.click();
+  const task = browser.$(cls('planning-task'));
+  await task.waitForDisplayed();
+  expect(await task.getText()).toContain(D2);
+  await task.$('input').click();
+  await waitForFile(path, (md) => md.includes('"type": "complete"'));
+  const data = await browser.executeObsidian(
+    ({ app }) => (app as any).plugins.plugins['kanban-starlane'].planning.data
+  );
+  const original = { board: D1, blockId: 'move1' };
+  expect(data.links[0].card).toEqual({ board: D2, blockId: id });
+  expect(data.weeks[0].outcomes[0].cards).toEqual([{ board: D2, blockId: id }]);
+  expect(data.days[0].cards[0]).toEqual({ card: original, title: 'Morning title', focus: true });
+  expect(data.days[0].changes).toEqual([{ type: 'complete', card: original }]);
+  await waitForFile(D2, (md) => md.includes('[x] D1_A_0'));
+  expect(await readFile(D2)).toContain('[ ] D2_A_0 ^move1');
 });

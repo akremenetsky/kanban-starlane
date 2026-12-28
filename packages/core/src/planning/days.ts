@@ -1,5 +1,6 @@
 import { ordinal } from './calendar.js';
 import { type CardRef, cardKey } from './goals.js';
+import type { CardTransfer } from './transfers.js';
 
 export type Quantity = { amount: number } & (
   { unit: 'points'; scale: string } | { unit: 'minutes' | 'cards' }
@@ -15,6 +16,7 @@ export interface PlannedCard {
   tags?: readonly string[];
 }
 export interface DayPlan {
+  locations?: readonly CardTransfer[];
   day: string;
   cards: readonly PlannedCard[];
   capacity?: Quantity;

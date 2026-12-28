@@ -230,6 +230,8 @@ export default class KanbanPlugin extends Plugin {
       const reg = this.windowRegistry.get(win);
 
       reg?.viewStateReceivers.push(setState);
+      // A board may have opened since the first render, before this effect ran.
+      setState(this.getKanbanViews(win));
 
       return () => {
         reg?.viewStateReceivers.remove(setState);
@@ -244,9 +246,9 @@ export default class KanbanPlugin extends Plugin {
     const reg = this.windowRegistry.get(win);
 
     if (!reg) return;
-    if (!reg.viewMap.has(view.id)) {
-      reg.viewMap.set(view.id, view);
-    }
+    // A leaf can reopen the same file before the old view finishes unloading.
+    const previous = reg.viewMap.get(view.id);
+    reg.viewMap.set(view.id, view);
 
     const file = view.file;
 
@@ -256,6 +258,8 @@ export default class KanbanPlugin extends Plugin {
       void this.createStateManager(file).registerView(view, data, true);
     }
 
+    if (previous && previous !== view)
+      this.stateManagers.get(previous.file)?.unregisterView(previous);
     reg.viewStateReceivers.forEach((fn) => fn(this.getKanbanViews(win)));
   }
 
@@ -268,6 +272,8 @@ export default class KanbanPlugin extends Plugin {
       },
       () => this.settings
     );
+    stateManager.onTransfer = (destination, ids) =>
+      this.planning?.transfer(file.path, destination, ids);
     stateManager.onLaneRenamed = (from, to) => {
       const path = stateManager.file.path;
       updateBoardsLinkingTo(this, path, (linked) =>
@@ -302,7 +308,7 @@ export default class KanbanPlugin extends Plugin {
 
   removeView(view: KanbanView) {
     const entry = Array.from(this.windowRegistry.entries()).find(([, reg]) => {
-      return reg.viewMap.has(view.id);
+      return reg.viewMap.get(view.id) === view;
     }, []);
 
     if (!entry) return;

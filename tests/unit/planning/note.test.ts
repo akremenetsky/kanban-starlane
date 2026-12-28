@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   type PlanningData,
   emptyPlanning,
+  followTransfers,
+  liveCard,
   readPlanning,
   writePlanning,
 } from '../../../packages/core/src/planning/index.js';
@@ -104,4 +106,35 @@ describe('standalone planning note', () => {
       ).toThrow();
     }
   });
+});
+
+it('tracks consecutive moves and a return without rewriting snapshots or past weeks', () => {
+  const data = sample();
+  const baseline = structuredClone(data.days[0]);
+  const other = { board: 'Other.md', blockId: 'new1' };
+  data.weeks.unshift({ ...data.weeks[0], start: '2026-12-25' });
+  const moved = followTransfers(data, [{ from: card, to: other }], day, day);
+  const parsed = readPlanning(writePlanning('', moved));
+  expect(parsed.weeks[0]).toEqual(data.weeks[0]);
+  expect(parsed.weeks[1].outcomes[0].cards).toEqual([other]);
+  expect(parsed.days[0].cards).toEqual(baseline.cards);
+  expect(parsed.days[0].changes).toEqual(baseline.changes);
+  expect(liveCard(parsed.days[0], card)).toEqual(other);
+  expect(followTransfers(parsed, [{ from: card, to: other }], day, day)).toBe(parsed);
+  const returned = followTransfers(parsed, [{ from: other, to: card }], day, day);
+  expect(returned.days[0].locations).toEqual([]);
+  expect(returned.links).toEqual(data.links);
+  expect(data.days[0]).toEqual(baseline);
+});
+
+it('maps late arrivals and rejects two originals pointing at one live card', () => {
+  const data = sample();
+  const late = { board: 'Later.md', blockId: 'same' };
+  data.days[0].changes.push({ type: 'add', item: { title: 'Late', focus: false, card: late } });
+  const to = { board: 'Work.md', blockId: 'new' };
+  const moved = followTransfers(data, [{ from: late, to }], day, day);
+  expect(liveCard(moved.days[0], late)).toEqual(to);
+  expect(liveCard(moved.days[0], card)).toEqual(card);
+  const conflict = followTransfers(moved, [{ from: card, to }], day, day);
+  expect(() => writePlanning('', conflict)).toThrow();
 });

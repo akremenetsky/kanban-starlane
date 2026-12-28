@@ -42,12 +42,14 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Daily reconciliation | Merged #51, a0ffc80, fix/day-reconciliation. 445 Vitest, eight Node tests, 42 Obsidian specs and docs build passed locally. Reconcile current day at load, suggest previous open work and count carry-over. No invented historical events | Late indexing covered in #53. Verify multi-device edits separately |
 | Planning labels and filter focus | Merged #52, cdaa5c1. 445 Vitest, eight Node tests, 42 Obsidian specs and focused filter checks on both versions. Russian sample planning and board smoke checks passed in the isolated vault | CI passed |
 | Goal labels and late boards | Merged #53, 0e99adf. 446 Vitest and eight Node tests. Focused planning tests on both versions. Russian sample board verified. A lone goal shows an ellipsis and opens its full text. A late synced board reconciles completion and reopening exactly once | CI passed. Verify changes across devices |
-| Offline replay and attribution | #54, 462025a. Actual CLI processes completed and retried a disposable board. Both Obsidian versions opened the result, displayed the recorded actor and preserved the original event through a UI reopen and reload | The copy crosses into the test vault after CLI exit. No live command delivery |
-| Cooperative session guard | #54, e27da4c. 449 Vitest, ten Node tests and 44 Obsidian spec runs passed. A held UI save and a concurrent CLI command reproduced the conflict. The optional guard rejects the write, preserves the UI edit after reload and refuses stale locks. See [setup and recovery](standalone.md) | Only for participating hosts using one local directory. Test shutdown and independent sync separately |
-| Linked board menu | e15b7b9, 454 Vitest, ten Node tests and 22 pinned specs. The destination must be read back before source removal. Unit cases cover failed writes at either end, a stale revision, reordering and double activation. The Obsidian test holds the destination write while inspecting the source | No rollback across files. Check for duplicates after interruptions. See the shared guard below |
-| Cross-board drag | fix/linked-transfer-save. Drag and menu share the destination-first check. Tested with the destination save held in a second pane, on both Obsidian versions. Unit coverage includes whole lanes and an unrelated destination change | Confirm CI. Recovery after a crash can still require duplicate inspection |
+| Offline replay and attribution | Merged #54, 462025a. Actual CLI processes completed and retried a disposable board. Both Obsidian versions opened the result, displayed the recorded actor and preserved the original event through a UI reopen and reload | The copy crosses into the test vault after CLI exit. No live command delivery |
+| Cooperative session guard | Merged #54, e27da4c. 449 Vitest, ten Node tests and 44 Obsidian spec runs passed. A held UI save and a concurrent CLI command reproduced the conflict. The optional guard rejects the write, preserves the UI edit after reload and refuses stale locks. See [setup and recovery](standalone.md) | Only for participating hosts using one local directory. Test shutdown and independent sync separately |
+| Linked board menu | Merged #55, e15b7b9, 454 Vitest, ten Node tests and 22 pinned specs. The destination must be read back before source removal. Unit cases cover failed writes at either end, a stale revision, reordering and double activation. The Obsidian test holds the destination write while inspecting the source | No rollback across files. Check for duplicates after interruptions. See the shared guard below |
+| Cross-board drag | Merged #55, 326ec16. 456 Vitest, ten Node tests and 22 pinned specs. Drag and menu share the destination-first check. Tested with the destination save held in a second pane, on both Obsidian versions. Unit coverage includes whole lanes and an unrelated destination change | CI passed. Recovery after a crash can still require duplicate inspection |
+| Planning transfers | fix/planning-transfer. 463 Vitest, ten Node tests, all 22 pinned specs, focused tests on both versions and docs build passed. A linked menu transfer with an occupied destination ID retains goal and weekly focus. After reload, completing the task from Today checks only the moved card. Original day and events keep their original identity. Both Obsidian versions passed the focused case. See [locations](planning-model.md#card-locations-after-a-board-transfer) | Confirm CI. Planning is a separate third write |
+| View subscriptions | fix/planning-transfer. Traced a blank tab to a second loadFile call for the same file with no subsequent setViewData. Keep the portal registered. The three-step reproduction passed on both Obsidian versions. Unit tests also cover missed registration, stale teardown and retained subscriptions | Confirm both-version CI |
 
-**Next engineering action:** check #54 and `fix/linked-transfer-save`, then
+**Next engineering action:** check `fix/planning-transfer`, then
 continue section 1 from the latest merged main. #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
 
@@ -59,13 +61,13 @@ Do not replay the separate UI worktrees. The combined code is in Git.
   MCP use `packages/cli/src/commands.ts` and share an optional guarded session with the plugin.
   See `writerGuard.e2e.ts`, `session.test.ts` and `tests/core/commands.test.mjs`.
   Keep using disposable copies. A disabled plugin or external editor does not participate.
-- Next, verify planning identity across a move to another board. Test the menu and drag
-  paths, block ID collisions, transferred epics, linked sources and a delayed planning write.
-  Review `src/state/linkedMove.ts`, `src/view/DragDropApp.tsx`, `src/planning/store.ts`
-  and `linkedPersistence.test.ts`. Do not rewrite historical snapshots blindly.
-  Source and destination are separate writes. A duplicate can remain after interruption.
-  Do not enable standalone transfers until safe retries and recovery are verified.
-  Verify shutdown with a pending save before broadening the local guard's scope.
+- Next, exercise epic members and linked sources through cross-board drag. A changed
+  planning note is protected by revision checks and `tests/unit/planning/store.test.ts`
+  verifies mapping-only recovery after reload. The UI still needs a recovery path for a
+  failed third write. No automatic retry should repeat the board transfer. Check
+  `src/state/linkedMove.ts`, `src/planning/store.ts`, `packages/core/src/planning/transfers.ts`
+  and `linkedPersistence.test.ts`. Verify shutdown with a pending save before broadening the
+  local guard. Keep standalone transfers disabled until safe retries are verified.
 - Planning lives in `src/planning/` and `packages/core/src/planning/`. The UI stores
   snapshots in one note. It reconciles today's final observed status on load. It cannot
   recover unseen intermediate transitions. Verify transfers and renames
@@ -89,6 +91,8 @@ Do not replay the separate UI worktrees. The combined code is in Git.
 - [x] Reject cooperating CLI and MCP writes during an opted-in local Starlane session.
       Cover pending edits, reload, stale locks, refused writes and recovery after cleanup.
 - [x] Verify the destination before removing the original through the linked board menu and cross-board drag.
+- [x] Follow direct goal links and current week and day references across a confirmed
+      linked menu move with an occupied destination block ID, preserving snapshot identity.
 - [ ] Add durable storage coordination. Test repeated commands, simultaneous edits, stale
       files, unsaved views, partial failure during transfers and safe recovery. Prevent
       overwriting newer work. Document limitations of separate synced vault copies.
