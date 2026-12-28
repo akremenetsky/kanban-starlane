@@ -3,6 +3,7 @@ import { c } from 'src/components/helpers';
 import type KanbanPlugin from 'src/plugin/KanbanPlugin';
 
 import { SettingsManager, SettingsManagerConfig } from './SettingsManager';
+import { secretarySettings } from './secretary';
 
 /** Global defaults, in Obsidian's Settings → Community plugins. */
 export class KanbanSettingsTab extends PluginSettingTab {
@@ -23,5 +24,6 @@ export class KanbanSettingsTab extends PluginSettingTab {
 
     // The product name, not a translatable string.
     this.settingsManager.constructUI(containerEl, this.plugin.manifest.name, false);
+    secretarySettings(containerEl, this.app);
   }
 }

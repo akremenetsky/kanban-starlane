@@ -1,0 +1,104 @@
+import { toggleCardDone } from 'src/components/Item/cardActions';
+import { getBoardModifiers } from 'src/state/boardModifiers';
+import { boardEpics, epicProgress } from 'src/state/cardEpics';
+import { activeBlockers } from 'src/state/cardRelations';
+import { expect, it } from 'vitest';
+
+import { board, readFixture } from '../../setup/fixtures';
+import { loadBoard } from '../../setup/harness';
+
+for (const separate of [true, false]) {
+  it(
+    'uses the selected archive policy for epic totals and blockers ' + String(separate),
+    async () => {
+      const configure = (file: string) =>
+        readFixture(file).replace(
+          '"kanban-starlane":"board"',
+          '"kanban-starlane":"board","separate-archive":' + String(separate)
+        );
+      const { board: b } = await loadBoard(
+        configure('boards/card-epics.md').replace('[x] Old spike', '[ ] Old spike')
+      );
+      const result = epicProgress(boardEpics(b)[0], { XS: 1, S: 2, M: 3, L: 5, XL: 8 });
+      expect(result.done).toBe(separate ? 1 : 2);
+      const { stateManager: m, view } = await loadBoard(configure('boards/card-relations.md'));
+      getBoardModifiers(view as any, m).archiveItem([0, 0]);
+      expect(activeBlockers(m.state, m.state.children[0].children[0])).toHaveLength(
+        separate ? 1 : 0
+      );
+    }
+  );
+}
+for (const target of ['Done', 'Missing', 'Todo', '']) {
+  it('moves to an unambiguous completing destination only: ' + target, async () => {
+    const { stateManager: m, view } = await loadBoard(
+      board(
+        'kanban-starlane: board',
+        '## Todo\n\n- [ ] Send ^abc\n\n## Done\n\n**Complete**',
+        JSON.stringify({ 'completion-destination': target })
+      )
+    );
+    toggleCardDone(m, getBoardModifiers(view as any, m), m.state.children[0].children[0], [0, 0]);
+    const lane = target === 'Done' ? 1 : 0;
+    expect(m.state.children[lane].children[0]?.data.checkChar).toBe('x');
+    expect(m.state.data.history.abc.map((e) => e.type)).toEqual(
+      lane ? ['moved', 'checked'] : ['checked']
+    );
+  });
+}
+
+it('distinguishes Tasks in-progress and alternate DONE marks in epic totals', async () => {
+  const { stateManager: m } = await loadBoard(readFixture('boards/card-epics.md'));
+  const suggests = m.app.workspace.editorSuggest.suggests as unknown[];
+  suggests.push({
+    settings: {
+      taskFormat: 'tasks',
+      statusSettings: {
+        coreStatuses: [{ symbol: 'x', type: 'DONE' }],
+        customStatuses: [
+          { symbol: '/', type: 'IN_PROGRESS' },
+          { symbol: 'D', type: 'DONE' },
+        ],
+      },
+    },
+  });
+  const md = readFixture('boards/card-epics.md')
+    .replace('[ ] Parse', '[/] Parse')
+    .replace('[ ] Map', '[D] Map');
+  const b = m.getParsedBoard(md);
+  m.setState(b, false);
+  await m.archiveCompletedCards();
+  expect(m.state.data.archive.map((i) => i.data.checkChar)).toEqual(['x', 'D', 'x']);
+  expect(epicProgress(boardEpics(b)[0], { XS: 1, S: 2, M: 3, L: 5, XL: 8 }).done).toBe(3);
+});
+
+it('keeps four completed out of ten across archive, restore and bulk archive', async () => {
+  const ids = Array.from({ length: 10 }, (_, i) => 'member' + i);
+  const md = readFixture('boards/completion-rules.md')
+    .replace(
+      /## Todo[\s\S]*?%% kanban-starlane:epics/,
+      '## Todo\n\n- [ ] Project ^ep1mpt\n' +
+        ids.map((id, i) => '- [' + (i < 4 ? 'x' : ' ') + '] Task ^' + id).join('\n') +
+        '\n\n\n%% kanban-starlane:epics'
+    )
+    .replace(/"cards":\[.*?\]/, '"cards":' + JSON.stringify(ids));
+  const { stateManager: m, view } = await loadBoard(md);
+  const mods = getBoardModifiers(view as any, m);
+  for (let i = 0; i < 3; i++) mods.archiveItem([0, 5]);
+  const progress = () => epicProgress(boardEpics(m.state)[0], { XS: 1, S: 2, M: 3, L: 5, XL: 8 });
+  expect(m.state.data.archive).toHaveLength(3);
+  expect(progress()).toMatchObject({ done: 4, total: 10 });
+  const [restored, ...archive] = m.state.data.archive;
+  m.setState((b) => ({
+    ...b,
+    data: { ...b.data, archive },
+    children: [{ ...b.children[0], children: [...b.children[0].children, restored] }],
+  }));
+  await m.archiveCompletedCards();
+  expect(m.state.data.archive).toHaveLength(6);
+  expect(progress()).toMatchObject({ done: 4, total: 10 });
+  expect(m.state.data.history[restored.data.blockId].map((e) => e.type)).toEqual([
+    'archived',
+    'restored',
+  ]);
+});

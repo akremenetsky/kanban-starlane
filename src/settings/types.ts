@@ -13,6 +13,7 @@ export const QUICK_ACTIONS = [
   'size',
   'relate',
   'epic',
+  'focus',
   'next-lane',
   'move-to-lane',
   'note',
@@ -25,12 +26,19 @@ export type QuickAction = (typeof QUICK_ACTIONS)[number];
 export type DatePosition = 'body' | 'both' | 'footer';
 
 export interface KanbanSettings {
+  /** Planning preferences belong to the vault. Ignore board frontmatter for these. */
+  'planning-enabled'?: boolean;
+  'planning-folder'?: string;
+  'planning-week-start'?: number;
+  'planning-period'?: 'week' | 'month' | 'quarter' | 'half-year' | 'year' | 'custom' | 'open';
   [FRONTMATTER_KEY]?: KanbanFormat;
   'append-archive-date'?: boolean;
   'archive-date-format'?: string;
   'archive-date-separator'?: string;
   'archive-with-date'?: boolean;
   'board-color'?: string;
+  'separate-archive'?: boolean;
+  'completion-destination'?: string;
   'card-history'?: boolean;
   'date-colors'?: DateColor[];
   'date-display-format'?: string;
@@ -100,6 +108,8 @@ export const settingKeyLookup: Set<keyof KanbanSettings> = new Set([
   'archive-date-separator',
   'archive-with-date',
   'card-history',
+  'separate-archive',
+  'completion-destination',
   'date-colors',
   'date-display-format',
   'date-format',

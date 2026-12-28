@@ -22,6 +22,7 @@ export class SettingsModal extends Modal {
 
     modalEl.addClass(c('board-settings-modal'));
 
+    this.settingsManager.board = this.view.plugin.getStateManager(this.view.file)?.state;
     this.settingsManager.constructUI(contentEl, this.view.file.basename, true);
   }
 

@@ -3,6 +3,7 @@ import { Content, List, PhrasingContent, Root } from 'mdast';
 import { ListItem } from 'mdast-util-from-markdown/lib';
 import { toString } from 'mdast-util-to-string';
 import { getInlineFieldSources } from 'src/integrations/inlineFields';
+import { taskDoneMarks } from 'src/integrations/tasks';
 import { shouldUseTabs } from 'src/integrations/vaultConfig';
 import {
   Board,
@@ -418,6 +419,7 @@ export function astToUnhydratedBoard(
     children: lanes,
     data: {
       settings,
+      doneMarks: taskDoneMarks(stateManager.app),
       // YAML values are kept as they are; the board only writes them back.
       frontmatter: frontmatter as BoardData['frontmatter'],
       archive,

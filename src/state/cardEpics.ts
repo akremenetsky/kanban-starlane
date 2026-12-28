@@ -14,6 +14,7 @@ import {
   Item,
 } from 'src/model/types';
 
+import { countsAsDone } from '../../packages/core/src/cards';
 import { placements, usedBlockIds, withBlockIds } from './cardHistory';
 
 export function isEpicColor(color: unknown): color is EpicColor {
@@ -24,6 +25,8 @@ export function isEpicColor(color: unknown): color is EpicColor {
 export interface EpicMember {
   item: Item;
   archived: boolean;
+  separateArchive?: boolean;
+  doneMarks?: readonly string[];
   laneTitle?: string;
 }
 
@@ -73,7 +76,13 @@ function epicIndex(board: Board): EpicIndex {
       const m = byBlockId.get(card);
       if (!m || epicIds.has(card) || memberOf.has(card)) continue;
       memberOf.set(card, id);
-      members.push({ item: m.item, archived: m.laneIndex < 0, laneTitle: m.laneTitle });
+      members.push({
+        item: m.item,
+        doneMarks: board.data.doneMarks,
+        separateArchive: board.data.settings['separate-archive'] === true,
+        archived: m.laneIndex < 0,
+        laneTitle: m.laneTitle,
+      });
     }
     epics.set(id, {
       id,
@@ -126,9 +135,13 @@ export function sizedCards(cards: { item: Item; board: Board | undefined }[]): I
   return cards.filter(({ item, board }) => !board || !isEpic(board, item)).map((c) => c.item);
 }
 
-/** A member is done when it is checked or in the archive. */
+/** Archive semantics belong to the owning board. */
 export function isMemberDone(m: EpicMember): boolean {
-  return m.archived || m.item.data.checked;
+  return countsAsDone(
+    m.doneMarks?.includes(m.item.data.checkChar) ?? m.item.data.checked,
+    m.archived,
+    !!m.separateArchive
+  );
 }
 
 export interface EpicProgress {

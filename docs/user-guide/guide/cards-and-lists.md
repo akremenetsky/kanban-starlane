@@ -11,6 +11,10 @@ Turn on a checkbox next to each card's title with
 [Display card checkbox](../settings/general.md#display-card-checkbox); `Ctrl`/`Cmd`-clicking it
 archives the card.
 
+## Narrow cards
+
+When the header or footer is too narrow, select **+N** to see the remaining details and use their actions. Widen the list to show them again.
+
 ## Quick actions
 
 Hover a card to show its quick action panel in the top-right corner: by default **Mark as

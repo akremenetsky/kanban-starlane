@@ -6,6 +6,9 @@ export interface BoardFilter {
   tags: string[];
   /** Board file paths; a card passes when it belongs to any of them. */
   boards: string[];
+  focus?: boolean;
+  goal?: string;
+  epic?: string;
 }
 
 export interface TagCount {
@@ -17,7 +20,11 @@ export const emptyFilter: BoardFilter = { tags: [], boards: [] };
 
 /** Whether the filter hides anything. */
 export function isFilterActive(filter: BoardFilter) {
-  return filter.tags.length > 0 || filter.boards.length > 0;
+  return (
+    filter.tags.length > 0 ||
+    filter.boards.length > 0 ||
+    !!(filter.focus || filter.goal || filter.epic)
+  );
 }
 
 /** Lower-cased tag with a leading `#` (Obsidian tags are case-insensitive). */
@@ -44,7 +51,15 @@ export function tagMatches(itemTags: string[] | undefined, selected: string[]) {
 }
 
 /** Whether a card of the board at `file` passes the filter. */
-export function itemPassesFilter(item: Item, file: string, filter: BoardFilter) {
+export function itemPassesFilter(
+  item: Item,
+  file: string,
+  filter: BoardFilter,
+  signal?: { focus: boolean; goal?: string; epic?: string }
+) {
+  if (filter.focus && !signal?.focus) return false;
+  if (filter.epic && filter.epic !== signal?.epic) return false;
+  if (filter.goal && filter.goal !== signal?.goal) return false;
   if (filter.boards.length && !filter.boards.includes(file)) return false;
   return tagMatches(item.data.metadata.tags, filter.tags);
 }

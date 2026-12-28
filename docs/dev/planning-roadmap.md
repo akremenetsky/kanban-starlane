@@ -5,6 +5,46 @@ the intended behavior. This roadmap starts on 2026-12-28. The interactive mockup
 decisions and do not count as shipped features. Each checkbox is a reviewable slice, which
 may take several PRs. Check it only after the stated behavior is verified.
 
+## Session handoff
+
+Last checkpoint 2026-12-28. Read this section first when resuming. Read [the spec](planning.md)
+before making product decisions. Work in **obsidian-kanban**, never the sibling simple-kanban.
+Use only the project's test vault and disposable fixtures. Never read, write or install into
+the owner's personal vault. Run `unset OBSIDIAN_PLUGIN_DIR` before any build or test.
+Do not contact real agents, schedule messages, publish packages, tag or release as part
+of the roadmap. Use isolated test profiles. Keep ordinary plugin installation unchanged.
+
+1. Check `git status -sb`, `git worktree list`, `git fetch origin`, `gh pr list` and
+   `gh pr checks NUMBER`. Worktrees under /tmp may disappear. Recover committed work by
+   branch or hash. Never clean unrelated untracked notes, mockups or screenshots.
+2. Reconcile the table below with GitHub. Preserve completed work, inspect failed job logs
+   and finish pending integrations before duplicating a slice. Changes in parallel branches
+   may need localization, changelog and command registration conflict resolution.
+3. Continue the first unchecked slice with outstanding work. Keep the evidence and next action
+   below current even when a checkbox is only partially implemented. Record commits or PRs,
+   checks run and unverified boundaries. Only check off a slice when its exit criteria pass.
+   Use ordinary PRs and merge only after green CI under the owner's authorization.
+
+| Delivery | Evidence at checkpoint | Remaining work |
+| --- | --- | --- |
+| Specification and core workspace | Merged #41 and #42, shared card sizes, move policy, JSON codec, Node tests | Continue extracting shared operations |
+| Secretary materials | Merged #43, 4bca942, provider prompts and tests | Confirm delivery only on explicitly authorized profiles |
+| Card overflow and focus | #44 57a3814 and 3142990, local 18 Obsidian specs passed | Integrated here. Fixed stale display assertions with CSS visibility checks on both versions |
+| Planning model | Merged #45, e686157 and da3fc58 | Exercise more real cross-board scenarios |
+| Standalone commands | Merged #46, 9b6d8d7, 388 Vitest and seven Node tests | See [limits](standalone.md). No live-writer or multi-file guarantee |
+| Completion and archive | 6946063 and b1a19a0. 428 Vitest and seven Node tests, standalone replay with destination and reload | Verified 4 of 10, restore, bulk archive and custom DONE. Expand linked ownership coverage |
+| Tour and secretary | 2cdf818, 20 local Obsidian specs | Merged into integration working tree with planning recommendations. Verify both locales and consent boundaries |
+| Workspace | dd1acb7, 19 local Obsidian specs | Today, week, goals and review. Day sync and reopened tasks verified together in planning.e2e.ts |
+| Integration | feature/planning-integration, includes the work from #44 and #47. 438 Vitest and seven Node tests passed. 42 Obsidian specs passed across both versions during integration. Docs build passed | Check CI on the final revision, UI permissions and mobile coverage |
+
+**Next engineering action:** resume on `feature/planning-integration` or the merged main.
+Inspect GitHub status before resuming. Both #44 and #47 had intermittent failures opening
+newly created fixtures before indexing. Do not merge redundant changes twice. Keep the
+test for narrow card actions and growth at 370px. Verify the latest checks before merging.
+Then address the first open core items, especially coordination between live editors and
+standalone writers. Do not infer completion from an archive or invent completion timestamps.
+Physical mobile validation and real delivery are still unverified.
+
 ## 1. Independent core first
 
 - [x] Establish workspace packages and a host-independent TypeScript core. Keep the plugin

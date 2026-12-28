@@ -13,6 +13,16 @@ Kanban boards. It is a maintained fork of *obsidian-kanban* 2.0.51 by mgmeyers (
 review results but do not write code. **Agents are the developers.** The product owner
 writes in Russian — reply in Russian; code, comments, docs and commit messages are English.
 
+## Resuming planning work
+
+When asked to continue according to the plan, start with the **Session handoff** in
+[docs/dev/planning-roadmap.md](docs/dev/planning-roadmap.md) and read
+[docs/dev/planning.md](docs/dev/planning.md). Reconcile actual branches, open PRs and checks
+before editing. Update the handoff after each slice and before stopping. Commit progress
+to Git so the next session can recover without the conversation or temporary worktrees.
+Use only project test vaults and disposable fixtures. Never access the owner's personal
+vault. Unset `OBSIDIAN_PLUGIN_DIR` before builds and tests.
+
 ## Golden rules
 
 1. **Board files are user data.** Never break existing boards. Parse → serialize must be

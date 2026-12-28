@@ -34,3 +34,14 @@ describe('standalone adapter parity', () => {
     expect(toMarkdown()).toBe(result);
   });
 });
+
+it('moves the original card and records both events exactly once for a configured destination', async () => {
+  const md = readFixture('boards/completion-rules.md');
+  const cmd = { blockId: 'k3f9a2', done: true, actor: 'agent', operationId: 'complete-1' };
+  const changed = changeStatus(md, cmd, () => new Date(0));
+  const { board, toMarkdown } = await loadBoard(changed);
+  expect(board.children[1].children[0].data.blockId).toBe(cmd.blockId);
+  expect(board.data.history[cmd.blockId].map((e) => e.type)).toEqual(['moved', 'checked']);
+  expect(toMarkdown()).toBe(changed);
+  expect(changeStatus(changed, cmd, () => new Date(), false)).toBe(changed);
+});

@@ -38,3 +38,22 @@ export function completionChange(
   if ((!from && !to) || Boolean(to) === done) return undefined;
   return Boolean(to);
 }
+
+/** Legacy boards count archived items as finished until the owner explicitly opts out. */
+export function countsAsDone(checked: boolean, archived: boolean, separateArchive: boolean) {
+  return checked || (archived && !separateArchive);
+}
+
+/** A configured destination must still exist, be unique and mark cards complete. */
+export function completionDestination(
+  lanes: readonly { title: string; shouldMarkItemsComplete?: boolean }[],
+  name?: string
+) {
+  if (!name) return -1;
+  const index = lanes.findIndex((l) => l.title === name);
+  return index >= 0 &&
+    lanes[index].shouldMarkItemsComplete &&
+    !lanes.slice(index + 1).some((l) => l.title === name)
+    ? index
+    : -1;
+}

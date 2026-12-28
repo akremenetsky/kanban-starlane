@@ -10,18 +10,23 @@ import {
   updateEntity,
   updateParentEntity,
 } from 'src/dnd/util/data';
+import { getTaskStatusDone } from 'src/integrations/tasks';
 import { Board, CardRelation, DataTypes, EpicColor, Item, Lane } from 'src/model/types';
 import { setCardSize } from 'src/parsers/cardSize';
 import { generateInstanceId } from 'src/shared/ids';
 import { moment } from 'src/shared/moment';
 import { KanbanView } from 'src/view/KanbanView';
 
+import { completionDestination } from '../../packages/core/src/cards';
 import { StateManager } from './StateManager';
 import { addToEpic, markEpic, removeFromEpic, setEpicColor, unmarkEpic } from './cardEpics';
+import { withBlockIds } from './cardHistory';
 import { RelationKind, addRelation, removeRelation } from './cardRelations';
 import { followLaneRename } from './linkedLanes';
 
 export interface BoardModifiers {
+  /** Resolve a live card by identity, allocating a block ID only on explicit request. */
+  ensureCardId: (item: Item) => string | undefined;
   appendItems: (path: Path, items: Item[]) => void;
   prependItems: (path: Path, items: Item[]) => void;
   insertItems: (path: Path, items: Item[]) => void;
@@ -52,6 +57,24 @@ export interface BoardModifiers {
 }
 
 export function getBoardModifiers(view: KanbanView, stateManager: StateManager): BoardModifiers {
+  function afterEdit(board: Board, path: Path, replacements: Item[]) {
+    const original = getEntityFromPath<Item>(board, path);
+    const edited = insertEntity(removeEntity(board, path), path, replacements);
+    const destination = completionDestination(
+      board.children.map((l) => l.data),
+      board.data.settings['completion-destination']
+    );
+    if (destination < 0 || destination === path[0]) return edited;
+    const index = replacements.findIndex((i) => i.id === original.id);
+    const done = board.data.doneMarks ?? [getTaskStatusDone(stateManager.app)];
+    if (
+      index < 0 ||
+      done.includes(original.data.checkChar) ||
+      !done.includes(replacements[index].data.checkChar)
+    )
+      return edited;
+    return moveEntity(edited, [path[0], path[1] + index], [destination, 0]);
+  }
   const appendArchiveDate = (item: Item) => {
     const archiveDateFormat = stateManager.getSetting('archive-date-format');
     const archiveDateSeparator = stateManager.getSetting('archive-date-separator');
@@ -70,6 +93,17 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
   };
 
   return {
+    ensureCardId: (item: Item) => {
+      const current = stateManager.state;
+      if (
+        stateManager.hasError() ||
+        !current.children.some((l) => l.children.some((i) => i.id === item.id))
+      )
+        return;
+      const { board, ids } = withBlockIds(current, [item]);
+      if (board !== current) stateManager.setState(board);
+      return ids[0];
+    },
     appendItems: (path: Path, items: Item[]) => {
       stateManager.setState((boardData) => appendEntities(boardData, path, items));
     },
@@ -83,9 +117,7 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
     },
 
     replaceItem: (path: Path, items: Item[]) => {
-      stateManager.setState((boardData) =>
-        insertEntity(removeEntity(boardData, path), path, items)
-      );
+      stateManager.setState((boardData) => afterEdit(boardData, path, items));
     },
 
     splitItem: (path: Path, items: Item[]) => {
@@ -242,13 +274,7 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
 
     updateItem: (path: Path, item: Item) => {
       stateManager.setState((boardData) => {
-        return updateParentEntity(boardData, path, {
-          children: {
-            [path[path.length - 1]]: {
-              $set: item,
-            },
-          },
-        });
+        return afterEdit(boardData, path, [item]);
       });
     },
 

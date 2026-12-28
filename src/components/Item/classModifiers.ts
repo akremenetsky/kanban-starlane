@@ -1,5 +1,5 @@
 import { App } from 'obsidian';
-import { getTaskStatusDone } from 'src/integrations/tasks';
+import { isTaskDone } from 'src/integrations/tasks';
 import { Item } from 'src/model/types';
 
 export function getItemClassModifiers(app: App, item: Item) {
@@ -20,7 +20,7 @@ export function getItemClassModifiers(app: App, item: Item) {
     }
   }
 
-  if (item.data.checked && item.data.checkChar === getTaskStatusDone(app)) {
+  if (isTaskDone(app, item.data.checkChar)) {
     classModifiers.push('is-complete');
   }
 

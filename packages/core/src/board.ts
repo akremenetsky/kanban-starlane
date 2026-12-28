@@ -1,9 +1,12 @@
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { parse } from 'yaml';
 
+import { completionDestination } from './cards.js';
 import { isRecordOfArrays, jsonBlock } from './jsonBlock.js';
 
 interface Event {
+  from?: string;
+  to?: string;
   at: string;
   type: string;
   mark?: string;
@@ -49,6 +52,7 @@ export function readBoard(source: string) {
   const start = header[0].length;
   const body = source.slice(start);
   const cards: SourceCard[] = [];
+  const lanes: { title: string; shouldMarkItemsComplete?: boolean; insert?: number }[] = [];
   let lane = '',
     separator = false,
     archived = false,
@@ -72,6 +76,12 @@ export function readBoard(source: string) {
       lane = line.replace(/^##\s+/, '').replace(/\s+\(\d+\)$/, '');
       archived = separator && lane === 'Archive';
       separator = false;
+      if (!archived) lanes.push({ title: lane });
+    }
+    if (lane && !archived && node.type === 'paragraph' && line === '**Complete**') {
+      const target = lanes[lanes.length - 1];
+      target.shouldMarkItemsComplete = true;
+      target.insert = start + node.position!.end.offset!;
     }
     if (node.type !== 'list' || !lane) continue;
     for (const entry of node.children) {
@@ -89,7 +99,7 @@ export function readBoard(source: string) {
       });
     }
   }
-  return { source, cards, footer };
+  return { source, cards, footer, lanes };
 }
 
 export interface StatusRequest {
@@ -104,7 +114,7 @@ export function changeStatus(
   clock: () => Date,
   revisionMatches = true
 ) {
-  const { cards, footer } = readBoard(source);
+  const { cards, footer, lanes } = readBoard(source);
   const matches = cards.filter((t) => t.id === cmd.blockId);
   if (
     !cmd.blockId ||
@@ -146,13 +156,37 @@ export function changeStatus(
   if (!revisionMatches) throw Error('Stale revision');
   const mark = cmd.done ? 'x' : ' ';
   if (card.mark === mark) return source;
-  const changed = source.slice(0, card.offset) + mark + source.slice(card.offset + 1);
+  let changed = source.slice(0, card.offset) + mark + source.slice(card.offset + 1);
+  const destination =
+    'completion-destination' in options ? options['completion-destination'] : undefined;
+  const target =
+    cmd.done && typeof destination === 'string'
+      ? lanes[completionDestination(lanes, destination)]
+      : undefined;
+  const move = target && target.title !== card.lane;
+  if (move) {
+    const begin = card.offset - 3;
+    const end = begin + card.text.length;
+    const eol = source.startsWith('\r\n', end) ? '\r\n' : '\n';
+    const insert = target.insert!;
+    if (
+      !source.startsWith(eol, end) ||
+      !source.startsWith(eol, insert) ||
+      !source.slice(0, insert).endsWith('**Complete**')
+    )
+      throw Error('Requires host integration');
+    const row = changed.slice(begin, end) + eol;
+    const without = changed.slice(0, begin) + changed.slice(end + eol.length);
+    const at = insert + eol.length - (insert > begin ? row.length : 0);
+    changed = without.slice(0, at) + row + without.slice(at);
+  }
   if ('card-history' in options && options['card-history'] === false) return changed;
   const at = clock()
     .toISOString()
     .replace(/\.\d{3}Z$/, '+00:00');
   history[cmd.blockId] = [
     ...(Object.prototype.hasOwnProperty.call(history, cmd.blockId) ? history[cmd.blockId] : []),
+    ...(move ? [{ at, type: 'moved', from: card.lane, to: target.title, actor: cmd.actor }] : []),
     { at, type, ...(cmd.done ? { mark } : {}), actor: cmd.actor, operationId: cmd.operationId },
   ];
   const eol = source.includes('\r\n') ? '\r\n' : '\n';

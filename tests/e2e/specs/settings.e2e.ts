@@ -42,6 +42,20 @@ describe('board settings modal', function () {
     expect(md).toContain('"show-checkboxes":true');
   });
 
+  it('saves completion and archive rules per board', async function () {
+    await openBoard('Boards/Basic.md');
+    await browser.executeObsidianCommand('kanban-starlane:open-board-settings');
+    await browser.$('.modal').waitForExist();
+    const select = (await settingRow('Move completed cards to')).$('select');
+    await select.selectByAttribute('value', 'Done');
+    await clickIn('Keep archived tasks open', '.checkbox-container');
+    await waitForFile(
+      'Boards/Basic.md',
+      (md) =>
+        md.includes('"completion-destination":"Done"') && md.includes('"separate-archive":true')
+    );
+  });
+
   it('reset removes the board override', async function () {
     await openBoard('Boards/Basic.md');
     await browser.executeObsidianCommand('kanban-starlane:open-board-settings');

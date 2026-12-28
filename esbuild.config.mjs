@@ -53,6 +53,7 @@ const installPlugin = {
 const context = await esbuild.context({
   entryPoints: { main: './src/main.ts', styles: './src/styles.less' },
   bundle: true,
+  loader: { '.md': 'text' },
   define: {
     global: 'window',
   },

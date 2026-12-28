@@ -6,8 +6,12 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 ## Unreleased
 
 ### Added
+- Open Planning for goals, weekly focus, a daily snapshot and weekly reviews. Pin the week in a sidebar or link cards directly from their board.
+- Board settings can move newly completed cards to one completing list and keep unfinished archived cards open in epic counts and blockers. Both options default to off.
+- A skippable tour and a local secretary setup wizard in English and Russian.
 - Optional [secretary prompts](agent-kit/README.md) for Hermes, OpenClaw and other agents.
   Plan a day or review a week from a summary without granting access to boards.
+- Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ## 0.4.0 — 2026-11-21
 

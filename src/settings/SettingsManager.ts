@@ -1,5 +1,6 @@
 import update, { Spec } from 'immutability-helper';
 import { App } from 'obsidian';
+import type { Board } from 'src/model/types';
 import type KanbanPlugin from 'src/plugin/KanbanPlugin';
 
 import { renderSettings } from './sections';
@@ -19,6 +20,7 @@ export class SettingsManager {
   plugin: KanbanPlugin;
   config: SettingsManagerConfig;
   settings: KanbanSettings;
+  board?: Board;
   cleanupFns: Array<() => void> = [];
   applyDebounceTimer: number = 0;
 

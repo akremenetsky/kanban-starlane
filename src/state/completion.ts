@@ -1,7 +1,12 @@
 import update from 'immutability-helper';
 import { Path } from 'src/dnd/types';
 import { getEntityFromPath } from 'src/dnd/util/data';
-import { getTaskStatusDone, getTaskStatusPreDone, toggleTask } from 'src/integrations/tasks';
+import {
+  getTaskStatusDone,
+  getTaskStatusPreDone,
+  isTaskDone,
+  toggleTask,
+} from 'src/integrations/tasks';
 import { Board, Item, Lane } from 'src/model/types';
 
 import { completionChange } from '../../packages/core/src/cards';
@@ -22,8 +27,7 @@ export function maybeCompleteForMove(
   const oldShouldComplete = sourceParent?.data?.shouldMarkItemsComplete;
   const newShouldComplete = destinationParent?.data?.shouldMarkItemsComplete;
 
-  const isComplete =
-    item.data.checked && item.data.checkChar === getTaskStatusDone(destinationStateManager.app);
+  const isComplete = isTaskDone(destinationStateManager.app, item.data.checkChar);
 
   // If it already matches the new lane, leave it alone
   if (completionChange(oldShouldComplete, newShouldComplete, isComplete) === undefined)

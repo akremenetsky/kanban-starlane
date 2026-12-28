@@ -44,6 +44,19 @@ function findStatus(settings: TasksSettings | undefined, test: (s: TaskStatus) =
   return statuses?.coreStatuses?.find(test) ?? statuses?.customStatuses?.find(test);
 }
 
+export function taskDoneMarks(app: App): readonly string[] | undefined {
+  const settings = getTasksPluginSettings(app)?.statusSettings;
+  if (!settings) return;
+  const marks = [...(settings.coreStatuses ?? []), ...(settings.customStatuses ?? [])]
+    .filter((s) => s.type === 'DONE')
+    .map((s) => s.symbol);
+  return marks.length ? marks : ['x'];
+}
+
+export function isTaskDone(app: App, mark: string) {
+  return taskDoneMarks(app)?.includes(mark) ?? mark === 'x';
+}
+
 export function getTaskStatusDone(app: App): string {
   const settings = getTasksPluginSettings(app);
   if (!settings?.statusSettings) return 'x';

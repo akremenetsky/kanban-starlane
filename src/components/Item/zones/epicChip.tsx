@@ -20,6 +20,7 @@ import {
 
 import { plainCardTitle, revealCard } from '../cardPicker';
 import { epicColorLabel, epicColorValue, pickEpic, pickEpicMember } from '../epicActions';
+import { planAction } from '../planActions';
 import { CardChip, ChipSource } from './chips';
 import { useBoardSelector } from './useBoardSelector';
 
@@ -32,7 +33,13 @@ export function sameEpic(a: ResolvedEpic | undefined, b: ResolvedEpic | undefine
     a.color === b.color &&
     a.archived === b.archived &&
     a.members.length === b.members.length &&
-    a.members.every((m, i) => m.item === b.members[i].item && m.archived === b.members[i].archived)
+    a.members.every(
+      (m, i) =>
+        m.doneMarks === b.members[i].doneMarks &&
+        m.separateArchive === b.members[i].separateArchive &&
+        m.item === b.members[i].item &&
+        m.archived === b.members[i].archived
+    )
   );
 }
 
@@ -88,6 +95,7 @@ function ProgressBar({ progress }: { progress: EpicProgress }) {
 
 interface PopoverProps {
   epic: ResolvedEpic;
+  goal?: string;
   stateManager: StateManager;
   boardModifiers: BoardModifiers;
   container: HTMLElement;
@@ -97,6 +105,7 @@ interface PopoverProps {
 /** The epic's progress and cards, its colour and removing it; opened from the epic card. */
 function EpicPopover({
   epic,
+  goal,
   progress,
   withWeight,
   stateManager,
@@ -106,6 +115,7 @@ function EpicPopover({
 }: PopoverProps & { progress: EpicProgress; withWeight: boolean }) {
   return (
     <div className={c('epic')}>
+      {goal && <div className={c('epic-summary')}>{goal}</div>}
       <div className={c('epic-summary')}>
         {progressLines(progress, withWeight).map((line) => (
           <div key={line}>{line}</div>
@@ -184,6 +194,7 @@ function EpicPopover({
 /** The card's epic with a link to it; opened from a member card. */
 function MemberPopover({
   epic,
+  goal,
   item,
   progress,
   withWeight,
@@ -194,6 +205,7 @@ function MemberPopover({
 }: PopoverProps & { item: Item; progress: EpicProgress; withWeight: boolean }) {
   return (
     <div className={c('epic')}>
+      {goal && <div className={c('epic-summary')}>{goal}</div>}
       <button
         type="button"
         className={`${c('relation-card')} ${c('epic-title')}`}
@@ -242,11 +254,38 @@ export const useEpicChips: ChipSource = (item, stateManager) => {
   const show = stateManager.useSetting('show-card-epics');
   const withWeight = stateManager.useSetting('show-card-size') !== false;
   const weights = sanitizeSizeWeights(stateManager.useSetting('size-weights'));
-  const { boardModifiers, view } = useContext(KanbanContext);
+  const { boardModifiers, view, plan } = useContext(KanbanContext);
   const { own, parent } = useCardEpics(stateManager, item);
 
+  const signal = plan?.get(item);
+  const goal = signal?.goal;
+  const description = goal
+    ? (signal.inherited ? t('Goal from epic') : t('Card goal')) + ': ' + goal
+    : undefined;
+  if (goal && (!show || (!own && !parent)))
+    return [
+      {
+        id: 'goal',
+        zone: 'header',
+        order: 10,
+        icon: 'lucide-target',
+        label: goal,
+        tooltip: description,
+        popover: (close) => (
+          <button
+            type="button"
+            onClick={() => {
+              close();
+              void planAction('assign', stateManager, boardModifiers, item);
+            }}
+          >
+            {t('Choose a goal')}
+          </button>
+        ),
+      },
+    ];
   if (!show) return [];
-  const base = { stateManager, boardModifiers, container: view.contentEl };
+  const base = { stateManager, boardModifiers, container: view.contentEl, goal: description };
 
   if (own) {
     const progress = epicProgress(own, weights);
