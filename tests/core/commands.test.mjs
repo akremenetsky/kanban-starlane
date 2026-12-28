@@ -98,3 +98,22 @@ test('MCP uses host policy, honors revocation and denies agent-supplied approval
   assert.equal(call('list', { board: 'Board.md' }).isError, true);
   assert.equal(call('complete', approval).isError, true);
 });
+
+test('refuses a recurring task without changing the board or leaving a lock', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'sl-recurrence-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const board = 'Board.md';
+  const file = join(dir, board);
+  const config = join(dir, 'policy.json');
+  const recurring = source.replace('Write report', 'Write report 🔁 every week');
+  await writeFile(file, recurring);
+  await writeFile(
+    config,
+    JSON.stringify({ vault: dir, boards: [board], actor: 'test', profile: 'autonomous' })
+  );
+  const { revision } = await command(config, { action: 'list', board });
+  const edit = { action: 'complete', board, revision, blockId: 'k3f9a2', operationId: 'repeat' };
+  await assert.rejects(command(config, edit), /Requires host integration/);
+  assert.equal(await readFile(file, 'utf8'), recurring);
+  await assert.rejects(readFile(file + '.starlane-lock'), { code: 'ENOENT' });
+});

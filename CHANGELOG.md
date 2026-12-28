@@ -6,6 +6,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 ## Unreleased
 
 ### Added
+- Card history shows who made a change when the event includes an actor.
 - Reconcile today after offline edits, reconsider unfinished tasks and see carried work separately in reviews.
 - Review daily plans by week, month, quarter, half-year or year and copy a Markdown report filtered by board and grouped by goal, list or tag.
 - Open Planning for goals, weekly focus, a daily snapshot and weekly reviews. Pin the week in a sidebar or link cards directly from their board.

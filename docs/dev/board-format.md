@@ -228,10 +228,14 @@ destinations keep the card in place. Renaming the selected list updates its sett
 When separation is enabled, archiving an unfinished member no longer advances its epic
 or clears its blocks. Disabling it restores legacy counting. Neither setting rewrites
 checkboxes, list flags or prior events. Tasks status definitions remain runtime data.
+
 ### Optional standalone status event metadata
 
 The [experimental standalone adapter](standalone.md) adds `actor` and `operationId` to
-new checked and unchecked history events. Both are strings. Old events remain unchanged.
+new checked and unchecked history events. Both are strings. An accompanying move has the
+same timestamp and actor. The history dialog shows the recorded actor beside the action.
+This is attribution supplied by the local policy and editable in Markdown. It does not
+authenticate a user. Old events remain unchanged.
 A repeated operation from the same actor on this board must refer to the same card and
 transition. Times are assigned at the point of the transition. No event is added when
 the board explicitly disables history.
