@@ -23,7 +23,8 @@
     "docs:serve": ".venv-docs/bin/zensical serve",
     "docs:build": ".venv-docs/bin/zensical build",
     "lint:scanner": "node scripts/scanner-lint.mjs",
-    "test:core": "npm run build -w @starlane/core && node --test tests/core/*.test.mjs"
+    "test:core": "npm run build:tools && node --test tests/core/*.test.mjs",
+    "build:tools": "npm run build -w @starlane/core && npm run build -w @starlane/cli && npm run build -w @starlane/mcp"
   },
   "keywords": [],
   "author": "Anton Kremenetsky",
