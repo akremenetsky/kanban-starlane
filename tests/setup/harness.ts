@@ -90,7 +90,11 @@ export class FakeView {
   file: TFile;
   viewSettings: Record<string, unknown> = {};
 
-  constructor(file: TFile, data: string) {
+  constructor(
+    file: TFile,
+    data: string,
+    readonly save?: () => Promise<void>
+  ) {
     this.file = file;
     this.data = data;
   }
@@ -115,7 +119,7 @@ export interface LoadBoardOptions extends FakeAppOptions {
 export async function loadBoard(md: string, opts: LoadBoardOptions = {}) {
   const app = createFakeApp(opts);
   const file = makeFile(opts.path ?? 'Board.md');
-  const view = new FakeView(file, md);
+  const view: FakeView = new FakeView(file, md, () => app.vault.modify(file, view.data));
   const globalSettings = opts.globalSettings ?? {};
 
   const stateManager = new StateManager(

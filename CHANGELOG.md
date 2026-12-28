@@ -18,6 +18,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ### Fixed
+- Moving a card through the linked board menu now waits for the destination file before removing the original. Check both files if a transfer is interrupted.
 - Show a long goal with an ellipsis when it has the card header to itself. Tap to read the full goal.
 - Reconcile today when a referenced board finishes indexing after the planning note.
 

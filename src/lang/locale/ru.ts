@@ -453,6 +453,8 @@ const lang: Partial<Lang> = {
   'Move to top': 'Переместить вверх',
   'Move to bottom': 'Переместить вниз',
   'Move to board': 'Переместить на доску',
+  'Transfer interrupted. Check both boards before retrying.':
+    'Перенос прерван. Перед повторной попыткой проверьте обе доски.',
   'Could not move the card: the list was not found in the other board':
     'Не удалось переместить карточку: в другой доске не найден список',
 

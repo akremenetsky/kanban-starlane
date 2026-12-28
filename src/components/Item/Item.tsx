@@ -108,7 +108,7 @@ const ItemInner = memo(function ItemInner({
         const ownPath = ownCardPath(stateManager.state, path, getBoard);
         const destination = boards.get(target.file)?.stateManager;
         if (ownPath && destination)
-          sendCardToLinkedBoard(stateManager, destination, ownPath, target);
+          void sendCardToLinkedBoard(stateManager, destination, ownPath, target);
       },
     };
   }, [boards, stateManager, view, path]);

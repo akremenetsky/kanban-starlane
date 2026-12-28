@@ -493,6 +493,8 @@ const en = {
   'Buttons shown on a card under the mouse pointer, up to 5. The card menu is always the last button. Phones and tablets keep only the menu button.':
     'Buttons shown on a card under the mouse pointer, up to 5. The card menu is always the last button. Phones and tablets keep only the menu button.',
   'Move to board': 'Move to board',
+  'Transfer interrupted. Check both boards before retrying.':
+    'Transfer interrupted. Check both boards before retrying.',
   'Could not move the card: the list was not found in the other board':
     'Could not move the card: the list was not found in the other board',
 

@@ -44,6 +44,23 @@ export class StateManager {
   private resolveReady: () => void;
   /** Only the newest read may publish a change to the background board. */
   private externalRead = 0;
+  private backgroundWrite?: Promise<void>;
+
+  /** Confirm this exact revision before the other half of a linked move. */
+  async confirmSaved(): Promise<boolean> {
+    const expected = this.data;
+    if (this.hasError() || !expected) return false;
+    try {
+      if (expected !== this.parser.boardToMd(this.state)) return false;
+      const view = this.getAView();
+      if (view) await view.save();
+      else await this.backgroundWrite;
+      const persisted = await this.app.vault.read(this.file);
+      return !this.hasError() && this.data === expected && persisted === expected;
+    } catch {
+      return false;
+    }
+  }
 
   constructor(app: App, file: TFile, onEmpty: () => void, getGlobalSettings: () => KanbanSettings) {
     this.app = app;
@@ -155,7 +172,7 @@ export class StateManager {
     this.data = fileStr;
     this.externalRead++;
 
-    this.app.vault
+    this.backgroundWrite = this.app.vault
       .process(this.file, (current) => {
         if (current === expected) return fileStr;
         conflict = current;
