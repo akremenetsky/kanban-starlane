@@ -67,6 +67,7 @@ export function startDay(day: string, cards: readonly PlannedCard[], capacity?: 
 
 export function reviewDay(plan: DayPlan, changes: readonly DayChange[]) {
   const planned = new Set(plan.cards.map((i) => cardKey(i.card)));
+  const carried = new Set(plan.cards.filter((i) => i.carryOver).map((i) => cardKey(i.card)));
   const added = new Set<string>(),
     done = new Set<string>(),
     withdrawn = new Set<string>(),
@@ -75,6 +76,7 @@ export function reviewDay(plan: DayPlan, changes: readonly DayChange[]) {
     if (change.type === 'add') {
       const id = cardKey(change.item.card);
       if (!planned.has(id)) added.add(id);
+      if (change.item.carryOver) carried.add(id);
       withdrawn.delete(id);
       continue;
     }
@@ -91,6 +93,7 @@ export function reviewDay(plan: DayPlan, changes: readonly DayChange[]) {
     plannedDone,
     addedDone: done.size - plannedDone,
     totalDone: done.size,
+    carried: carried.size,
     withdrawn: withdrawn.size,
     reopened: reopened.size,
   };
@@ -198,4 +201,26 @@ export function periodReport(
       return { day: d.day, ...reviewDay({ ...d, cards }, changes) };
     });
   return { days, groups: [...groups.values()], missingDays: duration - days.length };
+}
+
+/** Candidates for an explicit choice, never automatically appended to a new baseline. */
+export function unfinishedCards(day: DayPlan & { changes: readonly DayChange[] }): PlannedCard[] {
+  const candidates = new Map(day.cards.map((item) => [cardKey(item.card), item]));
+  const done = new Set<string>(),
+    withdrawn = new Set<string>();
+  for (const change of day.changes) {
+    if (change.type === 'add') {
+      const key = cardKey(change.item.card);
+      candidates.set(key, change.item);
+      withdrawn.delete(key);
+    } else {
+      const key = cardKey(change.card);
+      if (change.type === 'complete') done.add(key);
+      if (change.type === 'reopen') done.delete(key);
+      if (change.type === 'withdraw') withdrawn.add(key);
+    }
+  }
+  return [...candidates]
+    .filter(([key]) => !done.has(key) && !withdrawn.has(key))
+    .map(([, item]) => item);
 }

@@ -12,6 +12,7 @@ import {
   reviewDay,
   startDay,
   trackedMinutes,
+  unfinishedCards,
   validateGoals,
   workload,
 } from '../../../packages/core/src/planning/index.js';
@@ -211,4 +212,33 @@ describe('planning snapshot', () => {
       )
     ).toBe(3);
   });
+});
+
+it('offers unfinished planned and added work, never withdrawn or finished work', () => {
+  const item = (i: number) => ({ card: ref(i), focus: false, title: 'Task' });
+  const day = startDay('2026-12-26', [item(1), item(2), item(3)]);
+  expect(
+    unfinishedCards({
+      ...day,
+      changes: [
+        { type: 'add', item: item(4) },
+        { type: 'complete', card: ref(1) },
+        { type: 'reopen', card: ref(1) },
+        { type: 'withdraw', card: ref(2) },
+        { type: 'complete', card: ref(3) },
+      ],
+    }).map((i) => i.card)
+  ).toEqual([ref(1), ref(4)]);
+});
+
+it('reports carried commitments without removing them from the original plan', () => {
+  const planned = { card: ref(1), focus: false, title: 'Review', carryOver: true };
+  const snapshot = startDay(day, [planned]);
+  const incoming = { ...planned, card: ref(2) };
+  expect(
+    reviewDay(snapshot, [
+      { type: 'add', item: incoming },
+      { type: 'withdraw', card: incoming.card },
+    ])
+  ).toMatchObject({ carried: 2, planned: 1, added: 1, withdrawn: 1 });
 });

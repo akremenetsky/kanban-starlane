@@ -68,6 +68,10 @@ export function Report({ data, start, end }: { data: PlanningData; start: string
         ' · ' +
         counts(d) +
         ' · ' +
+        t('Carried over') +
+        ' ' +
+        d.carried +
+        ' · ' +
         t('Withdrawn') +
         ' ' +
         d.withdrawn +

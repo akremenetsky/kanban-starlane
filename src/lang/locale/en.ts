@@ -1,6 +1,8 @@
 // English
 
 const en = {
+  'Carried over': 'Carried over',
+  'Reconsider unfinished work': 'Reconsider unfinished work',
   'Markdown report': 'Markdown report',
   'Copy report': 'Copy report',
   'Group by': 'Group by',

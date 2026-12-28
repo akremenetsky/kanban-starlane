@@ -2,6 +2,8 @@
 import { Lang } from './en';
 
 const lang: Partial<Lang> = {
+  'Carried over': 'Перенесено',
+  'Reconsider unfinished work': 'Незавершённые задачи из прошлого плана',
   'Markdown report': 'Отчёт в Markdown',
   'Copy report': 'Скопировать отчёт',
   'Group by': 'Группировать по',
