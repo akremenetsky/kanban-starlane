@@ -241,6 +241,8 @@ const lang: Partial<Lang> = {
   'Keep archived tasks open': 'Сохранять незавершённые задачи в архиве открытыми',
   'Unfinished archived cards will no longer advance epics and may block tasks again.':
     'Незавершённые карточки в архиве перестанут увеличивать прогресс эпиков и могут снова блокировать задачи.',
+  'Epics with lower progress': 'Эпики со снижением прогресса',
+  'Additional blocked cards': 'Дополнительно заблокированные карточки',
   'Unchecked in archive': 'Без отметки в архиве',
   'Archive completed cards': 'Архивировать завершённые карточки',
   'Something went wrong': 'Что-то пошло не так',

@@ -43,8 +43,9 @@ relation, then pick the other card. The kinds read from both sides:
 | Depends on | Required for |
 
 A card blocked by a card that is not done yet shows a red **Blocked** mark above its text and a
-dashed checkbox; once the blocking card is done or archived, the mark goes away. It is only a
-signal: a blocked card can still be moved and checked.
+dashed checkbox. Completing the blocker clears the mark. By default, archiving
+it also clears the mark. [Keep archived tasks open](archive.md#completion-and-archiving)
+keeps an unfinished dependency active. You can still move or check a blocked card.
 
 The footer shows how many relations a card has. Click the number (or **Blocked**) to see them:
 click a card there to scroll the board to it, `×` to remove the relation, **Add relation** to add
@@ -65,8 +66,9 @@ to epic** and pick the card.
 Each card of an epic shows the epic's name and colour above its text. The epic card has a band
 of its colour at the top, **Epic** above its text, and its progress at the bottom: a bar, how
 many of its cards are done (`3 / 5`) and, for cards with a [size](../settings/card-size.md), how
-much of the total weight is done (`8 / 13`). A card counts as done when it is checked or in the
-archive. Hover the progress for the breakdown by size.
+much of the total weight is done (`8 / 13`). By default, archived members count toward completion.
+[Keep archived tasks open](archive.md#completion-and-archiving) counts only completed
+members. Hover the progress for the breakdown by size.
 
 Click the progress (or **Epic**) to see the epic's cards: click one to scroll the board to it,
 `×` to take it out of the epic, **Add cards to epic** to add more. There you also pick the

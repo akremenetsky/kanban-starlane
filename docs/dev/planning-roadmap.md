@@ -63,12 +63,12 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Inactive work | Merged #65, 1d5839a. reviewTiming.e2e.ts on both versions verifies the seven-day list, board selection and aggregate-only export. Unit tests cover restoration and cutoff dates. | Scope is cards in day snapshots, including additions. |
 | Linked completion routing | Merged #66, 4c45613. 495 Vitest, ten Node tests. All 27 pinned specs from #65 passed. Four additional linked checkbox cases passed on each Obsidian version. The viewing board stays byte-identical after closing and the owner retains the mark, history and destination on reopen. | Tasks alternate DONE routing uses a simulated Tasks API. |
 | Metadata refresh during transfer | Merged #67, 7e7cadc. A regression test reproduced an interrupted move after metadata invalidation. Delay unrelated refreshes until both saves settle. Three consecutive transferHistory.e2e.ts runs passed on both Obsidian versions under Xvfb. | Real edits still interrupt the transfer. |
-| Live Tasks completion | fix/live-task-statuses. Tasks 8.4.0 on both desktop versions. A saved status change on an open board updates the quick action, styling, blockers, epic count, qualifying goal events and day plan. Board bytes remain unchanged. | Uses the installed Tasks settings format. Direct edits outside Tasks are not monitored. |
+| Live Tasks completion | #68, fix/live-task-statuses. Tasks 8.4.0 on both desktop versions. A saved status change on an open board updates the quick action, styling, blockers, epic count, qualifying goal events and day plan. Board bytes remain unchanged. | Uses the installed Tasks settings format. Direct edits outside Tasks are not monitored. |
+| Archive impact | feature/archive-impact. 501 Vitest and ten Node tests. Both desktop versions verified the preview, epic totals, blockers and goal and day history. | Keep the previous policy by default. |
 
-**Next engineering action:** reconcile fix/live-task-statuses with main.
+**Next engineering action:** reconcile #68 and feature/archive-impact with main.
 The owner authorized pushing, opening ordinary PRs and merging after green CI.
-Finish section 2 archive impact preview and planning coverage, then verify section 3
-board, table and list navigation and independent planning visibility.
+Continue section 3 with navigation across board, table and list and visibility independent of day collection.
 #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
 
@@ -146,7 +146,7 @@ fails explicitly without a partial write.
 - [x] Verify intermediate and alternate Tasks DONE routing (completionRules.test.ts).
 - [x] Refresh custom Tasks completion definitions while boards are open.
       See statuses.e2e.ts, tasks.e2e.ts, liveTasks.test.ts and completionRules.test.ts.
-- [ ] Separate archive state from completion in epic totals, blockers, reports and goal counts.
+- [x] Separate archive state from completion in epic totals, blockers, reports and goal counts.
       Preview impact on existing boards and provide an explicit transition. Verify 4/10
       completed with three unfinished archived, restore, archived blocker and bulk archive.
 - [x] Deliver list, complete and reopen via CLI and MCP using the same command adapter.
