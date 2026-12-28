@@ -46,6 +46,26 @@ archive it, drag it — changes that board's file, even when that board is not o
   [history](card-history.md) goes with it. Cards of other boards don't have this item.
 - **New cards** added to a list always belong to the board you are looking at.
 
+## Recover an interrupted transfer
+
+A move between board files saves the destination first. If Obsidian closes before
+the source is saved, you may see two copies. Do not drag the card again.
+
+1. On the same device, inspect both files and close their board and Markdown tabs.
+2. Run **Kanban Starlane → Recover interrupted transfer**. Check the two paths.
+3. Choose **Finish transfer**. Starlane verifies both files before removing the
+   original. It leaves the saved destination and its history untouched. If the
+   source change already reached disk, only the remaining links need attention.
+
+If a file changed, the copy is missing or the original edit cannot be reproduced,
+finish manually after backing up both files. Check the active planning folder
+and any [planning links](planning.md). **Dismiss** forgets the local recovery entry
+without editing either file. Use it only once you have checked the result.
+
+The recovery log stays on this device. It stores file paths, positions, version
+checks and IDs. Clearing local app data removes it. Other devices may have
+different revisions. Avoid editing synced copies during recovery.
+
 ## Good to know
 
 - Linked cards are shown on boards, not in the table view.

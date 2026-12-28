@@ -54,7 +54,7 @@ planning block first.
 
 The retry list is local to this vault, device and planning folder. Restarting restores
 the list without moving any cards. Check both boards first. If a card appears twice,
-resolve the duplicate before repairing links. A missing or replaced board can prevent
+use [Recover interrupted transfer](linked-lists.md#recover-an-interrupted-transfer) before repairing links. A missing or replaced board can prevent
 recovery. If you already repaired the note manually, retry to clear completed entries.
 
 If Obsidian reports that recovery storage is unavailable, retry before closing the

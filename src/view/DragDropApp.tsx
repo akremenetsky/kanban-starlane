@@ -212,80 +212,79 @@ export function DragDropApp({ win, plugin }: { win: Window; plugin: KanbanPlugin
         sourceStateManager,
         destinationStateManager,
         entity,
-        () =>
-          destinationStateManager.setState((destinationBoard) => {
-            if (inDropArea) {
-              const parent = getEntityFromPath(destinationStateManager.state, dropPath);
-              const shouldAppend =
-                (destinationStateManager.getSetting('new-card-insertion-method') || 'append') ===
-                'append';
+        (destinationBoard) => {
+          if (inDropArea) {
+            const parent = getEntityFromPath(destinationStateManager.state, dropPath);
+            const shouldAppend =
+              (destinationStateManager.getSetting('new-card-insertion-method') || 'append') ===
+              'append';
 
-              if (shouldAppend) dropPath.push(parent.children.length);
-              else dropPath.push(0);
-            }
+            if (shouldAppend) dropPath.push(parent.children.length);
+            else dropPath.push(0);
+          }
 
-            const toInsert: Nestable[] = [];
-            const recordHistory = destinationStateManager.getSetting('card-history') !== false;
+          const toInsert: Nestable[] = [];
+          const recordHistory = destinationStateManager.getSetting('card-history') !== false;
 
-            if (entity.type === DataTypes.Item) {
-              const { next, replacement } = maybeCompleteForMove(
-                sourceStateManager,
-                sourceBoard,
-                dragPath,
-                destinationStateManager,
-                destinationBoard,
-                dropPath,
-                entity as Item
-              );
-              replacementEntity = replacement;
+          if (entity.type === DataTypes.Item) {
+            const { next, replacement } = maybeCompleteForMove(
+              sourceStateManager,
+              sourceBoard,
+              dragPath,
+              destinationStateManager,
+              destinationBoard,
+              dropPath,
+              entity as Item
+            );
+            replacementEntity = replacement;
 
-              if (recordHistory) {
-                const carried = carryCardHistory(sourceBoard, destinationBoard, next, {
-                  from: sourceBoard.children[dragPath[0]]?.data.title,
-                  to: destinationBoard.children[dropPath[0]]?.data.title,
-                });
-                destinationBoard = carried.destination;
-                toInsert.push(carried.item);
-              } else {
-                toInsert.push(withFreeBlockId(destinationBoard, next));
-              }
-            } else if (entity.type === DataTypes.Lane && recordHistory) {
-              const lane = entity as Lane;
-              const children = lane.children.map((item) => {
-                const carried = carryCardHistory(sourceBoard, destinationBoard, item, {
-                  from: lane.data.title,
-                  to: lane.data.title,
-                });
-                destinationBoard = carried.destination;
-                return carried.item;
+            if (recordHistory) {
+              const carried = carryCardHistory(sourceBoard, destinationBoard, next, {
+                from: sourceBoard.children[dragPath[0]]?.data.title,
+                to: destinationBoard.children[dropPath[0]]?.data.title,
               });
-              toInsert.push(update(lane, { children: { $set: children } }));
-            } else if (entity.type === DataTypes.Lane) {
-              const lane = entity as Lane;
-              const children = lane.children.map((item) => withFreeBlockId(destinationBoard, item));
-              toInsert.push(update(lane, { children: { $set: children } }));
+              destinationBoard = carried.destination;
+              toInsert.push(carried.item);
             } else {
-              toInsert.push(entity);
+              toInsert.push(withFreeBlockId(destinationBoard, next));
             }
-
-            if (entity.type === DataTypes.Lane) {
-              const collapsedState = destinationView.getViewState('list-collapse');
-              const val = sourceView.getViewState('list-collapse')[dragPath.last()];
-              const op = (collapsedState: boolean[]) => {
-                const newState = [...collapsedState];
-                newState.splice(dropPath.last(), 0, val);
-                return newState;
-              };
-
-              destinationView.setViewState('list-collapse', undefined, op);
-
-              return update<Board>(insertEntity(destinationBoard, dropPath, toInsert), {
-                data: { settings: { 'list-collapse': { $set: op(collapsedState) } } },
+          } else if (entity.type === DataTypes.Lane && recordHistory) {
+            const lane = entity as Lane;
+            const children = lane.children.map((item) => {
+              const carried = carryCardHistory(sourceBoard, destinationBoard, item, {
+                from: lane.data.title,
+                to: lane.data.title,
               });
-            } else {
-              return insertEntity(destinationBoard, dropPath, toInsert);
-            }
-          }),
+              destinationBoard = carried.destination;
+              return carried.item;
+            });
+            toInsert.push(update(lane, { children: { $set: children } }));
+          } else if (entity.type === DataTypes.Lane) {
+            const lane = entity as Lane;
+            const children = lane.children.map((item) => withFreeBlockId(destinationBoard, item));
+            toInsert.push(update(lane, { children: { $set: children } }));
+          } else {
+            toInsert.push(entity);
+          }
+
+          if (entity.type === DataTypes.Lane) {
+            const collapsedState = destinationView.getViewState('list-collapse');
+            const val = sourceView.getViewState('list-collapse')[dragPath.last()];
+            const op = (collapsedState: boolean[]) => {
+              const newState = [...collapsedState];
+              newState.splice(dropPath.last(), 0, val);
+              return newState;
+            };
+
+            destinationView.setViewState('list-collapse', undefined, op);
+
+            return update<Board>(insertEntity(destinationBoard, dropPath, toInsert), {
+              data: { settings: { 'list-collapse': { $set: op(collapsedState) } } },
+            });
+          } else {
+            return insertEntity(destinationBoard, dropPath, toInsert);
+          }
+        },
         (sourceBoard) => {
           if (entity.type === DataTypes.Lane) {
             const collapsedState = sourceView.getViewState('list-collapse');

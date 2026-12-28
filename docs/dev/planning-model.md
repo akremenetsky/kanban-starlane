@@ -134,3 +134,24 @@ unknown or the record has changed, preserve it and show a warning. A failed chec
 still permits an in-memory retry. The queue is local to one device and does not lock
 other writers. This covers interruption during the planning write. It cannot guarantee
 recovery before the board operations have completed or before local storage is flushed.
+
+### Board transfer checkpoint
+
+Before either write, the shared drag and linked menu path prepares both revisions
+and saves a vault-local entry under `kanban-starlane:board-transfers:v1`. Each entry
+contains an operation ID, paths, source position, linked slot and optional lane
+collapse information, block ID mapping, optional planning folder and original
+day and week. SHA-256 digests identify the original source and both intended
+results. No note text is stored. An unavailable journal stops the transfer.
+
+The recovery command requires closed files and explicit selection. It never
+inserts a second copy. It checks the destination and reconstructs the removal
+from the exact original source revision. A different result, including a
+recurring replacement that cannot be reproduced, requires manual review.
+The source revision is checked inside Vault.process. An already saved source
+skips removal. Planning then follows the saved IDs in the original period.
+Finishing or dismissing clears only that record.
+
+This is not a transaction across two files. Concurrent changes from another
+device, loss of local storage, and termination before the checkpoint reaches
+durable media can still require manual inspection.

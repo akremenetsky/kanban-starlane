@@ -79,7 +79,7 @@ it('requires the transferred entity itself, even if another update was saved', a
       src.stateManager,
       dst.stateManager,
       src.board.children[0].children[0],
-      () => dst.stateManager.setState({ ...dst.board }),
+      () => ({ ...dst.board }),
       remove
     )
   ).toBe(false);
@@ -95,7 +95,7 @@ it('verifies a whole lane before removing it from the original board', async () 
       src.stateManager,
       dst.stateManager,
       lane,
-      () => dst.stateManager.setState({ ...dst.board, children: [...dst.board.children, lane] }),
+      () => ({ ...dst.board, children: [...dst.board.children, lane] }),
       (board) => ({ ...board, children: [] })
     )
   ).toBe(true);

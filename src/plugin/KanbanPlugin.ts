@@ -20,6 +20,7 @@ import { inviteToTour } from 'src/settings/secretary';
 import { KanbanSettings } from 'src/settings/types';
 import { StateManager } from 'src/state/StateManager';
 import { renameLinkedSourceLane } from 'src/state/linkedLanes';
+import { TransferJournal } from 'src/state/transferRecovery';
 import { createApp } from 'src/view/DragDropApp';
 import { KanbanView } from 'src/view/KanbanView';
 
@@ -27,6 +28,7 @@ import { registerCommands } from './commands';
 import { registerFileMenu } from './fileMenu';
 import { updateBoardsLinkingTo } from './linkedBoards';
 import { registerSession } from './session';
+import { registerTransferRecovery } from './transferRecovery';
 import { registerVaultEvents } from './vaultEvents';
 import { registerWorkspacePatches } from './workspacePatches';
 
@@ -60,6 +62,7 @@ function getEditorClass(app: App): EmbeddableMarkdownEditorClass {
 
 export default class KanbanPlugin extends Plugin {
   planning: PlanningStore;
+  transfers: TransferJournal;
   trackSessionWrite?: (write: Promise<unknown>) => void;
   settingsTab: KanbanSettingsTab;
   settings: KanbanSettings = {};
@@ -161,7 +164,13 @@ export default class KanbanPlugin extends Plugin {
 
     this.registerView(VIEW_TYPE, (leaf) => new KanbanView(leaf, this));
     registerWorkspacePatches(this);
+    this.transfers = new TransferJournal(this.app, () =>
+      this.planning?.configured
+        ? { folder: this.planning.folder, week: this.planning.start, day: this.planning.today }
+        : undefined
+    );
     this.planning = registerPlanning(this);
+    registerTransferRecovery(this);
     registerCommands(this);
     registerFileMenu(this);
     registerVaultEvents(this);
@@ -274,6 +283,7 @@ export default class KanbanPlugin extends Plugin {
       },
       () => this.settings
     );
+    stateManager.transferJournal = this.transfers;
     stateManager.trackSessionWrite = this.trackSessionWrite;
     stateManager.onTransfer = (destination, ids) =>
       this.planning?.transfer(file.path, destination, ids);

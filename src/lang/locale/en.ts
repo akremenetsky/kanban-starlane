@@ -1,6 +1,19 @@
 // English
 
 const en = {
+  'Cannot read the transfer log. Check both boards.':
+    'Cannot read the transfer log. Check both boards.',
+  'Run Recover interrupted transfer to check unfinished board moves.':
+    'Run Recover interrupted transfer to check unfinished board moves.',
+  'Recover interrupted transfer': 'Recover interrupted transfer',
+  'No interrupted transfers.': 'No interrupted transfers.',
+  'Close both boards first. Finish removes the original only if the saved copy and both versions match. Dismiss only clears the recovery entry.':
+    'Close both boards first. Finish removes the original only if the saved copy and both versions match. Dismiss only clears the recovery entry.',
+  'Finish transfer': 'Finish transfer',
+  'Transfer finished.': 'Transfer finished.',
+  'Cannot safely finish. Close both boards and check the files and planning folder.':
+    'Cannot safely finish. Close both boards and check the files and planning folder.',
+  Dismiss: 'Dismiss',
   'Open Planning to review and retry the links.': 'Open Planning to review and retry the links.',
   'Check the paths before updating planning links.':
     'Check the paths before updating planning links.',
