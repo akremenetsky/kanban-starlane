@@ -6,6 +6,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 ## Unreleased
 
 ### Added
+- Review daily plans by week, month, quarter, half-year or year and copy a Markdown report filtered by board and grouped by goal, list or tag.
 - Open Planning for goals, weekly focus, a daily snapshot and weekly reviews. Pin the week in a sidebar or link cards directly from their board.
 - Board settings can move newly completed cards to one completing list and keep unfinished archived cards open in epic counts and blockers. Both options default to off.
 - A skippable tour and a local secretary setup wizard in English and Russian.

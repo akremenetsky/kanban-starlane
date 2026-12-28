@@ -35,16 +35,16 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Completion and archive | 6946063 and b1a19a0. 428 Vitest and seven Node tests, standalone replay with destination and reload | Verified 4 of 10, restore, bulk archive and custom DONE. Expand linked ownership coverage |
 | Tour and secretary | 2cdf818, 20 local Obsidian specs | Merged into integration working tree with planning recommendations. Verify both locales and consent boundaries |
 | Workspace | dd1acb7, 19 local Obsidian specs | Today, week, goals and review. Day sync and reopened tasks verified together in planning.e2e.ts |
-| Integration | #48, 9d15559, feature/planning-integration, includes the work from #44 and #47. 438 Vitest and seven Node tests passed. 42 Obsidian specs passed across both versions during integration. Docs build passed | Check CI on the final revision, UI permissions and mobile coverage |
+| Integration | Merged #48, 9d15559, feature/planning-integration, includes the work from #44 and #47. 438 Vitest and seven Node tests passed. 42 Obsidian specs passed across both versions during integration. Docs build passed | CI passed. Check UI permissions and mobile coverage |
 | Background revisions | 9ac57c1 on top of #48. 441 Vitest, seven Node tests and 21 pinned Obsidian specs passed. Tests cover a restore with and without notification and an older read resolving late | Standalone writers still have no lock shared with live Obsidian |
-| Shared status decisions | fix/background-revisions, core statusTransition and statusEvent used by both hosts. UI and standalone fixture agree through reopening | Custom Tasks execution remains host-only. No live CLI writer support |
+| Shared status decisions | #49, 95cbbdc, 442 Vitest and eight Node tests. Core statusTransition and statusEvent used by both hosts. UI and standalone fixture agree through reopening | Custom Tasks execution remains host-only. No live CLI writer support |
+| Period reviews | feature/planning-reports. 443 Vitest, eight Node tests, 21 pinned specs, expanded two-board review spec on both versions and docs build passed | Markdown preview and clipboard export with day and group totals. Historical metrics, lead times and stalled work remain open |
 
-**Next engineering action:** resume on `fix/background-revisions` or the merged main.
-Inspect GitHub status before resuming. Both #44 and #47 had intermittent failures opening
-newly created fixtures before indexing. Do not merge redundant changes twice. Keep the
-test for narrow card actions and growth at 370px. Verify the latest checks before merging.
-Then address the first open core items, especially coordination between live editors and
-standalone writers. Do not infer completion from an archive or invent completion timestamps.
+**Next engineering action:** reconcile #49 and the PR for `feature/planning-reports` with
+GitHub before resuming. #48 already contains the changes from #44 and #47. Continue from
+the merged main or the latest unmerged branch. Check for stale board data after reload,
+including changes made with Obsidian closed. Expand safe storage coordination in section 1.
+Do not infer completion from an archive or invent completion timestamps.
 Physical mobile validation and real delivery are still unverified.
 
 ## 1. Independent core first

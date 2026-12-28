@@ -67,3 +67,16 @@ formatting for unchanged data. Only reserved block content is managed. Treat all
 as inert text. Malformed, duplicated and unsupported blocks raise errors. Keep the original
 file intact and request manual repair. The codec does no file I/O. The adapter must enforce
 authorized storage paths, verify file revisions and avoid overwriting simultaneous edits.
+
+## Reports
+
+A daily card snapshot optionally carries its list title (`lane`) and an array of `tags`.
+These are captured on selection and kept stable when the original card changes. Older
+snapshots may lack either field. Group them under the missing label, never infer a past
+list from a current one. Goal names are resolved from the recorded goal ID.
+
+`periodReport` uses an inclusive range and optional owning board paths. It replays
+changes against each day's original baseline. Group totals count daily commitments, so
+a carried card can appear on multiple days. Multiple tags can include the same card.
+The daily totals always count a given card only once. A missing snapshot represents
+unknown coverage, including dates still ahead in the selected period.

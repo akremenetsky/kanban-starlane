@@ -2,6 +2,15 @@
 import { Lang } from './en';
 
 const lang: Partial<Lang> = {
+  'Markdown report': 'Отчёт в Markdown',
+  'Copy report': 'Скопировать отчёт',
+  'Group by': 'Группировать по',
+  'No recorded group': 'Группа не указана',
+  'Days without a snapshot': 'Дней без снимка плана',
+  'Counts refer to daily plans. Tag groups can overlap.':
+    'Подсчёт по планам отдельных дней. У задачи может быть несколько тегов.',
+  'Next adjustment': 'Что изменить в следующий раз',
+  'No snapshots for this period.': 'За этот период нет снимков плана.',
   'Add to weekly focus': 'Добавить в фокус недели',
   'Remove from weekly focus': 'Убрать из фокуса недели',
   'Choose a goal': 'Выбрать цель',

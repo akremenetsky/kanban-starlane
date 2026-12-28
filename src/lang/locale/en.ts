@@ -1,6 +1,15 @@
 // English
 
 const en = {
+  'Markdown report': 'Markdown report',
+  'Copy report': 'Copy report',
+  'Group by': 'Group by',
+  'No recorded group': 'No recorded group',
+  'Days without a snapshot': 'Days without a snapshot',
+  'Counts refer to daily plans. Tag groups can overlap.':
+    'Counts refer to daily plans. Tag groups can overlap.',
+  'Next adjustment': 'Next adjustment',
+  'No snapshots for this period.': 'No snapshots for this period.',
   'Add to weekly focus': 'Add to weekly focus',
   'Remove from weekly focus': 'Remove from weekly focus',
   'Choose a goal': 'Choose a goal',

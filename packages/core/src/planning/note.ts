@@ -49,6 +49,11 @@ function uniqueDays(days: string[]) {
 }
 function checkCard(item: PlannedCard) {
   reference(item.card);
+  if (item.lane !== undefined) requireValid(typeof item.lane === 'string');
+  if (item.tags !== undefined) {
+    requireList(item.tags);
+    item.tags.forEach(text);
+  }
   text(item.title);
   requireValid(typeof item.focus === 'boolean');
   if (item.carryOver !== undefined) requireValid(typeof item.carryOver === 'boolean');

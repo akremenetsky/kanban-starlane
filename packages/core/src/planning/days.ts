@@ -11,6 +11,8 @@ export interface PlannedCard {
   estimate?: Quantity;
   goalId?: string;
   carryOver?: boolean;
+  lane?: string;
+  tags?: readonly string[];
 }
 export interface DayPlan {
   day: string;
@@ -56,6 +58,7 @@ export function startDay(day: string, cards: readonly PlannedCard[], capacity?: 
     return {
       ...item,
       card: { ...item.card },
+      ...(item.tags ? { tags: [...item.tags] } : {}),
       ...(item.estimate ? { estimate: { ...item.estimate } } : {}),
     };
   });
@@ -137,4 +140,62 @@ export function trackedMinutes(intervals: readonly Interval[], window: Interval)
     cursor = Math.max(cursor, end);
   }
   return elapsed / 60000;
+}
+
+export type ReportGroup = 'lane' | 'tags' | 'goalId';
+
+/** Group day snapshots by their original context. Tag groups can overlap. */
+export function periodReport(
+  snapshots: readonly (DayPlan & { changes: readonly DayChange[] })[],
+  period: { start: string; end: string },
+  group: ReportGroup,
+  boards?: readonly string[]
+) {
+  const duration = ordinal(period.end) - ordinal(period.start) + 1;
+  if (duration <= 0) throw Error('Invalid report interval');
+  const included = (card: CardRef) => !boards || boards.includes(card.board);
+  const groups = new Map<
+    string | undefined,
+    { name?: string; planned: number; plannedDone: number; added: number; addedDone: number }
+  >();
+  const days = snapshots
+    .filter((d) => d.day >= period.start && d.day <= period.end)
+    .sort((a, b) => a.day.localeCompare(b.day))
+    .map((d) => {
+      const cards = d.cards.filter((i) => included(i.card));
+      const changes = d.changes.filter((ch) =>
+        included(ch.type === 'add' ? ch.item.card : ch.card)
+      );
+      const membership = new Map<string | undefined, Set<string>>();
+      for (const item of [
+        ...cards,
+        ...changes.flatMap((ch) => (ch.type === 'add' ? [ch.item] : [])),
+      ]) {
+        const keys = group === 'tags' ? item.tags : [item[group]];
+        for (const name of keys?.length ? keys : [undefined]) {
+          if (!membership.has(name)) membership.set(name, new Set());
+          membership.get(name)!.add(cardKey(item.card));
+        }
+      }
+      for (const [name, ids] of membership) {
+        const subset = reviewDay(
+          { ...d, cards: cards.filter((i) => ids.has(cardKey(i.card))) },
+          changes.filter((ch) => ids.has(cardKey(ch.type === 'add' ? ch.item.card : ch.card)))
+        );
+        const acc = groups.get(name) ?? {
+          name,
+          planned: 0,
+          plannedDone: 0,
+          added: 0,
+          addedDone: 0,
+        };
+        acc.planned += subset.planned;
+        acc.plannedDone += subset.plannedDone;
+        acc.added += subset.added;
+        acc.addedDone += subset.addedDone;
+        groups.set(name, acc);
+      }
+      return { day: d.day, ...reviewDay({ ...d, cards }, changes) };
+    });
+  return { days, groups: [...groups.values()], missingDays: duration - days.length };
 }

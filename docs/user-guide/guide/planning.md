@@ -39,3 +39,15 @@ dragging and archiving cards still work without a plan.
 - Keep the structured block inside the planning note intact. Back it up with your vault.
   If a concurrent change prevents saving, reopen the current note and check it before retrying.
   Avoid simultaneous edits from another device or a standalone tool.
+
+## Share a period review
+
+In **Review**, select a week, month, quarter, half-year or year by choosing a date in it.
+Save your conclusion and next adjustment. Expand **Markdown report** to preview the text,
+choose boards and group by goal, tag or list. Use **Copy report** to paste it into a note.
+Starlane sends nothing. The report leaves out your general conclusion and next adjustment
+when you exclude a board. Review goal names before sharing.
+
+Daily totals count each original card once per day. A carried card can appear on several
+days and a tagged card in several groups. Days without a snapshot include future dates.
+The report counts planned and added cards. It does not estimate hours.
