@@ -71,11 +71,13 @@ describe('Planning workspace', function () {
     const report = browser.$(cls('planning-report'));
     await report.$('summary').click();
     expect(await report.$('textarea').getValue()).toContain('Protect mornings');
+    expect(await report.$('textarea').getValue()).toContain('Release the prototype');
     await report.$('select').selectByAttribute('value', 'lane');
     expect(await report.$('textarea').getValue()).toContain('Todo');
     await report.$$('input')[1].click();
     const filtered = await report.$('textarea').getValue();
     expect(filtered).not.toContain('Protect mornings');
+    expect(filtered).not.toContain('Release the prototype');
     expect(filtered).not.toContain('Work');
     expect(filtered).toContain('Basic');
     await browser.$(cls('planning-review-period')).selectByAttribute('value', 'month');
@@ -318,5 +320,62 @@ describe('Transfer recovery', () => {
     expect(
       await browser.executeObsidian(({ app }, board) => app.vault.adapter.read(board), board)
     ).toBe(before);
+  });
+});
+
+describe('Goal measurements in the review', () => {
+  it('compares observations without a day snapshot and excludes readings after the period', async () => {
+    await resetWorkspace();
+    await obsidianPage.resetVault();
+    const date = await browser.executeObsidian(async ({ app, obsidian }) => {
+      const store = (app as any).plugins.plugins['kanban-starlane'].planning;
+      await store.setup('Measurements', true);
+      const first = obsidian.moment(store.start).subtract(7, 'days');
+      const day = (days: number) => first.clone().add(days, 'days').format('YYYY-MM-DD');
+      const goal = {
+        id: 'defects',
+        areaId: 'a',
+        outcome: 'Fix defects',
+        period: { start: day(-14) },
+        status: 'active',
+        metric: { kind: 'numeric', start: 20, target: 2, unit: 'bugs' },
+        measurements: [
+          { day: day(-1), value: 12 },
+          { day: day(3), value: 4 },
+          { day: day(7), value: 99 },
+        ],
+      };
+      await store.save({
+        ...store.data,
+        areas: [{ id: 'a', name: 'Product', color: '#4285de', icon: '✦' }],
+        goals: [goal, { ...goal, id: 'other', outcome: 'Other', measurements: [] }],
+      });
+      return day(1);
+    });
+    await browser.executeObsidianCommand('kanban-starlane:open-planning');
+    const tab = browser.$(cls('planning-tab-review'));
+    await tab.waitForDisplayed();
+    await tab.click();
+    await browser.execute(
+      (date, selector) => {
+        const input = document.querySelector<HTMLInputElement>(selector);
+        input.value = date;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      },
+      date,
+      cls('planning') + ' input[type="date"]'
+    );
+    const summary = browser.$(cls('planning-measurements'));
+    await summary.waitForDisplayed({ timeout: 3000 });
+    const text = await summary.getText();
+    expect(text).toContain('12 bugs');
+    expect(text).toContain('4 bugs');
+    expect(text).toContain('Δ -8 bugs');
+    expect(text).not.toContain('99 bugs');
+    expect(text).toContain('No measurement in this period');
+    const report = browser.$(cls('planning-report'));
+    await report.$('summary').click();
+    expect(await report.$('textarea').getValue()).toContain('Fix defects');
   });
 });

@@ -60,6 +60,17 @@ choose boards and group by goal, tag or list. Use **Copy report** to paste it in
 Starlane sends nothing. The report leaves out your general conclusion and next adjustment
 when you exclude a board. Review goal names before sharing.
 
+**Goal measurements** works even without daily plans. If you recorded 12 defects
+last Friday and 4 this Wednesday, this week's review shows both dates and a change
+of −8. A negative change can be good when the target is lower. Closing a card does
+not change a measurement.
+
+For numeric goals and maintenance ranges, the comparison starts with the last reading
+before the period. A numeric goal started during the period uses its baseline instead.
+Otherwise, two different dates within the period are enough. With insufficient data
+you see which measurement is missing. Excluding any board hides this section because
+a goal can span several boards.
+
 Daily totals count each original card once per day. A carried card can appear on several
 days and a tagged card in several groups. Days without a snapshot include future dates.
 The report counts planned and added cards. It does not estimate hours.

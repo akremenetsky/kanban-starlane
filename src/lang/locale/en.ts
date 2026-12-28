@@ -6,6 +6,9 @@ const en = {
   'The cards moved, but planning links still need updating. Retry before closing Obsidian.':
     'The cards moved, but planning links still need updating. Retry before closing Obsidian.',
   'Retry planning links': 'Retry planning links',
+  'Goal measurements': 'Goal measurements',
+  'No measurement in this period': 'No measurement in this period',
+  'No earlier measurement': 'No earlier measurement',
   'Carried over': 'Carried over',
   'Reconsider unfinished work': 'Reconsider unfinished work',
   'Markdown report': 'Markdown report',

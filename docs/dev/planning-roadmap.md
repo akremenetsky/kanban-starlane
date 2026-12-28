@@ -49,9 +49,12 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Planning transfers | Merged #56, 1d385d8. 463 Vitest, ten Node tests, all 22 pinned specs, focused tests on both versions and docs build passed. A linked menu transfer with an occupied destination ID retains goal and weekly focus. After reload, completing the task from Today checks only the moved card. Original day and events keep their original identity. Both Obsidian versions passed the focused case. See [locations](planning-model.md#card-locations-after-a-board-transfer) | CI passed. Planning is a separate third write |
 | View subscriptions | Merged #56, 1d385d8. Traced a blank tab to a second loadFile call for the same file with no subsequent setViewData. Keep the portal registered. The three-step reproduction passed on both Obsidian versions. Unit tests also cover missed registration, stale teardown and retained subscriptions | CI passed on both versions |
 | Retry planning links | Merged #57, 9ef6d4b. 465 Vitest, ten Node tests, 22 pinned specs, focused recovery checks on both versions and docs build passed. A forced planning failure after the board writes exposes a recovery button in Planning. The test checks that board contents remain unchanged. Store tests cover consecutive transfers, malformed notes and external prose | The pending list is in memory and scoped to the planning folder. A restart clears it |
-| Linked epic goal labels | fix/linked-epic-goal. 465 Vitest, ten Node tests, docs and focused tests on both versions passed. linkedPlanning.e2e.ts covers a member dragged between linked lanes, overriding the inherited goal and dragging the card from its owner into another board. An unrelated card with the same ID keeps its own goal | Existing epic membership remains local to its board |
+| Linked epic goal labels | Local 6af0d61. 465 Vitest, ten Node tests, 23 pinned specs in serial, docs and focused tests on both versions passed. linkedPlanning.e2e.ts covers a member dragged between linked lanes, overriding the inherited goal and dragging the card from its owner into another board. An unrelated card with the same ID keeps its own goal | Existing epic membership remains local to its board |
+| Period measurements | Local feature/review-measurements includes 6af0d61. 468 Vitest and ten Node tests passed. The review test on both Obsidian versions compares two dated observations without a daily plan and excludes a later reading. Filtering a board omits global measurements from Markdown | Current goal definitions only. No reconstruction of earlier definitions or inferred task counts |
 
-**Next engineering action:** check `fix/linked-epic-goal`, then
+**Next engineering action:** #57 is merged. The subsequent changes are local.
+Keep them on the current branch. Obtain explicit push authorization before opening PRs.
+Verify owner renames and missing sources in an isolated test vault, then
 continue section 1 from the latest merged main. #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
 
@@ -73,8 +76,7 @@ Do not replay the separate UI worktrees. The combined code is in Git.
 - Planning lives in `src/planning/` and `packages/core/src/planning/`. The UI stores
   snapshots in one note. It reconciles today's final observed status on load. It cannot
   recover unseen intermediate transitions. Verify transfers and renames
-  before marking identity handling complete. Reports still need historical metric changes,
-  lead time and inactivity where history is available.
+  before marking identity handling complete. Reports still need lead time and inactivity where history is available.
 - The installation kit, wizard and recommendations are local. Real delivery, scheduling,
   physical mobile behavior and multi-device sync remain unverified. Keep the ordinary
   installation unchanged and use test profiles only.
@@ -168,7 +170,8 @@ fails explicitly without a partial write.
       measured hours. Test overlapping intervals, missing history and incompatible scales.
 - [x] Capture explanations and next actions, export Markdown for custom board selections
       and surface missing days (planning.e2e.ts and report.test.ts).
-- [ ] Add historical metric changes and surface uncertainty. Confirm all primary
+- [x] Compare numeric and maintenance readings and show missing data explicitly.
+- [ ] Confirm all primary
       flows work on a fresh vault without an agent or CLI.
 
 ## 6. Secretary, onboarding and delivery

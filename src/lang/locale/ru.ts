@@ -7,6 +7,9 @@ const lang: Partial<Lang> = {
   'The cards moved, but planning links still need updating. Retry before closing Obsidian.':
     'Карточки перенесены. Обновите связи в плане до закрытия Obsidian.',
   'Retry planning links': 'Обновить связи в плане',
+  'Goal measurements': 'Измерения целей',
+  'No measurement in this period': 'За этот период нет измерений',
+  'No earlier measurement': 'Нет предыдущего измерения',
   'Carried over': 'Перенесено',
   'Reconsider unfinished work': 'Незавершённые задачи из прошлого плана',
   'Markdown report': 'Отчёт в Markdown',
