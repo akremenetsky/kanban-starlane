@@ -54,21 +54,22 @@ describe('StateManager without an open view', () => {
   });
 
   it('re-parses external changes and keeps ids of unchanged cards', async () => {
-    const { stateManager } = await loadInBackground();
+    const { stateManager, app } = await loadInBackground();
+    app.vault.contents.set('Work.md', md.replace('- [ ] one', '- [ ] changed outside'));
     const idOfTwo = stateManager.state.children[0].children[1].id;
 
-    await stateManager.applyExternalChange(md.replace('- [ ] one', '- [ ] changed outside'));
+    await stateManager.applyExternalChange();
 
     expect(stateManager.state.children[0].children[0].data.titleRaw).toBe('changed outside');
     expect(stateManager.state.children[0].children[1].id).toBe(idOfTwo);
   });
 
   it('ignores the modify event caused by its own write', async () => {
-    const { app, stateManager } = await loadInBackground();
+    const { stateManager } = await loadInBackground();
     renameFirstCard(stateManager, 'edited');
     const before = stateManager.state;
 
-    await stateManager.applyExternalChange(app.vault.contents.get('Work.md'));
+    await stateManager.applyExternalChange();
 
     expect(stateManager.state).toBe(before);
   });
@@ -121,16 +122,60 @@ describe('StateManager without an open view', () => {
     const { app, stateManager } = await loadInBackground();
     renameFirstCard(stateManager, 'first edit');
     await flush();
+    let deliver: (data: string) => void;
     const afterFirst = app.vault.contents.get('Work.md');
+    vi.spyOn(app.vault, 'read').mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          deliver = resolve;
+        })
+    );
+    const lateEvent = stateManager.applyExternalChange();
     renameFirstCard(stateManager, 'second edit');
     await flush();
 
     // The modify event of the first write arrives only now; the second one is still pending.
-    await stateManager.applyExternalChange(afterFirst);
+    deliver(afterFirst);
+    await lateEvent;
 
     expect(stateManager.state.children[0].children[0].data.titleRaw).toBe('second edit');
     expect(app.vault.contents.get('Work.md')).toContain('- [ ] second edit');
   });
+
+  it('ignores a disk read overtaken by a newer external change', async () => {
+    const { app, stateManager } = await loadInBackground();
+    let deliver: (data: string) => void;
+    vi.spyOn(app.vault, 'read').mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          deliver = resolve;
+        })
+    );
+    const older = stateManager.applyExternalChange();
+    app.vault.contents.set('Work.md', md.replace('one', 'newer'));
+    await stateManager.applyExternalChange();
+    deliver(md.replace('one', 'older'));
+    await older;
+    expect(stateManager.state.children[0].children[0].data.titleRaw).toBe('newer');
+  });
+
+  it.each([true, false])(
+    'respects an external restore of an earlier local revision (notified %s)',
+    async (notified) => {
+      const { app, stateManager } = await loadInBackground();
+      renameFirstCard(stateManager, 'first');
+      await flush();
+      const first = app.vault.contents.get('Work.md');
+      renameFirstCard(stateManager, 'second');
+      await flush();
+      app.vault.contents.set('Work.md', first);
+      if (notified) await stateManager.applyExternalChange();
+      else renameFirstCard(stateManager, 'stale edit');
+      await flush();
+      expect(app.vault.contents.get('Work.md')).toBe(first);
+      expect(stateManager.state.children[0].children[0].data.titleRaw).toBe('first');
+    }
+  );
 
   it('keeps a change made on disk instead of overwriting it', async () => {
     const { app, stateManager } = await loadInBackground();

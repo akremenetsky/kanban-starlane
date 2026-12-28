@@ -42,8 +42,8 @@ export class StateManager {
   /** Settles once the board has a state, whether a view or a background load parsed it. */
   ready: Promise<void>;
   private resolveReady: () => void;
-  /** Our background writes whose `modify` event has not come back yet. */
-  private pendingWrites = new Set<string>();
+  /** Only the newest read may publish a change to the background board. */
+  private externalRead = 0;
 
   constructor(app: App, file: TFile, onEmpty: () => void, getGlobalSettings: () => KanbanSettings) {
     this.app = app;
@@ -131,9 +131,15 @@ export class StateManager {
   }
 
   /** The file changed on disk while no view has it open. Views get changes from Obsidian. */
-  async applyExternalChange(md: string) {
-    if (this.pendingWrites.delete(md)) return;
-    if (this.viewSet.size > 0 || md === this.data) return;
+  async applyExternalChange() {
+    const ticket = ++this.externalRead;
+    const before = this.data;
+    if (this.viewSet.size > 0) return;
+    // A delayed event and a real restore can carry identical bytes. Verify the disk
+    // snapshot instead of permanently trusting all older versions written by us.
+    const md = await this.app.vault.read(this.file);
+    if (ticket !== this.externalRead || this.viewSet.size || before !== this.data || before === md)
+      return;
     this.data = md;
     this.setState(this.getParsedBoard(md), false);
   }
@@ -147,25 +153,24 @@ export class StateManager {
     let conflict: string | null = null;
 
     this.data = fileStr;
-    this.pendingWrites.add(fileStr);
+    this.externalRead++;
 
     this.app.vault
       .process(this.file, (current) => {
-        if (current === expected || this.pendingWrites.has(current)) return fileStr;
+        if (current === expected) return fileStr;
         conflict = current;
         return current;
       })
       .then(() => {
         if (conflict === null) return;
-        this.pendingWrites.delete(fileStr);
         new Notice(
           `${this.file.basename}: ${t('The board changed on disk, so the last change to it was not saved.')}`
         );
+        if (this.viewSet.size || this.data !== fileStr) return;
         this.data = conflict;
         this.setState(this.getParsedBoard(conflict), false);
       })
       .catch((e) => {
-        this.pendingWrites.delete(fileStr);
         this.setError(e);
       });
   }
