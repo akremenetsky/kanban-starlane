@@ -58,6 +58,10 @@ function checkCard(item: PlannedCard) {
   workload([item]);
 }
 
+function requireList(value: unknown) {
+  requireValid(Array.isArray(value));
+}
+
 function validate(data: PlanningData) {
   requireValid(data.version === 1);
   for (const list of [data.areas, data.goals, data.links, data.weeks, data.days, data.reviews])
@@ -100,7 +104,7 @@ function validate(data: PlanningData) {
   }
   uniqueDays(data.weeks.map((w) => w.start));
   for (const week of data.weeks) {
-    requireValid(Array.isArray(week.outcomes));
+    requireList(week.outcomes);
     for (const outcome of week.outcomes) {
       text(outcome.result);
       if (outcome.goalId !== undefined) text(outcome.goalId);
@@ -110,7 +114,8 @@ function validate(data: PlanningData) {
   }
   uniqueDays(data.days.map((d) => d.day));
   for (const day of data.days) {
-    requireValid(Array.isArray(day.cards) && Array.isArray(day.changes));
+    requireList(day.cards);
+    requireList(day.changes);
     if (day.capacity !== undefined)
       requireValid(['points', 'minutes', 'cards'].includes(day.capacity.unit));
     day.cards.forEach(checkCard);
@@ -144,7 +149,7 @@ function locate(markdown: string) {
   endFence.lastIndex = start;
   const end = endFence.exec(markdown)?.index;
   requireValid(end !== undefined);
-  const data: PlanningData = JSON.parse(markdown.slice(start, end));
+  const data = JSON.parse(markdown.slice(start, end)) as PlanningData;
   validate(data);
   return { data, start, end };
 }
