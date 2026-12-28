@@ -74,6 +74,23 @@ choose boards and group by goal, tag or list. Use **Copy report** to paste it in
 Starlane sends nothing. The report leaves out your general conclusion and next adjustment
 when you exclude a board. Review goal names before sharing.
 
+**Median lead time** shows calendar days from creation to completion. A card
+created and finished today contributes zero days. If you reopen and finish it
+again, the review uses the last transition into a completed state by the end
+of the period. Each distinct card from a daily plan or later addition counts
+once, even across several days. The board filter uses the original plan.
+
+**Last recorded activity** lists open, unarchived cards with no history event
+for at least seven calendar days, oldest first. The cutoff is today for the
+current period and the last day for a past period. Edits, moves and status
+changes count. Expand the list to see snapshot titles and dates. The exported
+summary includes counts and the median, leaving the titles out.
+
+Both figures depend on the available board history and current completion
+settings. Missing cards, disabled history and missing creation events appear
+under **Insufficient history**. A dash means no eligible completion. Work
+outside Starlane can leave gaps. These figures do not measure hours worked.
+
 **Goal measurements** works even without daily plans. If you recorded 12 defects
 last Friday and 4 this Wednesday, this week's review shows both dates and a change
 of −8. A negative change can be good when the target is lower. Closing a card does

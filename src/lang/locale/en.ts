@@ -22,6 +22,14 @@ const en = {
   'Recovery storage is unavailable. Check planning links before closing Obsidian.':
     'Recovery storage is unavailable. Check planning links before closing Obsidian.',
   'Retry planning links': 'Retry planning links',
+  'Median lead time in calendar days': 'Median lead time in calendar days',
+  'Completed cards with history': 'Completed cards with history',
+  'Insufficient history': 'Insufficient history',
+  'From creation to completion. Each planned card counts once.':
+    'From creation to completion. Each planned card counts once.',
+  'Open cards without recorded activity for at least 7 days':
+    'Open cards without recorded activity for at least 7 days',
+  'Last recorded activity': 'Last recorded activity',
   'Goal measurements': 'Goal measurements',
   'No measurement in this period': 'No measurement in this period',
   'No earlier measurement': 'No earlier measurement',

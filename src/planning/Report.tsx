@@ -1,5 +1,5 @@
 import { Notice } from 'obsidian';
-import { useRef, useState } from 'preact/compat';
+import { useEffect, useRef, useState } from 'preact/compat';
 import { c } from 'src/components/helpers';
 import { t } from 'src/lang/helpers';
 
@@ -9,7 +9,10 @@ import {
   type ReportGroup,
   measurementChanges,
   periodReport,
+  reviewCards,
+  reviewTiming,
 } from '../../packages/core/src/planning';
+import type { PlanningStore } from './store';
 
 function plain(text: string) {
   return text.replace(/[\r\n]+/g, ' ').replace(/[\\`*_{}[\]()<>#+.!|~-]/g, '\\$&');
@@ -27,11 +30,13 @@ function measurementText(row: MeasurementChange) {
 }
 
 export function Report({
+  store,
   data,
   start,
   end,
   today,
 }: {
+  store: PlanningStore;
   data: PlanningData;
   start: string;
   end: string;
@@ -63,6 +68,34 @@ export function Report({
   ].sort();
   const selected = boards.filter((b) => !excluded.includes(b));
   const { days, groups, missingDays } = periodReport(data.days, { start, end }, group, selected);
+  const cards = reviewCards(data.days, { start, end: end < today ? end : today }, selected);
+  const paths = JSON.stringify([...new Set(cards.map((item) => item.card.board))]);
+  const [, refresh] = useState(0);
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      for (const path of JSON.parse(paths) as string[]) {
+        if (!active) return;
+        try {
+          await store.load(path);
+        } catch {
+          /* Missing evidence is counted below. */
+        }
+      }
+      if (active) refresh((v) => v + 1);
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [paths, store]);
+  const timing = reviewTiming(cards, { start, end }, today, (card) => store.timing(card));
+  const summary = [
+    t('Median lead time in calendar days') + ' · ' + (timing.median ?? '—'),
+    t('Completed cards with history') + ' · ' + timing.completed.length,
+    t('Open cards without recorded activity for at least 7 days') + ' · ' + timing.inactive.length,
+    t('Insufficient history') + ' · ' + timing.missing,
+  ];
   const review = data.reviews.find((r) => r.period.start === start && r.period.end === end);
   const options = { goalId: t('Card goal'), tags: t('Tags'), lane: t('List') };
   const name = (value?: string) =>
@@ -116,6 +149,7 @@ export function Report({
           ...groups.map((g) => '- ' + plain(name(g.name)) + ' · ' + counts(g)),
         ]
       : []),
+    ...(cards.length ? ['', ...summary.map((line) => '- ' + line)] : []),
     ...(measurements.length
       ? [
           '',
@@ -141,6 +175,25 @@ export function Report({
   ].join('\n');
   return (
     <>
+      {cards.length > 0 && (
+        <article className={c('planning-timing')}>
+          <h3>{summary[0]}</h3>
+          <p>{summary.slice(1).join(' · ')}</p>
+          {timing.inactive.length > 0 && (
+            <details className={c('planning-inactive')}>
+              <summary>{t('Last recorded activity')}</summary>
+              <ul>
+                {timing.inactive.map((row, i) => (
+                  <li key={i}>
+                    {row.last} · {row.title}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+          <p>{t('From creation to completion. Each planned card counts once.')}</p>
+        </article>
+      )}
       {measurements.length > 0 && (
         <article className={c('planning-measurements')}>
           <h3>{t('Goal measurements')}</h3>

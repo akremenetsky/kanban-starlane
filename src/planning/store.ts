@@ -17,6 +17,7 @@ import {
   type CardRef,
   type PlannedCard,
   type PlanningData,
+  type TimingHistory,
   type WeeklyOutcome,
   emptyPlanning,
   followRename,
@@ -547,6 +548,30 @@ export class PlanningStore implements PlanCardAccess {
         laneIndex,
         index,
       ]);
+  }
+
+  timing(card: CardRef): TimingHistory | undefined {
+    const found = this.locate(card);
+    if (!found) return;
+    const { manager, item, laneIndex } = found;
+    const events = manager.state.data.history?.[card.blockId];
+    if (!Array.isArray(events) || !events.length || manager.getSetting('card-history') === false)
+      return;
+    const doneMarks = manager.state.data.doneMarks ?? [getTaskStatusDone(this.plugin.app)];
+    const rows = [];
+    let previous = -Infinity;
+    for (const event of events) {
+      const at = moment(event.at);
+      if (!at.isValid() || at.valueOf() < previous) return;
+      previous = at.valueOf();
+      rows.push({ type: event.type, mark: event.mark, day: at.format('YYYY-MM-DD') });
+    }
+    return {
+      events: rows,
+      doneMarks,
+      done: doneMarks.includes(item.data.checkChar),
+      archived: laneIndex < 0,
+    };
   }
 
   activities(): Activity[] {

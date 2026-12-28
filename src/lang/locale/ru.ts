@@ -24,6 +24,14 @@ const lang: Partial<Lang> = {
   'Recovery storage is unavailable. Check planning links before closing Obsidian.':
     'Хранилище восстановления недоступно. Проверьте связи в плане до закрытия Obsidian.',
   'Retry planning links': 'Обновить связи в плане',
+  'Median lead time in calendar days': 'Медиана срока выполнения в календарных днях',
+  'Completed cards with history': 'Завершённые карточки с историей',
+  'Insufficient history': 'Недостаточно истории',
+  'From creation to completion. Each planned card counts once.':
+    'От создания до завершения. Каждая запланированная карточка учитывается один раз.',
+  'Open cards without recorded activity for at least 7 days':
+    'Открытые карточки без записей об активности 7 дней и дольше',
+  'Last recorded activity': 'Последняя запись об активности',
   'Goal measurements': 'Измерения целей',
   'No measurement in this period': 'За этот период нет измерений',
   'No earlier measurement': 'Нет предыдущего измерения',
