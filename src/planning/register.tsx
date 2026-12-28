@@ -54,6 +54,7 @@ export function registerPlanning(plugin: KanbanPlugin) {
       if (f.path === store.path) void store.refresh();
     })
   );
+  plugin.registerEvent(app.vault.on('delete', (file) => store.boardRemoved(file.path)));
   plugin.registerEvent(
     app.vault.on('rename', (file, oldPath) => {
       void store.rename(oldPath, file.path);

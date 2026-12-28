@@ -52,6 +52,11 @@ does not move the cards again. If the note is damaged, restore its planning bloc
 The retry list lasts for this session only. After a restart, check the destination card
 and its goal and weekly focus manually. Keep a backup before repairing the planning note.
 
+If you rename a loaded board in Obsidian, Planning updates its references.
+When the board disappears, the linked task becomes unavailable and its checkbox
+is disabled. Restoring the board at the same path with the same card block ID
+reconnects it. Avoid reusing both identifiers for unrelated tasks.
+
 ## Share a period review
 
 In **Review**, select a week, month, quarter, half-year or year by choosing a date in it.
