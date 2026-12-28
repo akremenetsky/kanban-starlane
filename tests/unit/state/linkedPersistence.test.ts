@@ -102,3 +102,19 @@ it('verifies a whole lane before removing it from the original board', async () 
   expect(dst.app.vault.contents.get(target.file)).toContain('Keep me ^card1');
   expect(src.app.vault.contents.get('Source.md')).not.toContain('Keep me');
 });
+
+it('does not interrupt a move when metadata for another note refreshes during save', async () => {
+  const { src, dst, send } = await pair();
+  const refresh = vi.spyOn(src.stateManager, 'reparseBoardFromMd');
+  const confirm = dst.stateManager.confirmSaved.bind(dst.stateManager);
+  dst.stateManager.confirmSaved = async () => {
+    const result = await confirm();
+    src.stateManager.onFileMetadataChange();
+    src.stateManager.onFileMetadataChange();
+    return result;
+  };
+  expect(await send()).toBe(true);
+  expect(refresh).toHaveBeenCalledTimes(1);
+  expect(src.view.data).not.toContain('Keep me');
+  expect(dst.app.vault.contents.get(target.file).match(/Keep me/g)).toHaveLength(1);
+});
