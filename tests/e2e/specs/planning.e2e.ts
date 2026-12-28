@@ -71,11 +71,13 @@ describe('Planning workspace', function () {
     const report = browser.$(cls('planning-report'));
     await report.$('summary').click();
     expect(await report.$('textarea').getValue()).toContain('Protect mornings');
+    expect(await report.$('textarea').getValue()).toContain('Release the prototype');
     await report.$('select').selectByAttribute('value', 'lane');
     expect(await report.$('textarea').getValue()).toContain('Todo');
     await report.$$('input')[1].click();
     const filtered = await report.$('textarea').getValue();
     expect(filtered).not.toContain('Protect mornings');
+    expect(filtered).not.toContain('Release the prototype');
     expect(filtered).not.toContain('Work');
     expect(filtered).toContain('Basic');
     await browser.$(cls('planning-review-period')).selectByAttribute('value', 'month');
@@ -98,6 +100,15 @@ describe('Offline edits', () => {
   it('reconciles only today when loading a plan after an offline completion', async () => {
     await resetWorkspace();
     await obsidianPage.resetVault();
+    // This case checks immediate reconciliation. Late indexing has its own test below.
+    await browser.waitUntil(() =>
+      browser.executeObsidian(({ app }) =>
+        Boolean(
+          app.metadataCache.getFileCache(app.vault.getFileByPath('Boards/Tagged.md'))
+            ?.frontmatter?.['kanban-starlane']
+        )
+      )
+    );
     const path = 'Reload/Planning.md';
     const onReady = await browser.executeObsidian(async ({ app }, path) => {
       const board = 'Boards/Tagged.md';
@@ -309,5 +320,125 @@ describe('Transfer recovery', () => {
     expect(
       await browser.executeObsidian(({ app }, board) => app.vault.adapter.read(board), board)
     ).toBe(before);
+  });
+});
+
+describe('Goal measurements in the review', () => {
+  it('compares observations without a day snapshot and excludes readings after the period', async () => {
+    await resetWorkspace();
+    await obsidianPage.resetVault();
+    const date = await browser.executeObsidian(async ({ app, obsidian }) => {
+      const store = (app as any).plugins.plugins['kanban-starlane'].planning;
+      await store.setup('Measurements', true);
+      const first = obsidian.moment(store.start).subtract(7, 'days');
+      const day = (days: number) => first.clone().add(days, 'days').format('YYYY-MM-DD');
+      const goal = {
+        id: 'defects',
+        areaId: 'a',
+        outcome: 'Fix defects',
+        period: { start: day(-14) },
+        status: 'active',
+        metric: { kind: 'numeric', start: 20, target: 2, unit: 'bugs' },
+        measurements: [
+          { day: day(-1), value: 12 },
+          { day: day(3), value: 4 },
+          { day: day(7), value: 99 },
+        ],
+      };
+      await store.save({
+        ...store.data,
+        areas: [{ id: 'a', name: 'Product', color: '#4285de', icon: '✦' }],
+        goals: [goal, { ...goal, id: 'other', outcome: 'Other', measurements: [] }],
+      });
+      return day(1);
+    });
+    await browser.executeObsidianCommand('kanban-starlane:open-planning');
+    const tab = browser.$(cls('planning-tab-review'));
+    await tab.waitForDisplayed();
+    await tab.click();
+    await browser.execute(
+      (date, selector) => {
+        const input = document.querySelector<HTMLInputElement>(selector);
+        input.value = date;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      },
+      date,
+      cls('planning') + ' input[type="date"]'
+    );
+    const summary = browser.$(cls('planning-measurements'));
+    await summary.waitForDisplayed({ timeout: 3000 });
+    const text = await summary.getText();
+    expect(text).toContain('12 bugs');
+    expect(text).toContain('4 bugs');
+    expect(text).toContain('Δ -8 bugs');
+    expect(text).not.toContain('99 bugs');
+    expect(text).toContain('No measurement in this period');
+    const report = browser.$(cls('planning-report'));
+    await report.$('summary').click();
+    expect(await report.$('textarea').getValue()).toContain('Fix defects');
+  });
+});
+
+describe('Planning board ownership', () => {
+  it('follows a rename, disables a missing board and reloads the restored file', async () => {
+    await resetWorkspace();
+    await obsidianPage.resetVault();
+    const board = 'Boards/Owner.md';
+    const path = 'Owners/Planning.md';
+    const source = await browser.executeObsidian(async ({ app }) => {
+      const store = (app as any).plugins.plugins['kanban-starlane'].planning;
+      await store.setup('Owners', true);
+      const card = { board: 'Boards/Basic.md', blockId: 'owner1' };
+      const file = app.vault.getFileByPath(card.board);
+      const text = await app.vault.process(file, (s) =>
+        s.replace('First card', 'First card ^owner1')
+      );
+      await store.save({
+        ...store.data,
+        weeks: [{ start: store.start, outcomes: [{ result: 'Deliver', cards: [card] }] }],
+        days: [
+          { day: store.today, cards: [{ card, focus: true, title: 'First card' }], changes: [] },
+        ],
+      });
+      await store.setup('Owners', false);
+      return text;
+    });
+    await browser.executeObsidianCommand('kanban-starlane:open-planning');
+    const task = browser.$(cls('planning-task'));
+    await task.waitForDisplayed();
+    await expectEventually(async () => task.$('input').isEnabled(), true);
+    await browser.executeObsidian(async ({ app }, next) => {
+      await app.vault.rename(app.vault.getFileByPath('Boards/Basic.md'), next);
+    }, board);
+    const renamed = await waitForFile(
+      path,
+      (md) => md.includes(board) && !md.includes('Boards/Basic.md')
+    );
+    await expectEventually(
+      async () => (await browser.$(cls('planning-task')).getText()).includes(board),
+      true
+    );
+    await browser.executeObsidian(async ({ app }, name) => {
+      await app.vault.delete(app.vault.getFileByPath(name));
+    }, board);
+    const current = () => browser.$(cls('planning-task'));
+    await expectEventually(async () => current().$('input').isEnabled(), false);
+    expect(await current().getText()).toContain('Unavailable');
+    await browser.executeObsidian(
+      async ({ app }, name, text) => {
+        await app.vault.create(name, text.replace('First card', 'Restored card'));
+      },
+      board,
+      source
+    );
+    await expectEventually(async () => (await current().getText()).includes('Restored card'), true);
+    expect(await current().$('input').isEnabled()).toBe(true);
+    expect(
+      await browser.executeObsidian(
+        ({ app }, name) => app.vault.read(app.vault.getFileByPath(name)),
+        path
+      )
+    ).toBe(renamed);
   });
 });

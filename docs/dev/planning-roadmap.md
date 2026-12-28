@@ -48,10 +48,15 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Cross-board drag | Merged #55, 326ec16. 456 Vitest, ten Node tests and 22 pinned specs. Drag and menu share the destination-first check. Tested with the destination save held in a second pane, on both Obsidian versions. Unit coverage includes whole lanes and an unrelated destination change | CI passed. Recovery after a crash can still require duplicate inspection |
 | Planning transfers | Merged #56, 1d385d8. 463 Vitest, ten Node tests, all 22 pinned specs, focused tests on both versions and docs build passed. A linked menu transfer with an occupied destination ID retains goal and weekly focus. After reload, completing the task from Today checks only the moved card. Original day and events keep their original identity. Both Obsidian versions passed the focused case. See [locations](planning-model.md#card-locations-after-a-board-transfer) | CI passed. Planning is a separate third write |
 | View subscriptions | Merged #56, 1d385d8. Traced a blank tab to a second loadFile call for the same file with no subsequent setViewData. Keep the portal registered. The three-step reproduction passed on both Obsidian versions. Unit tests also cover missed registration, stale teardown and retained subscriptions | CI passed on both versions |
-| Retry planning links | fix/retry-planning-location. 465 Vitest, ten Node tests, 22 pinned specs, focused recovery checks on both versions and docs build passed. A forced planning failure after the board writes exposes a recovery button in Planning. The test checks that board contents remain unchanged. Store tests cover consecutive transfers, malformed notes and external prose | The pending list is in memory and scoped to the planning folder. A restart clears it |
+| Retry planning links | Merged #57, 9ef6d4b. 465 Vitest, ten Node tests, 22 pinned specs, focused recovery checks on both versions and docs build passed. A forced planning failure after the board writes exposes a recovery button in Planning. The test checks that board contents remain unchanged. Store tests cover consecutive transfers, malformed notes and external prose | The pending list is in memory and scoped to the planning folder. A restart clears it |
+| Linked epic goal labels | Local 6af0d61. 465 Vitest, ten Node tests, 23 pinned specs in serial, docs and focused tests on both versions passed. linkedPlanning.e2e.ts covers a member dragged between linked lanes, overriding the inherited goal and dragging the card from its owner into another board. An unrelated card with the same ID keeps its own goal | Existing epic membership remains local to its board |
+| Period measurements | Local 57fbea5. 468 Vitest, ten Node tests, docs and 23 pinned specs passed. The review test on both Obsidian versions compares two dated observations without a daily plan and excludes a later reading. Filtering a board omits global measurements from Markdown | Current goal definitions only. No reconstruction of earlier definitions or inferred task counts |
+| Board availability | Local fix/planning-owner-lifetime includes 57fbea5. 468 Vitest, ten Node tests and docs passed. Pinned run passed 22 of 23 specs. The linkedLanes drag timed out in parallel and all 11 cases passed on an isolated retry. Both supported Obsidian versions passed the rename, deletion and restoration scenario in planning.e2e.ts. Deleting a loaded board disables completion. Restoring the same path and ID loads fresh content and leaves Planning.md intact | A different file reusing both path and block ID is indistinguishable from a restore |
 
-**Next engineering action:** check `fix/retry-planning-location`, then
-continue section 1 from the latest merged main. #48 already contains #44 and #47.
+**Next engineering action:** #57 is merged. The subsequent changes are local.
+Keep them on the current branch. Obtain explicit push authorization before opening PRs.
+Verify shutdown during a pending save in section 1. Keep local commits when updating
+from main. #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
 
 ### Where to resume in the code
@@ -62,7 +67,12 @@ Do not replay the separate UI worktrees. The combined code is in Git.
   MCP use `packages/cli/src/commands.ts` and share an optional guarded session with the plugin.
   See `writerGuard.e2e.ts`, `session.test.ts` and `tests/core/commands.test.mjs`.
   Keep using disposable copies. A disabled plugin or external editor does not participate.
-- Next, exercise epic members and linked sources through cross-board drag. A changed
+- First extend `writerGuard.e2e.ts` to hold a real save across plugin unload on
+  a disposable copy. Check whether the CLI can enter before the write settles.
+  `src/plugin/session.ts` starts removing the marker on teardown, while
+  `KanbanPlugin.unload()` switches remaining leaves to Markdown asynchronously.
+  Test background writes separately. This ordering is a risk that still needs reproduction.
+- Also verify rapid consecutive renames during writes. A changed
   planning note is protected by revision checks and `tests/unit/planning/store.test.ts`
   verifies mapping-only recovery after reload. The UI offers an explicit retry in the same session.
   Verify recovery after a crash separately. No automatic retry should repeat the board transfer. Check
@@ -71,9 +81,8 @@ Do not replay the separate UI worktrees. The combined code is in Git.
   local guard. Keep standalone transfers disabled until safe retries are verified.
 - Planning lives in `src/planning/` and `packages/core/src/planning/`. The UI stores
   snapshots in one note. It reconciles today's final observed status on load. It cannot
-  recover unseen intermediate transitions. Verify transfers and renames
-  before marking identity handling complete. Reports still need historical metric changes,
-  lead time and inactivity where history is available.
+  recover unseen intermediate transitions. Verify offline renames and replacement files
+  before marking identity handling complete. Reports still need lead time and inactivity where history is available.
 - The installation kit, wizard and recommendations are local. Real delivery, scheduling,
   physical mobile behavior and multi-device sync remain unverified. Keep the ordinary
   installation unchanged and use test profiles only.
@@ -145,8 +154,12 @@ fails explicitly without a partial write.
       open-ended periods and goals spanning different horizons.
 - [x] Prefer direct links over epic inheritance and count qualifying activity once per owning
       board and block ID in the core (planning.test.ts).
-- [ ] Verify the complete cross-board activity flow in the plugin.
-      Test board renames, transfers, missing sources and unrelated tasks sharing a title.
+- [x] Verify inherited and direct labels on linked epic members, movement within the
+      owner and a cross-board drag with another card sharing the same ID.
+- [x] Follow a loaded board through a rename and disable missing tasks until a matching
+      source returns. Verify the original daily plan is intact after restoration.
+- [ ] Verify cross-board goal activity totals after transfers and with unrelated tasks
+      sharing a title. Cover offline renames separately.
 - [ ] Add recurring and cumulative goals, maintenance ranges and milestones. Verify that
       a preparation task, repeated completion and archival cannot inflate event counts.
       Test six sessions in one week followed by none.
@@ -165,7 +178,8 @@ fails explicitly without a partial write.
       measured hours. Test overlapping intervals, missing history and incompatible scales.
 - [x] Capture explanations and next actions, export Markdown for custom board selections
       and surface missing days (planning.e2e.ts and report.test.ts).
-- [ ] Add historical metric changes and surface uncertainty. Confirm all primary
+- [x] Compare numeric and maintenance readings and show missing data explicitly.
+- [ ] Confirm all primary
       flows work on a fresh vault without an agent or CLI.
 
 ## 6. Secretary, onboarding and delivery

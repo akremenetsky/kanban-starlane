@@ -6,6 +6,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 ## Unreleased
 
 ### Added
+- Compare dated goal measurements in Review and Markdown reports, even without daily plans.
 - An optional [session guard](docs/dev/standalone.md) blocks standalone writes while Starlane is open on the same local copy.
 - Card history shows who made a change when the event includes an actor.
 - Reconcile today after offline edits, reconsider unfinished tasks and see carried work separately in reviews.
@@ -18,6 +19,8 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ### Fixed
+- Disable planning checkboxes when the owning board disappears and reload restored tasks.
+- Cards in linked lanes correctly label goals inherited from their epic.
 - Retry planning links after a card moves but the plan fails to save, without moving the card again.
 - Keep a board visible when Obsidian reloads the same file and release listeners when a tab closes.
 - Direct goals, weekly focus and today’s tasks follow a moved card even when it needs a new block ID. Daily reports retain the original plan.

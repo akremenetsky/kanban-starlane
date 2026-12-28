@@ -4,8 +4,10 @@ import { c } from 'src/components/helpers';
 import { t } from 'src/lang/helpers';
 
 import {
+  type MeasurementChange,
   type PlanningData,
   type ReportGroup,
+  measurementChanges,
   periodReport,
 } from '../../packages/core/src/planning';
 
@@ -13,7 +15,28 @@ function plain(text: string) {
   return text.replace(/[\r\n]+/g, ' ').replace(/[\\`*_{}[\]()<>#+.!|~-]/g, '\\$&');
 }
 
-export function Report({ data, start, end }: { data: PlanningData; start: string; end: string }) {
+function measurementText(row: MeasurementChange) {
+  const { before, after, delta, unit } = row;
+  const reading = (value: number) => [String(value), unit].filter(Boolean).join(' ');
+  if (!after) return t('No measurement in this period');
+  const current = reading(after.value) + ' (' + after.day + ')';
+  if (!before || delta === undefined) return current + ' · ' + t('No earlier measurement');
+  const previous =
+    (row.baseline ? t('Baseline') + ' ' : '') + reading(before.value) + ' (' + before.day + ')';
+  return previous + ' → ' + current + ' · Δ ' + (delta > 0 ? '+' : '') + reading(delta);
+}
+
+export function Report({
+  data,
+  start,
+  end,
+  today,
+}: {
+  data: PlanningData;
+  start: string;
+  end: string;
+  today: string;
+}) {
   const field = useRef<HTMLTextAreaElement>(null);
   async function copy() {
     const input = field.current;
@@ -54,6 +77,9 @@ export function Report({ data, start, end }: { data: PlanningData; start: string
       t('Added later') + ' ' + row.addedDone + '/' + row.added,
       t('Total completed') + ' ' + (row.plannedDone + row.addedDone),
     ].join(' · ');
+  const measurements =
+    selected.length === boards.length ? measurementChanges(data.goals, { start, end }, today) : [];
+  if (!days.length && !boards.length && !measurements.length) return null;
   const markdown = [
     '# ' + t('Review') + ' · ' + start + ' — ' + end,
     '',
@@ -80,12 +106,26 @@ export function Report({ data, start, end }: { data: PlanningData; start: string
         ' ' +
         d.reopened
     ),
-    '',
-    '## ' + options[group],
-    '',
-    t('Counts refer to daily plans. Tag groups can overlap.'),
-    '',
-    ...groups.map((g) => '- ' + plain(name(g.name)) + ' · ' + counts(g)),
+    ...(groups.length
+      ? [
+          '',
+          '## ' + options[group],
+          '',
+          t('Counts refer to daily plans. Tag groups can overlap.'),
+          '',
+          ...groups.map((g) => '- ' + plain(name(g.name)) + ' · ' + counts(g)),
+        ]
+      : []),
+    ...(measurements.length
+      ? [
+          '',
+          '## ' + t('Goal measurements'),
+          '',
+          ...measurements.map(
+            (row) => '- ' + plain(row.outcome) + ' · ' + plain(measurementText(row))
+          ),
+        ]
+      : []),
     ...(review && selected.length === boards.length
       ? [
           '',
@@ -100,44 +140,62 @@ export function Report({ data, start, end }: { data: PlanningData; start: string
       : []),
   ].join('\n');
   return (
-    <details className={c('planning-report')}>
-      <summary>{t('Markdown report')}</summary>
-      <label>
-        {t('Group by')}
-        <select value={group} onChange={(e) => setGroup(e.currentTarget.value as ReportGroup)}>
-          {Object.entries(options).map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
+    <>
+      {measurements.length > 0 && (
+        <article className={c('planning-measurements')}>
+          <h3>{t('Goal measurements')}</h3>
+          {measurements.map((row) => (
+            <p key={row.goalId}>
+              <b>{row.outcome}</b>
+              <br />
+              {measurementText(row)}
+            </p>
           ))}
-        </select>
-      </label>
-      {boards.map((b) => (
-        <label key={b}>
-          <input
-            type="checkbox"
-            checked={selected.includes(b)}
-            onChange={() =>
-              setExcluded(selected.includes(b) ? [...excluded, b] : excluded.filter((v) => v !== b))
-            }
-          />
-          {b}
-        </label>
-      ))}
-      {selected.length > 0 && (
-        <>
-          <textarea
-            ref={field}
-            aria-label={t('Markdown report')}
-            readOnly
-            value={markdown}
-            rows={10}
-          />
-          <button type="button" onClick={() => void copy()}>
-            {t('Copy report')}
-          </button>
-        </>
+        </article>
       )}
-    </details>
+      <details className={c('planning-report')}>
+        <summary>{t('Markdown report')}</summary>
+        {boards.length > 0 && (
+          <label>
+            {t('Group by')}
+            <select value={group} onChange={(e) => setGroup(e.currentTarget.value as ReportGroup)}>
+              {Object.entries(options).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {boards.map((b) => (
+          <label key={b}>
+            <input
+              type="checkbox"
+              checked={selected.includes(b)}
+              onChange={() =>
+                setExcluded(
+                  selected.includes(b) ? [...excluded, b] : excluded.filter((v) => v !== b)
+                )
+              }
+            />
+            {b}
+          </label>
+        ))}
+        {(selected.length > 0 || measurements.length > 0) && (
+          <>
+            <textarea
+              ref={field}
+              aria-label={t('Markdown report')}
+              readOnly
+              value={markdown}
+              rows={10}
+            />
+            <button type="button" onClick={() => void copy()}>
+              {t('Copy report')}
+            </button>
+          </>
+        )}
+      </details>
+    </>
   );
 }

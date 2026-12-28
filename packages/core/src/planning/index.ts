@@ -3,3 +3,4 @@ export * from './goals.js';
 export * from './days.js';
 export * from './note.js';
 export * from './transfers.js';
+export * from './measurements.js';

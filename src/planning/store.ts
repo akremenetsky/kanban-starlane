@@ -167,6 +167,16 @@ export class PlanningStore implements PlanCardAccess {
     this.notify();
     new Notice(t('Card moved. Open Planning to retry the links before closing Obsidian.'));
   }
+  boardRemoved(path: string) {
+    const manager = this.boards.get(path);
+    if (!manager) return;
+    this.boards.delete(path);
+    manager.stateReceivers.remove(this.boardChanged);
+    manager.release();
+    if (this.referencedBoards().has(path)) this.awaitingIndex.add(path);
+    this.notify();
+  }
+
   async rename(oldPath: string, path: string) {
     if (!this.configured || !this.boards.has(oldPath)) return;
     const card = (ref: CardRef) => (ref.board === oldPath ? { ...ref, board: path } : ref);
@@ -336,6 +346,8 @@ export class PlanningStore implements PlanCardAccess {
     for (const path of paths) await this.load(path);
     this.dirtyDay = true;
     await this.syncDay();
+    // A metadata event may already have started the same reconciliation.
+    while (this.writing !== undefined) await this.writing;
     this.notify();
   }
 
@@ -349,7 +361,11 @@ export class PlanningStore implements PlanCardAccess {
         this.plugin
           .retainBoard(file)
           .then((manager) => {
-            if (this.stopped || manager.hasError()) {
+            if (
+              this.stopped ||
+              manager.hasError() ||
+              this.plugin.app.vault.getFileByPath(path) !== file
+            ) {
               manager.release();
               return;
             }
@@ -410,7 +426,13 @@ export class PlanningStore implements PlanCardAccess {
   >();
   private locate(card: CardRef) {
     const manager = this.boards.get(card.board);
-    if (!manager || manager.file.path !== card.board || manager.hasError()) return;
+    if (
+      !manager ||
+      manager.file.path !== card.board ||
+      manager.hasError() ||
+      this.plugin.app.vault.getFileByPath(card.board) !== manager.file
+    )
+      return;
     let index = this.byBoard.get(manager.state);
     if (!index) {
       index = new Map();
@@ -428,13 +450,15 @@ export class PlanningStore implements PlanCardAccess {
     const card = { board, blockId };
     const found = this.locate(card);
     const epic = found && epicOfMember(found.manager.state, found.item);
+    const direct = this.data.links.find((l) => same(l.card, card));
     const link =
-      this.data.links.find((l) => same(l.card, card)) ??
+      direct ??
       (epic && this.data.links.find((l) => l.card.board === board && l.card.blockId === epic.id));
     return {
       focus: this.week.outcomes.some((o) => o.cards.some((c) => same(c, card))),
       goal: this.data.goals.find((g) => g.id === link?.goalId)?.outcome,
       goalId: link?.goalId,
+      inherited: !!link && !direct,
     };
   }
 

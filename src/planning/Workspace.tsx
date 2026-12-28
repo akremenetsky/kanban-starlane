@@ -348,16 +348,14 @@ function Review({ store }: { store: PlanningStore }) {
       <h3>
         {selected.start} — {selected.end}
       </h3>
-      {days.length === 0 ? (
-        <p>{t('No snapshots for this period.')}</p>
-      ) : (
-        <Report
-          key={selected.start + selected.end}
-          data={data}
-          start={selected.start}
-          end={selected.end}
-        />
-      )}
+      {days.length === 0 && <p>{t('No snapshots for this period.')}</p>}
+      <Report
+        key={selected.start + selected.end}
+        data={data}
+        start={selected.start}
+        end={selected.end}
+        today={today}
+      />
       {days.map((day) => {
         const v = reviewDay(day, day.changes);
         return (

@@ -12,6 +12,13 @@ do not read files, access the DOM, use the host clock or depend on Obsidian.
   defaulting to Monday. Persist the chosen week start when evaluating weekly goals.
 - `validateGoals(goals, areas)` checks references, cycles, thresholds, measurement values
   and reviews. Resolve direct links before inherited links via `effectiveGoal`.
+- `measurementChanges(goals, period, today)` compares numeric and maintenance
+  observations within the goal lifetime through the earlier of today and period end.
+  Last edit wins per day. Compare the latest observation in the period with the last
+  earlier one outside it, a numeric baseline if the goal began in the period, or the
+  first distinct observation inside it. Missing readings leave the delta undefined.
+  Reports use the current goal definition and dated readings, without a historical
+  record of edits to the definition.
 - `goalProgress(goal, today, activities)` includes measurements and qualifying work up to
   the earlier of today and period close. For same-day measurements the last supplied
   value wins. Linear pace compares elapsed calendar days including today to raw progress.

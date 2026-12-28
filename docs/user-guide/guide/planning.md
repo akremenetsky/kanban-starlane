@@ -27,7 +27,9 @@ dragging and archiving cards still work without a plan.
 - Global settings choose the week start and default goal period. Each goal can use its own
   dates. Hiding planning on cards leaves the Planning tab and its data available.
 - **Choose a goal** links a card to an outcome. A direct link takes precedence over
-  an epic. Choose the event option only if completing that card counts toward the metric.
+  an epic. Open the epic label on a member to see whether the goal comes from
+  the epic or the card itself. This also works on linked boards.
+  Choose the event option only if completing that card counts toward the metric.
   Each distinct occurrence needs its own card. History must be enabled to count events.
 - References use the original board path and a Markdown block ID. Linking may add an ID.
   A missing or ambiguous card cannot be checked from Planning. Use the board to resolve it.
@@ -50,6 +52,11 @@ does not move the cards again. If the note is damaged, restore its planning bloc
 The retry list lasts for this session only. After a restart, check the destination card
 and its goal and weekly focus manually. Keep a backup before repairing the planning note.
 
+If you rename a loaded board in Obsidian, Planning updates its references.
+When the board disappears, the linked task becomes unavailable and its checkbox
+is disabled. Restoring the board at the same path with the same card block ID
+reconnects it. Avoid reusing both identifiers for unrelated tasks.
+
 ## Share a period review
 
 In **Review**, select a week, month, quarter, half-year or year by choosing a date in it.
@@ -57,6 +64,17 @@ Save your conclusion and next adjustment. Expand **Markdown report** to preview 
 choose boards and group by goal, tag or list. Use **Copy report** to paste it into a note.
 Starlane sends nothing. The report leaves out your general conclusion and next adjustment
 when you exclude a board. Review goal names before sharing.
+
+**Goal measurements** works even without daily plans. If you recorded 12 defects
+last Friday and 4 this Wednesday, this week's review shows both dates and a change
+of −8. A negative change can be good when the target is lower. Closing a card does
+not change a measurement.
+
+For numeric goals and maintenance ranges, the comparison starts with the last reading
+before the period. A numeric goal started during the period uses its baseline instead.
+Otherwise, two different dates within the period are enough. With insufficient data
+you see which measurement is missing. Excluding any board hides this section because
+a goal can span several boards.
 
 Daily totals count each original card once per day. A carried card can appear on several
 days and a tagged card in several groups. Days without a snapshot include future dates.
