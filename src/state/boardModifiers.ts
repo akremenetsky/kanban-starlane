@@ -20,10 +20,13 @@ import { KanbanView } from 'src/view/KanbanView';
 import { completionDestination } from '../../packages/core/src/cards';
 import { StateManager } from './StateManager';
 import { addToEpic, markEpic, removeFromEpic, setEpicColor, unmarkEpic } from './cardEpics';
+import { withBlockIds } from './cardHistory';
 import { RelationKind, addRelation, removeRelation } from './cardRelations';
 import { followLaneRename } from './linkedLanes';
 
 export interface BoardModifiers {
+  /** Resolve a live card by identity, allocating a block ID only on explicit request. */
+  ensureCardId: (item: Item) => string | undefined;
   appendItems: (path: Path, items: Item[]) => void;
   prependItems: (path: Path, items: Item[]) => void;
   insertItems: (path: Path, items: Item[]) => void;
@@ -90,6 +93,17 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
   };
 
   return {
+    ensureCardId: (item: Item) => {
+      const current = stateManager.state;
+      if (
+        stateManager.hasError() ||
+        !current.children.some((l) => l.children.some((i) => i.id === item.id))
+      )
+        return;
+      const { board, ids } = withBlockIds(current, [item]);
+      if (board !== current) stateManager.setState(board);
+      return ids[0];
+    },
     appendItems: (path: Path, items: Item[]) => {
       stateManager.setState((boardData) => appendEntities(boardData, path, items));
     },

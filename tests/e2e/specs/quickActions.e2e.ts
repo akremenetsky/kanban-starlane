@@ -135,6 +135,22 @@ describe('quick actions', function () {
     );
   });
 
+  it('keeps an opted-in focus button dormant without a plan', async function () {
+    await browser.executeObsidian(async ({ app }) => {
+      const file = app.vault.getFileByPath('Boards/Basic.md');
+      await app.vault.process(file, (md) =>
+        md.replace(
+          '"show-checkboxes":true',
+          '"show-checkboxes":true,"quick-actions":["focus","archive"]'
+        )
+      );
+    });
+    await openBoard(BOARD);
+    await expectEventually(() => panelActions(0, 'First card'), ['archive', 'more']);
+    expect(await browser.$(cls('item-focus')).isExisting()).toBe(false);
+    await waitForFile(BOARD, (md) => md.includes('- [ ] First card\n'));
+  });
+
   it('resets a board back to the global quick actions', async function () {
     await browser.executeObsidian(async ({ app }) => {
       const file = app.vault.getFileByPath('Boards/Basic.md');

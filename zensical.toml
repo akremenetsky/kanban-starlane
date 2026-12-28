@@ -20,6 +20,8 @@ nav = [
     { "Linked page metadata" = "guide/linked-page-metadata.md" },
     { "Linked lists" = "guide/linked-lists.md" },
     { "Card history" = "guide/card-history.md" },
+    { "Planning" = "guide/planning.md" },
+    { "Planning secretary" = "guide/secretary.md" },
     { "Archive" = "guide/archive.md" },
   ] },
   { "Settings" = [

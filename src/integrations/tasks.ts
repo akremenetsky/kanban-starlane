@@ -53,6 +53,10 @@ export function taskDoneMarks(app: App): readonly string[] | undefined {
   return marks.length ? marks : ['x'];
 }
 
+export function isTaskDone(app: App, mark: string) {
+  return taskDoneMarks(app)?.includes(mark) ?? mark === 'x';
+}
+
 export function getTaskStatusDone(app: App): string {
   const settings = getTasksPluginSettings(app);
   if (!settings?.statusSettings) return 'x';

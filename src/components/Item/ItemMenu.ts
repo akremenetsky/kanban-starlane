@@ -23,6 +23,7 @@ import {
   constructMenuTimePickerOnChange,
   constructTimePicker,
 } from './pickers';
+import { addPlanningActions } from './planActions';
 import { addRelationItems } from './relationActions';
 
 interface UseItemMenuParams {
@@ -307,6 +308,7 @@ export function useItemMenu({
         menu.addSeparator();
       }
 
+      addPlanningActions(menu, stateManager, boardModifiers, item);
       const epicHasNoSize =
         stateManager.getSetting('show-card-epics') && isEpic(stateManager.state, item);
       if (stateManager.getSetting('show-card-size') && !epicHasNoSize) {

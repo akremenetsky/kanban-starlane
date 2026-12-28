@@ -35,6 +35,7 @@ import { ItemMenuButton } from './ItemMenuButton';
 import { ItemMetadata } from './MetadataTable';
 import { QuickActions } from './QuickActions';
 import { getItemClassModifiers } from './classModifiers';
+import { FocusStar } from './planActions';
 import { CardZoneRow } from './zones/CardZones';
 import { useCardChips } from './zones/chips';
 
@@ -190,6 +191,7 @@ const ItemInner = memo(function ItemInner({
           shouldMarkItemsComplete={shouldMarkItemsComplete}
           stateManager={stateManager}
         />
+        {!isEditing(editState) && !isStatic && <FocusStar item={item} />}
         <ItemContent
           item={item}
           searchQuery={isMatch ? searchQuery : undefined}

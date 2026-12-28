@@ -3,7 +3,7 @@ import { App, Notice, TFile } from 'obsidian';
 import { useEffect, useState } from 'preact/compat';
 import { FRONTMATTER_KEY } from 'src/constants';
 import { getDefaultDateFormat, getDefaultTimeFormat } from 'src/integrations/dateFormats';
-import { getTaskStatusDone } from 'src/integrations/tasks';
+import { isTaskDone } from 'src/integrations/tasks';
 import { t } from 'src/lang/helpers';
 import { Board, BoardTemplate, Item } from 'src/model/types';
 import { BaseFormat, ListFormat } from 'src/parsers/ListFormat';
@@ -465,8 +465,7 @@ export class StateManager {
       return update(lane, {
         children: {
           $set: lane.children.filter((item) => {
-            const isComplete =
-              item.data.checked && item.data.checkChar === getTaskStatusDone(this.app);
+            const isComplete = isTaskDone(this.app, item.data.checkChar);
             if (lane.data.shouldMarkItemsComplete || isComplete) {
               archived.push(item);
             }

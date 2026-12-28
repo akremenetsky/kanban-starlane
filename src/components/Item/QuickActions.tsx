@@ -1,6 +1,8 @@
 import { Menu } from 'obsidian';
+import { useContext } from 'preact/compat';
 import { JSX, memo } from 'preact/compat';
 import { Icon } from 'src/components/Icon/Icon';
+import { KanbanContext } from 'src/components/context';
 import { c } from 'src/components/helpers';
 import { Path } from 'src/dnd/types';
 import { t } from 'src/lang/helpers';
@@ -19,6 +21,7 @@ import {
 } from './cardActions';
 import { addEpicItems } from './epicActions';
 import { constructDatePicker, constructMenuDatePickerOnChange } from './pickers';
+import { focusLabel, planAction } from './planActions';
 import { addRelationItems } from './relationActions';
 
 interface QuickActionsProps {
@@ -42,7 +45,8 @@ interface ActionButton {
 
 function actionButton(
   action: QuickAction,
-  { item, path, stateManager, boardModifiers, canMoveToNextLane }: QuickActionsProps
+  { item, path, stateManager, boardModifiers, canMoveToNextLane }: QuickActionsProps,
+  focus?: boolean
 ): ActionButton | null {
   switch (action) {
     case 'done':
@@ -51,6 +55,14 @@ function actionButton(
         label: item.data.checked ? t('Mark as not done') : t('Mark as done'),
         pressed: item.data.checked,
         run: () => toggleCardDone(stateManager, boardModifiers, item, path),
+      };
+    case 'focus':
+      if (focus === undefined) return null;
+      return {
+        icon: 'lucide-sparkle',
+        label: focusLabel(focus),
+        pressed: focus,
+        run: () => void planAction('toggle', stateManager, boardModifiers, item),
       };
     case 'date': {
       const hasDate = !!item.data.metadata.date;
@@ -180,10 +192,11 @@ const panelEvents = {
  * over the top-right corner and shows on hover or keyboard focus (styles.less).
  */
 export const QuickActions = memo(function QuickActions(props: QuickActionsProps) {
+  const plan = useContext(KanbanContext).plan;
   return (
     <div className={c('item-actions')} {...panelEvents}>
       {props.actions.map((action) => {
-        const button = actionButton(action, props);
+        const button = actionButton(action, props, plan?.get(props.item)?.focus);
         if (!button) return null;
         return (
           <button
@@ -199,7 +212,7 @@ export const QuickActions = memo(function QuickActions(props: QuickActionsProps)
               button.run(atButton(e, e.currentTarget));
             }}
           >
-            <Icon name={button.icon} />
+            {action === 'focus' ? '✦' : <Icon name={button.icon} />}
           </button>
         );
       })}

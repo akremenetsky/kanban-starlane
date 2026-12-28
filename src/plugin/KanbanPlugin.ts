@@ -12,8 +12,11 @@ import { DateSuggest, TimeSuggest } from 'src/components/Editor/suggest';
 import { FRONTMATTER_KEY, VIEW_ICON, VIEW_TYPE } from 'src/constants';
 import { t } from 'src/lang/helpers';
 import { basicFrontmatter } from 'src/parsers/markers';
+import { registerPlanning } from 'src/planning/register';
+import type { PlanningStore } from 'src/planning/store';
 import { KanbanSettingsTab } from 'src/settings/SettingsTab';
 import { applyDefaultTags } from 'src/settings/defaults';
+import { inviteToTour } from 'src/settings/secretary';
 import { KanbanSettings } from 'src/settings/types';
 import { StateManager } from 'src/state/StateManager';
 import { renameLinkedSourceLane } from 'src/state/linkedLanes';
@@ -55,6 +58,7 @@ function getEditorClass(app: App): EmbeddableMarkdownEditorClass {
 }
 
 export default class KanbanPlugin extends Plugin {
+  planning: PlanningStore;
   settingsTab: KanbanSettingsTab;
   settings: KanbanSettings = {};
 
@@ -69,7 +73,9 @@ export default class KanbanPlugin extends Plugin {
   isShiftPressed: boolean = false;
 
   async loadSettings() {
-    this.settings = Object.assign({}, (await this.loadData()) as KanbanSettings | null);
+    const saved = (await this.loadData()) as KanbanSettings | null;
+    this.settings = Object.assign({}, saved);
+    if (!saved) this.app.workspace.onLayoutReady(() => this.register(inviteToTour(this.app)));
 
     const withDefaults = applyDefaultTags(this.settings);
     if (withDefaults) {
@@ -88,6 +94,7 @@ export default class KanbanPlugin extends Plugin {
     // Keep the settings tab editing the current object (e.g. after an import).
     if (this.settingsTab) this.settingsTab.settingsManager.settings = newSettings;
     await this.saveSettings();
+    this.planning?.notify();
 
     this.stateManagers.forEach((stateManager) => {
       stateManager.forceRefresh();
@@ -150,6 +157,7 @@ export default class KanbanPlugin extends Plugin {
 
     this.registerView(VIEW_TYPE, (leaf) => new KanbanView(leaf, this));
     registerWorkspacePatches(this);
+    this.planning = registerPlanning(this);
     registerCommands(this);
     registerFileMenu(this);
     registerVaultEvents(this);

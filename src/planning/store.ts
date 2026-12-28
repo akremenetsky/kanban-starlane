@@ -1,0 +1,452 @@
+import { App, FuzzySuggestModal, Notice, TFile, normalizePath } from 'obsidian';
+import { toggleCardDone } from 'src/components/Item/cardActions';
+import { PLANNING_VIEW, WEEK_VIEW } from 'src/constants';
+import { getTaskStatusDone } from 'src/integrations/tasks';
+import { t } from 'src/lang/helpers';
+import { hasFrontmatterKey } from 'src/parsers/boardDetection';
+import type KanbanPlugin from 'src/plugin/KanbanPlugin';
+import { moment } from 'src/shared/moment';
+import { StateManager } from 'src/state/StateManager';
+import { getBoardModifiers } from 'src/state/boardModifiers';
+import { epicOfMember } from 'src/state/cardEpics';
+import { placements, withBlockIds } from 'src/state/cardHistory';
+
+import {
+  type Activity,
+  type CardRef,
+  type PlannedCard,
+  type PlanningData,
+  type WeeklyOutcome,
+  emptyPlanning,
+  period,
+  readPlanning,
+  writePlanning,
+} from '../../packages/core/src/planning';
+import { type PlanCardAccess } from './cardAccess';
+
+class Select<T> extends FuzzySuggestModal<T> {
+  constructor(
+    app: App,
+    private items: T[],
+    private label: (item: T) => string,
+    private pick: (item: T) => void
+  ) {
+    super(app);
+  }
+  getItems() {
+    return this.items;
+  }
+  getItemText(item: T) {
+    return this.label(item);
+  }
+  onChooseItem(item: T) {
+    this.pick(item);
+  }
+}
+
+export function same(a: CardRef, b: CardRef) {
+  return a.board === b.board && a.blockId === b.blockId;
+}
+export class PlanningStore implements PlanCardAccess {
+  data = emptyPlanning();
+  folder = '';
+  private source = '';
+  private observers = new Set<() => void>();
+  private boards = new Map<string, StateManager>();
+  private pending = new Map<string, Promise<void>>();
+  private stopped = false;
+  private writing = false;
+  constructor(readonly plugin: KanbanPlugin) {}
+  get configured() {
+    return Boolean(this.folder);
+  }
+  get enabled() {
+    return this.configured && this.plugin.settings['planning-enabled'] !== false;
+  }
+  async open(pinned: boolean) {
+    const workspace = this.plugin.app.workspace;
+    const type = pinned ? WEEK_VIEW : PLANNING_VIEW;
+    const leaf =
+      workspace.getLeavesOfType(type)[0] ??
+      (pinned ? workspace.getRightLeaf(true) : workspace.getLeaf('tab'));
+    if (!leaf) return;
+    await leaf.setViewState({ type, active: true });
+    await workspace.revealLeaf(leaf);
+  }
+  async rename(oldPath: string, path: string) {
+    if (!this.configured || !this.boards.has(oldPath)) return;
+    const card = (ref: CardRef) => (ref.board === oldPath ? { ...ref, board: path } : ref);
+    const next = {
+      ...this.data,
+      links: this.data.links.map((l) => ({ ...l, card: card(l.card) })),
+      weeks: this.data.weeks.map((w) => ({
+        ...w,
+        outcomes: w.outcomes.map((o) => ({ ...o, cards: o.cards.map(card) })),
+      })),
+      days: this.data.days.map((d) => ({
+        ...d,
+        cards: d.cards.map((i) => ({ ...i, card: card(i.card) })),
+        changes: d.changes.map((ch) =>
+          ch.type === 'add'
+            ? { ...ch, item: { ...ch.item, card: card(ch.item.card) } }
+            : { ...ch, card: card(ch.card) }
+        ),
+      })),
+    };
+    if (await this.save(next)) {
+      this.boards.set(path, this.boards.get(oldPath));
+      this.boards.delete(oldPath);
+      this.notify();
+    }
+  }
+  get today() {
+    return moment().format('YYYY-MM-DD');
+  }
+  get start() {
+    return period('week', this.today, {
+      weekStart: this.plugin.settings['planning-week-start'] ?? 1,
+    }).start;
+  }
+  get week() {
+    return (
+      this.data.weeks.find((w) => w.start === this.start) ?? { start: this.start, outcomes: [] }
+    );
+  }
+  get path() {
+    return this.folder + '/Planning.md';
+  }
+  subscribe(cb: () => void) {
+    this.observers.add(cb);
+    return () => {
+      this.observers.delete(cb);
+    };
+  }
+  notify = () => {
+    this.observers.forEach((cb) => cb());
+  };
+  private dirtyDay = false;
+  private boardChanged = () => {
+    this.notify();
+    this.dirtyDay = true;
+    this.syncDay();
+  };
+  private syncDay() {
+    if (this.writing || this.stopped || !this.configured || !this.dirtyDay) return;
+    this.dirtyDay = false;
+    const day = this.data.days.find((d) => d.day === this.today);
+    if (!day) return;
+    const changes = [...day.changes];
+    for (const { card } of [
+      ...day.cards,
+      ...day.changes.flatMap((ch) => (ch.type === 'add' ? [ch.item] : [])),
+    ]) {
+      const current = this.describe(card);
+      if (!current) continue;
+      let done = false;
+      for (const ch of changes)
+        if (ch.type !== 'add' && same(card, ch.card)) {
+          if (ch.type === 'complete') done = true;
+          if (ch.type === 'reopen') done = false;
+        }
+      if (current.done !== done) changes.push({ type: current.done ? 'complete' : 'reopen', card });
+    }
+    if (changes.length !== day.changes.length)
+      void this.save({
+        ...this.data,
+        days: this.data.days.map((d) => (d === day ? { ...d, changes } : d)),
+      });
+  }
+
+  unload() {
+    this.stopped = true;
+    for (const manager of this.boards.values()) {
+      manager.stateReceivers.remove(this.boardChanged);
+      manager.release();
+    }
+    this.boards.clear();
+    this.observers.clear();
+  }
+
+  async setup(name: string, create: boolean) {
+    const { vault } = this.plugin.app;
+    const folder = normalizePath(name.trim());
+    if (!folder || folder.split('/').some((s) => !s || s.startsWith('.')) || /[\\:]/.test(name))
+      throw Error('Invalid folder');
+    const path = folder + '/Planning.md';
+    let file = vault.getFileByPath(path);
+    if (create && !file) {
+      if (!vault.getFolderByPath(folder)) await vault.createFolder(folder);
+      file = await vault.create(path, writePlanning('', emptyPlanning()));
+    }
+    if (!file) return;
+    const source = await vault.read(file);
+    if (!source.includes('```starlane-planning')) throw Error('Not a planning note');
+    const data = readPlanning(source);
+    if (create)
+      await this.plugin.updateSettings({
+        ...this.plugin.settings,
+        'planning-folder': folder,
+      });
+    this.folder = folder;
+    this.data = data;
+    this.source = source;
+    this.notify();
+    await this.hydrate();
+  }
+
+  private async hydrate() {
+    const paths = new Set([
+      ...this.data.links.map((l) => l.card.board),
+      ...this.week.outcomes.flatMap((o) => o.cards.map((c) => c.board)),
+      ...this.data.days
+        .filter((d) => d.day === this.today)
+        .flatMap((d) => [
+          ...d.cards.map((i) => i.card.board),
+          ...d.changes.flatMap((ch) => (ch.type === 'add' ? [ch.item.card.board] : [])),
+        ]),
+    ]);
+    for (const path of paths) await this.load(path);
+    this.notify();
+  }
+
+  async load(path: string) {
+    if (this.stopped || this.boards.has(path)) return;
+    const file = this.plugin.app.vault.getFileByPath(path);
+    if (!file || !hasFrontmatterKey(this.plugin.app, file)) return;
+    if (!this.pending.has(path))
+      this.pending.set(
+        path,
+        this.plugin
+          .retainBoard(file)
+          .then((manager) => {
+            if (this.stopped || manager.hasError()) {
+              manager.release();
+              return;
+            }
+            this.boards.set(path, manager);
+            manager.stateReceivers.push(this.boardChanged);
+          })
+          .finally(() => this.pending.delete(path))
+      );
+    await this.pending.get(path);
+  }
+
+  async refresh() {
+    if (!this.folder || this.writing) return;
+    try {
+      await this.setup(this.folder, false);
+    } catch {
+      new Notice(t('Cannot read the planning note. Check its format.'));
+    }
+  }
+
+  async save(next: PlanningData) {
+    if (!this.configured || this.writing) {
+      new Notice(t('Planning is unavailable. Retry after refreshing.'));
+      return false;
+    }
+    this.writing = true;
+    try {
+      const vault = this.plugin.app.vault,
+        file = vault.getFileByPath(this.path);
+      if (!file) throw Error('Missing planning note');
+      const updated = writePlanning(this.source, next);
+      await vault.process(file, (current) => {
+        if (current !== this.source) throw Error('Stale planning note');
+        return updated;
+      });
+      this.source = updated;
+      this.data = next;
+      this.notify();
+      return true;
+    } catch {
+      new Notice(t('Could not save. Check the values and reload if the note changed.'));
+      return false;
+    } finally {
+      this.writing = false;
+      this.syncDay();
+    }
+  }
+
+  private readonly byBoard = new WeakMap<
+    StateManager['state'],
+    Map<string, ReturnType<typeof placements>[number] | null>
+  >();
+  private locate(card: CardRef) {
+    const manager = this.boards.get(card.board);
+    if (!manager || manager.file.path !== card.board || manager.hasError()) return;
+    let index = this.byBoard.get(manager.state);
+    if (!index) {
+      index = new Map();
+      for (const placement of placements(manager.state)) {
+        const id = placement.item.data.blockId;
+        if (id) index.set(id, index.has(id) ? null : placement);
+      }
+      this.byBoard.set(manager.state, index);
+    }
+    const location = index.get(card.blockId);
+    if (location) return { manager, ...location };
+  }
+
+  get(board: string, blockId: string) {
+    const card = { board, blockId };
+    const found = this.locate(card);
+    const epic = found && epicOfMember(found.manager.state, found.item);
+    const link =
+      this.data.links.find((l) => same(l.card, card)) ??
+      (epic && this.data.links.find((l) => l.card.board === board && l.card.blockId === epic.id));
+    return {
+      focus: this.week.outcomes.some((o) => o.cards.some((c) => same(c, card))),
+      goal: this.data.goals.find((g) => g.id === link?.goalId)?.outcome,
+      goalId: link?.goalId,
+    };
+  }
+
+  describe(card: CardRef) {
+    const found = this.locate(card);
+    if (!found) return;
+    const { manager, item, laneIndex } = found;
+    const size = item.data.metadata.size,
+      weights = manager.getSetting('size-weights');
+    const info = this.get(card.board, card.blockId);
+    const entry: PlannedCard = {
+      card,
+      title: item.data.titleRaw.trim() || card.blockId,
+      focus: info.focus,
+      goalId: info.goalId,
+    };
+    if (size && weights?.[size] !== undefined)
+      entry.estimate = { amount: weights[size], unit: 'points', scale: JSON.stringify(weights) };
+    return {
+      entry,
+      done: (manager.state.data.doneMarks ?? [getTaskStatusDone(this.plugin.app)]).includes(
+        item.data.checkChar
+      ),
+      archived: laneIndex < 0,
+    };
+  }
+
+  complete(card: CardRef) {
+    const found = this.locate(card);
+    if (!found || found.laneIndex < 0) return;
+    const { manager, laneIndex, item } = found;
+    const index = manager.state.children[laneIndex].children.indexOf(item);
+    if (index >= 0)
+      toggleCardDone(manager, getBoardModifiers(manager.getAView(), manager), item, [
+        laneIndex,
+        index,
+      ]);
+  }
+
+  activities(): Activity[] {
+    const list: Activity[] = [];
+    for (const [board, manager] of this.boards)
+      for (const [blockId, events] of Object.entries(manager.state.data.history ?? {})) {
+        const card = { board, blockId };
+        const goalId = this.get(board, blockId).goalId;
+        if (!goalId) continue;
+        const eligible =
+          this.data.links.some((l) => same(l.card, card) && l.qualifies) &&
+          this.describe(card)?.done;
+        for (const event of events) {
+          const when = moment(event.at);
+          if (when.isValid())
+            list.push({
+              goalId,
+              card,
+              day: when.format('YYYY-MM-DD'),
+              qualifies: Boolean(
+                eligible &&
+                event.type === 'checked' &&
+                (manager.state.data.doneMarks ?? [getTaskStatusDone(this.plugin.app)]).includes(
+                  event.mark
+                )
+              ),
+            });
+        }
+      }
+    return list;
+  }
+
+  async setWeek(outcomes: readonly WeeklyOutcome[]) {
+    await this.save({
+      ...this.data,
+      weeks: [
+        ...this.data.weeks.filter((w) => w.start !== this.start),
+        { start: this.start, outcomes },
+      ],
+    });
+  }
+
+  async toggle(board: string, blockId: string) {
+    const card = { board, blockId };
+    await this.load(board);
+    const { focus, goalId, goal } = this.get(board, blockId);
+    if (!this.locate(card)) return;
+    const outcomes = this.week.outcomes.map((o) => ({
+      ...o,
+      cards: o.cards.filter((c) => !same(c, card)),
+    }));
+    if (!focus) {
+      const group = outcomes.find((o) => o.goalId === goalId);
+      if (group) group.cards.push(card);
+      else outcomes.push({ result: goal ?? t('Weekly focus'), cards: [card], goalId });
+    }
+    await this.setWeek(outcomes);
+  }
+
+  async assign(board: string, blockId: string) {
+    const card = { board, blockId };
+    await this.load(board);
+    if (!this.locate(card)) return;
+    if (!this.data.goals.length) {
+      new Notice(t('Create a goal in Planning first.'));
+      return;
+    }
+    const choices = this.data.goals.flatMap((g) => [
+      { goalId: g.id, title: g.outcome, qualifies: false },
+      { goalId: g.id, title: g.outcome + ' · ' + t('Count as an event'), qualifies: true },
+    ]);
+    choices.push({ goalId: '', title: t('Remove direct link'), qualifies: false });
+    new Select(
+      this.plugin.app,
+      choices,
+      (c) => c.title,
+      ({ goalId, qualifies }) => {
+        const links = this.data.links.filter((l) => !same(l.card, card));
+        if (goalId) links.push({ card, goalId, qualifies });
+        void this.save({ ...this.data, links });
+      }
+    ).open();
+  }
+
+  pick(onPick: (card: CardRef) => void) {
+    const app = this.plugin.app;
+    const boards = app.vault.getMarkdownFiles().filter((file) => hasFrontmatterKey(app, file));
+    new Select<TFile>(
+      app,
+      boards,
+      (b) => b.path,
+      (file) => {
+        void this.load(file.path)
+          .then(() => {
+            const manager = this.boards.get(file.path);
+            if (!manager) return;
+            const items = placements(manager.state).filter((p) => p.laneIndex >= 0);
+            new Select(
+              app,
+              items,
+              (p) => p.laneTitle + ' · ' + p.item.data.titleRaw,
+              (p) => {
+                const { board, ids } = withBlockIds(manager.state, [p.item]);
+                if (!ids[0]) return;
+                if (manager.state !== board) manager.setState(board);
+                onPick({ board: file.path, blockId: ids[0] });
+              }
+            ).open();
+          })
+          .catch(() => new Notice(t('Planning is unavailable. Retry after refreshing.')));
+      }
+    ).open();
+  }
+}

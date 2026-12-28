@@ -7,11 +7,17 @@ export const cls = (name: string) => `.kanban-starlane__${name}`;
 
 /** Open a vault file in the active leaf and wait for the board to render. */
 export async function openBoard(path: string) {
-  // Open by file, not by link text: a file created a moment ago may not be in the metadata
-  // cache yet, and openLinkText then silently opens nothing.
+  // Wait for indexing too. Obsidian routes the leaf using cached frontmatter.
   await browser.waitUntil(
-    () => browser.executeObsidian(({ app }, p) => !!app.vault.getFileByPath(p), path),
-    { timeoutMsg: `${path} is not in the vault` }
+    () =>
+      browser.executeObsidian(
+        ({ app }, p) =>
+          !!app.metadataCache.getFileCache(app.vault.getFileByPath(p))?.frontmatter?.[
+            'kanban-starlane'
+          ],
+        path
+      ),
+    { timeoutMsg: `${path} has no indexed board frontmatter` }
   );
   await browser.executeObsidian(async ({ app }, p) => {
     await app.workspace.getLeaf(false).openFile(app.vault.getFileByPath(p));

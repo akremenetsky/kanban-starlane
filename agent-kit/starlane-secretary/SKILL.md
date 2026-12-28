@@ -57,7 +57,14 @@ after confirmed persistence. Unsupported operations remain proposals.
 With a separate scoped grant and a supported format, write only the designated
 recommendation note. Include source, intended view, generation time and expiry. Preserve
 unrelated content. If the format or destination is ambiguous, leave advice in the chat.
-Keep all reports private.
+Keep all reports private. The designated file is Assistant/Recommendations.md relative
+to the user's confirmed planning folder. Never guess the folder. The plugin supports one
+current recommendation. Use exactly four plain header fields between lines containing
+three dashes, then a plain-text headline and optional detail lines. Use source for the
+provider name, scope for planning or the exact granted vault-relative board path including
+.md, updated for generation time and expires for the agreed expiry. Use UTC ISO 8601 times
+ending in Z. Leave out quotes, extra fields and secrets. Stay under 16000 characters.
+Do not replace another scope's active recommendation without asking.
 
 ## Morning
 

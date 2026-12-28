@@ -13,6 +13,7 @@ export const QUICK_ACTIONS = [
   'size',
   'relate',
   'epic',
+  'focus',
   'next-lane',
   'move-to-lane',
   'note',
@@ -25,6 +26,11 @@ export type QuickAction = (typeof QUICK_ACTIONS)[number];
 export type DatePosition = 'body' | 'both' | 'footer';
 
 export interface KanbanSettings {
+  /** Planning preferences belong to the vault. Ignore board frontmatter for these. */
+  'planning-enabled'?: boolean;
+  'planning-folder'?: string;
+  'planning-week-start'?: number;
+  'planning-period'?: 'week' | 'month' | 'quarter' | 'half-year' | 'year' | 'custom' | 'open';
   [FRONTMATTER_KEY]?: KanbanFormat;
   'append-archive-date'?: boolean;
   'archive-date-format'?: string;

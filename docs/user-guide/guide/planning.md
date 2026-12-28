@@ -1,0 +1,41 @@
+# Planning
+
+You can keep using ordinary boards alone, add goals and weekly focus, or also set up
+a [secretary](secretary.md). All three workflows use the same cards. Creating, editing,
+dragging and archiving cards still work without a plan.
+
+## Start with one outcome
+
+1. Choose **Open planning** from the command palette. Choose a folder and confirm setup.
+   Starlane stores your plan in `Planning.md` there. Opening the tab alone creates no note.
+2. In **Goals**, describe an outcome you can check. For example, “Three teams tried
+   the prototype” is measurable. Choose a period and enter a baseline and target.
+   Record a new measurement when a team tries it. Completing the invitation task
+   alone cannot measure adoption.
+3. Under **Week**, add an outcome and choose original cards from your boards. Alternatively,
+   use **Add to weekly focus** from a card menu. **Pin week** keeps the week in a sidebar.
+   Removing a card from the week keeps it on its board.
+4. In **Today**, adjust the suggestions and available capacity. Choose **Start day** to
+   freeze the morning plan. Add incoming work separately. Check the original card from
+   either view. Review shows how much of the morning plan survived and what arrived later.
+5. In **Review**, select a week, write down the main reason for a change and one adjustment
+   for next week. A missing snapshot is a gap in the data. Card counts and estimates do
+   not measure hours worked.
+
+## Controls and data
+
+- Global settings choose the week start and default goal period. Each goal can use its own
+  dates. Hiding planning on cards leaves the Planning tab and its data available.
+- **Choose a goal** links a card to an outcome. A direct link takes precedence over
+  an epic. Choose the event option only if completing that card counts toward the metric.
+  Each distinct occurrence needs its own card. History must be enabled to count events.
+- References use the original board path and a Markdown block ID. Linking may add an ID.
+  A missing or ambiguous card cannot be checked from Planning. Use the board to resolve it.
+  Use board view to manage links. Table view has no planning controls.
+- In board settings, **Move completed cards to** offers uniquely named lists marked
+  complete. Reopening keeps the card in place. **Keep archived tasks open** counts
+  unfinished archived members as unfinished and keeps their dependencies active.
+  Both options are off by default. Neither changes old timestamps or WIP limits.
+- Keep the structured block inside the planning note intact. Back it up with your vault.
+  If a concurrent change prevents saving, reopen the current note and check it before retrying.
+  Avoid simultaneous edits from another device or a standalone tool.

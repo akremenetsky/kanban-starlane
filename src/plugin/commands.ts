@@ -2,6 +2,7 @@ import { MarkdownView } from 'obsidian';
 import { FRONTMATTER_KEY, VIEW_TYPE } from 'src/constants';
 import { t } from 'src/lang/helpers';
 import { basicFrontmatter } from 'src/parsers/markers';
+import { openSecretary, openTour } from 'src/settings/secretary';
 import { KanbanView } from 'src/view/KanbanView';
 
 import type KanbanPlugin from './KanbanPlugin';
@@ -18,6 +19,22 @@ import {
  */
 export function registerCommands(plugin: KanbanPlugin) {
   const { app } = plugin;
+  plugin.addCommand({ id: 'open-tour', name: t('Replay the tour'), callback: () => openTour(app) });
+  plugin.addCommand({
+    id: 'open-secretary',
+    name: t('Set up a secretary'),
+    callback: () => openSecretary(app),
+  });
+  plugin.addCommand({
+    id: 'open-planning',
+    name: t('Open planning'),
+    callback: () => plugin.planning.open(false),
+  });
+  plugin.addCommand({
+    id: 'pin-focus',
+    name: t('Pin week'),
+    callback: () => plugin.planning.open(true),
+  });
 
   /** A command available only while a board is the active view. */
   const boardCommand = (id: string, name: string, run: (view: KanbanView) => void) => {

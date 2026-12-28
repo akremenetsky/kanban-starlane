@@ -47,3 +47,9 @@ export const LEGACY_SETTINGS_BLOCK_MARKER = '%% kanban:settings';
  * into cards, so they stay English in every language.
  */
 export const DEFAULT_HIGHLIGHT_TAGS = { urgent: '#urgent', important: '#important' };
+
+/** Relative to the selected planning directory. */
+export const RECOMMENDATION_PATH = 'Assistant/Recommendations.md';
+/** The planning tab and docked weekly pane have independent saved workspace leaves. */
+export const PLANNING_VIEW = 'kanban-starlane-planning';
+export const WEEK_VIEW = 'kanban-starlane-week';

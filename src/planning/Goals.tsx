@@ -1,0 +1,388 @@
+import { Notice } from 'obsidian';
+import { useState } from 'preact/compat';
+import { c } from 'src/components/helpers';
+import { t } from 'src/lang/helpers';
+import { generateInstanceId } from 'src/shared/ids';
+
+import {
+  type Goal,
+  type Metric,
+  type PeriodKind,
+  goalProgress,
+  period,
+  validateGoals,
+} from '../../packages/core/src/planning';
+import type { PlanningStore } from './store';
+
+export const periods = () => ({
+  week: t('Week'),
+  month: t('Month'),
+  quarter: t('Quarter'),
+  'half-year': t('Half-year'),
+  year: t('Year'),
+  custom: t('Custom dates'),
+  open: t('Open ended'),
+});
+const kinds = () => ({
+  numeric: t('Number'),
+  maintenance: t('Maintain a range'),
+  weekly: t('Events per week'),
+  cumulative: t('Total events'),
+  milestone: t('Milestone'),
+});
+const statuses = () => ({
+  active: t('Active'),
+  maintenance: t('Maintenance'),
+  paused: t('Paused'),
+  achieved: t('Achieved'),
+  dropped: t('Dropped'),
+});
+const confidence = () => ({ high: t('High'), medium: t('Medium'), low: t('Low') });
+function options(map: Record<string, string>) {
+  return Object.entries(map).map(([id, label]) => (
+    <option key={id} value={id}>
+      {label}
+    </option>
+  ));
+}
+
+function Editor({ store, goal, close }: { store: PlanningStore; goal?: Goal; close: () => void }) {
+  const { data, today } = store;
+  const [span, setSpan] = useState<PeriodKind>(
+    goal
+      ? goal.period.end
+        ? 'custom'
+        : 'open'
+      : (store.plugin.settings['planning-period'] ?? 'quarter')
+  );
+  const [kind, setKind] = useState<Metric['kind']>(goal?.metric.kind ?? 'numeric');
+  const [area, setArea] = useState(goal?.areaId ?? data.areas[0]?.id ?? '');
+  const [status, setStatus] = useState<Goal['status']>(goal?.status ?? 'active');
+  const m = goal?.metric;
+  const save = async (form: HTMLFormElement) => {
+    const values = new FormData(form);
+    const field = (key: string) => ((values.get(key) as string) ?? '').trim();
+    const n = (key: string) => Number(field(key));
+    try {
+      const unit = field('unit'),
+        weekStart = store.plugin.settings['planning-week-start'] ?? 1;
+      const metric: Metric =
+        kind === 'numeric'
+          ? { kind, unit, start: n('start'), target: n('target'), linear: values.has('linear') }
+          : kind === 'maintenance'
+            ? { kind, unit: unit || undefined, min: n('start'), max: n('target') }
+            : kind === 'cumulative'
+              ? { kind, target: n('target') }
+              : kind === 'weekly'
+                ? { kind, threshold: n('target'), weekStart }
+                : {
+                    kind,
+                    achievedOn:
+                      status === 'achieved'
+                        ? (m?.kind === 'milestone' && m.achievedOn) || today
+                        : undefined,
+                  };
+      const areas = area
+        ? data.areas
+        : [
+            ...data.areas,
+            {
+              id: generateInstanceId(),
+              name: field('area'),
+              icon: field('icon'),
+              color: field('color'),
+            },
+          ];
+      const next: Goal = {
+        id: goal?.id ?? generateInstanceId(),
+        owner: goal?.owner,
+        areaId: area || areas[areas.length - 1].id,
+        parentId: field('parent') || undefined,
+        outcome: field('outcome'),
+        status,
+        metric,
+        period: period(span, field('anchor'), { weekStart, end: field('end') }),
+        confidence: field('confidence') as Goal['confidence'],
+        measurements: field('measurement')
+          ? [...(goal?.measurements ?? []), { day: field('day'), value: n('measurement') }]
+          : (goal?.measurements ?? []),
+        review: field('reason')
+          ? { score: field('score') ? n('score') : undefined, reason: field('reason') }
+          : undefined,
+      };
+      const goals = goal
+        ? data.goals.map((g) => (g.id === goal.id ? next : g))
+        : [...data.goals, next];
+      validateGoals(goals, areas);
+      if (await store.save({ ...data, areas, goals })) close();
+    } catch {
+      new Notice(t('Check the goal, its dates and parent.'));
+    }
+  };
+  return (
+    <form
+      className={c('planning-form')}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save(e.currentTarget);
+      }}
+    >
+      <label>
+        {t('Outcome')}
+        <input className={c('planning-outcome')} name="outcome" value={goal?.outcome} required />
+      </label>
+      <label>
+        {t('Area')}
+        <select value={area} onChange={(e) => setArea(e.currentTarget.value)}>
+          {data.areas.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.icon} {a.name}
+            </option>
+          ))}
+          <option value="">{t('New area')}</option>
+        </select>
+      </label>
+      {!area && (
+        <>
+          <label>
+            {t('Area name')}
+            <input name="area" required value={t('Personal')} />
+          </label>
+          <label>
+            {t('Icon')}
+            <input name="icon" value="✦" required />
+          </label>
+          <label>
+            {t('Color')}
+            <input name="color" type="color" value="#7260ba" />
+          </label>
+        </>
+      )}
+      <label>
+        {t('Parent goal')}
+        <select name="parent" value={goal?.parentId ?? ''}>
+          <option value="">{t('None')}</option>
+          {data.goals
+            .filter((g) => g.id !== goal?.id)
+            .map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.outcome}
+              </option>
+            ))}
+        </select>
+      </label>
+      <label>
+        {t('Period')}
+        <select value={span} onChange={(e) => setSpan(e.currentTarget.value as PeriodKind)}>
+          {options(periods())}
+        </select>
+      </label>
+      <label>
+        {t('Reference date')}
+        <input type="date" name="anchor" required value={goal?.period.start ?? today} />
+      </label>
+      {span === 'custom' && (
+        <label>
+          {t('End date')}
+          <input type="date" name="end" required value={goal?.period.end} />
+        </label>
+      )}
+      <label>
+        {t('Metric')}
+        <select
+          disabled={!!goal}
+          value={kind}
+          onChange={(e) => setKind(e.currentTarget.value as Metric['kind'])}
+        >
+          {options(kinds())}
+        </select>
+      </label>
+      {(kind === 'numeric' || kind === 'maintenance') && (
+        <>
+          <label>
+            {kind === 'numeric' ? t('Baseline') : t('Minimum')}
+            <input
+              type="number"
+              step="any"
+              required
+              name="start"
+              value={m?.kind === 'numeric' ? m.start : m?.kind === 'maintenance' ? m.min : 0}
+            />
+          </label>
+          <label>
+            {t('Unit')}
+            <input
+              required
+              name="unit"
+              value={((m?.kind === 'numeric' || m?.kind === 'maintenance') && m.unit) || t('Units')}
+            />
+          </label>
+          <label>
+            {t('Add measurement')}
+            <input name="measurement" type="number" step="any" />
+          </label>
+          <label>
+            {t('Measurement date')}
+            <input type="date" required name="day" value={today} />
+          </label>
+        </>
+      )}
+      {kind !== 'milestone' && (
+        <label>
+          {kind === 'maintenance' ? t('Maximum') : t('Target')}
+          <input
+            type="number"
+            step="any"
+            required
+            name="target"
+            value={
+              m?.kind === 'weekly'
+                ? m.threshold
+                : m?.kind === 'maintenance'
+                  ? m.max
+                  : m && 'target' in m
+                    ? m.target
+                    : 1
+            }
+          />
+        </label>
+      )}
+      {kind === 'numeric' && (
+        <label>
+          {t('Show linear pace')}
+          <input type="checkbox" name="linear" checked={m?.kind === 'numeric' && m.linear} />
+        </label>
+      )}
+      <label>
+        {t('Status')}
+        <select value={status} onChange={(e) => setStatus(e.currentTarget.value as Goal['status'])}>
+          {options(statuses())}
+        </select>
+      </label>
+      <label>
+        {t('Confidence')}
+        <select name="confidence" value={goal?.confidence ?? 'medium'}>
+          {options(confidence())}
+        </select>
+      </label>
+      <label>
+        {t('Review or reason for stopping')}
+        <input
+          name="reason"
+          required={status === 'dropped' || status === 'achieved'}
+          value={goal?.review?.reason}
+        />
+      </label>
+      <label>
+        {t('Score (0–1)')}
+        <input type="number" name="score" min={0} max={1} step="any" value={goal?.review?.score} />
+      </label>
+      <button type="submit" className={c('planning-save')}>
+        {t('Save')}
+      </button>
+      <button type="button" onClick={close}>
+        {t('Cancel')}
+      </button>
+    </form>
+  );
+}
+
+export function Goals({ store }: { store: PlanningStore }) {
+  const [editing, setEditing] = useState<string>();
+  const { data, today } = store;
+  if (editing)
+    return (
+      <Editor
+        store={store}
+        goal={data.goals.find((g) => g.id === editing)}
+        close={() => setEditing(undefined)}
+      />
+    );
+  const activities = store.activities();
+  return (
+    <>
+      <button className={c('planning-new')} onClick={() => setEditing('new')}>
+        {t('New goal')}
+      </button>
+      <div className={c('planning-grid')}>
+        {data.goals.map((goal) => {
+          const p = goalProgress(goal, today, activities),
+            area = data.areas.find((a) => a.id === goal.areaId),
+            m = goal.metric;
+          const target =
+            m.kind === 'numeric' || m.kind === 'cumulative'
+              ? m.target
+              : m.kind === 'weekly'
+                ? p.weeks
+                : undefined;
+          return (
+            <article key={goal.id}>
+              <small>
+                {area?.icon} {area?.name} · {statuses()[goal.status]}
+              </small>
+              <h3>{goal.outcome}</h3>
+              {goal.parentId && (
+                <p>
+                  {t('Parent goal')} · {data.goals.find((g) => g.id === goal.parentId)?.outcome}
+                </p>
+              )}
+              <p>
+                {goal.period.start} — {goal.period.end ?? t('Open ended')}
+              </p>
+              {p.value !== undefined && (
+                <b>
+                  {p.value}
+                  {target !== undefined ? ' / ' + target : ''}{' '}
+                  {'unit' in m ? m.unit : kinds()[m.kind]}
+                </b>
+              )}
+              {p.bar !== undefined && <progress max={1} value={p.bar} />}
+              {p.thisWeek !== undefined && m.kind === 'weekly' && (
+                <p>
+                  {t('This week')} · {p.thisWeek} / {m.threshold}
+                </p>
+              )}
+              {p.pace && (
+                <p>
+                  {
+                    { 'on-track': t('On track'), near: t('Slightly behind'), behind: t('Behind') }[
+                      p.pace
+                    ]
+                  }
+                </p>
+              )}
+              {p.inRange !== undefined && <p>{p.inRange ? t('In range') : t('Outside range')}</p>}
+              {goal.confidence && (
+                <p>
+                  {t('Confidence')} · {confidence()[goal.confidence]}
+                </p>
+              )}
+              <p>
+                {t('Last activity')} · {p.lastActivity ?? '—'}
+              </p>
+              {goal.measurements.length > 0 && (
+                <details>
+                  <summary>
+                    {t('Measurements')} · {p.lastMeasurement ?? '—'}
+                  </summary>
+                  {goal.measurements.map(({ day, value }, i) => (
+                    <p key={day + i}>
+                      {day} · {value}
+                    </p>
+                  ))}
+                </details>
+              )}
+              {p.needsReview && <p>{t('Review overdue')}</p>}
+              {goal.review && (
+                <p>
+                  {goal.review.reason} {goal.review.score}
+                </p>
+              )}
+              <button onClick={() => setEditing(goal.id)}>{t('Edit goal')}</button>
+            </article>
+          );
+        })}
+      </div>
+    </>
+  );
+}

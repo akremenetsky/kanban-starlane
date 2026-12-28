@@ -77,6 +77,36 @@ export function renderSettings(ctx: SettingsContext, title: string) {
   renderInlineMetadata(ctx);
   renderLinkedMetadata(ctx);
   renderHeaderButtons(ctx);
+  if (!local) {
+    heading(ctx, t('Planning'));
+    toggleSetting(ctx, 'planning-enabled', {
+      name: t('Show planning on cards'),
+      defaultValue: true,
+    });
+    dropdownSetting(ctx, 'planning-week-start', {
+      name: t('First day of planning week'),
+      defaultValue: '1',
+      parse: Number,
+      options: [
+        ['1', t('Monday')],
+        ['0', t('Sunday')],
+        ['6', t('Saturday')],
+      ],
+    });
+    dropdownSetting(ctx, 'planning-period', {
+      name: t('Default goal period'),
+      defaultValue: 'quarter',
+      options: [
+        ['week', t('Week')],
+        ['month', t('Month')],
+        ['quarter', t('Quarter')],
+        ['half-year', t('Half-year')],
+        ['year', t('Year')],
+        ['custom', t('Custom dates')],
+        ['open', t('Open ended')],
+      ],
+    });
+  }
 }
 
 function renderGeneral(ctx: SettingsContext) {
@@ -222,6 +252,7 @@ function renderQuickActions(ctx: SettingsContext) {
     size: t('Set size'),
     relate: t('Add relation'),
     epic: t('Epic'),
+    focus: t('Toggle weekly focus'),
     'next-lane': t('Move to next list'),
     'move-to-lane': t('Move to list'),
     note: t('Open or create note'),

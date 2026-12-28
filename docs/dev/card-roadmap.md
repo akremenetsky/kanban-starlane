@@ -59,9 +59,7 @@ Each step is a separate PR from `main`. Steps 1–3 need no new syntax in board 
 
 - [x] **1. Card zones scaffold.** Header/footer slots, chip component, chip popover.
       No visible change: unit/e2e proof that a card without data renders as before.
-      How it works: *Card zones* in [architecture.md](architecture.md). Not built yet:
-      collapsing overflow into `+N` (rule 2) — comes with the first feature that can
-      overflow a line; until then labels are truncated with an ellipsis. Re-placing an open
+      How it works: *Card zones* in [architecture.md](architecture.md). Overflow into `+N` (rule 2) uses a window-local ResizeObserver and priorities independent of display order. Re-placing an open
       popover when its content or the window resizes, and an e2e test of a popover in real
       Obsidian, come with the first chip that has a popover.
 - [x] **2. Date placement setting.** `date-position`: `body` / `both` / `footer`, default
