@@ -1,0 +1,119 @@
+# Planning implementation roadmap
+
+Track delivery here. The [product and architecture specification](planning.md) defines
+the intended behavior. This roadmap starts on 2026-12-28. The interactive mockups illustrate
+decisions and do not count as shipped features. Each checkbox is a reviewable slice, which
+may take several PRs. Check it only after the stated behavior is verified.
+
+## 1. Independent core first
+
+- [ ] Establish workspace packages and a host-independent TypeScript core. Keep the plugin
+      entry, manifest ID, release workflow and plugin build outputs stable. Extend CI checks
+      to cover new packages. Prove that importing the core requires neither Obsidian nor a DOM.
+- [ ] Characterize current parse, save, move, check, archive, relation, epic and history behavior.
+      Compare the same fixtures through the plugin and standalone adapters. Include malformed
+      blocks, legacy inputs, linked lanes and Tasks statuses. Preserve unchanged bytes.
+- [ ] Define typed command results, board and card identity, actor, clock, operation ID,
+      revision and capability checks. Extract an end-to-end complete/reopen command before
+      migrating the rest. Compare outcomes for UI, standalone and simulated agent calls.
+- [ ] Add durable storage coordination. Test repeated commands, simultaneous edits, stale
+      files, unsaved views, partial failure during transfers and safe recovery. Prevent
+      overwriting newer work. Document limitations of separate synced vault copies.
+- [ ] Move remaining board mutations and history generation behind shared operations.
+      Use existing plugin integration adapters for host-specific capabilities.
+
+**Exit check.** With Obsidian closed, complete an ordinary task on a disposable vault copy,
+retry the request and reopen the vault. Verify one completion, matching timestamps and actor,
+stable links and no unrelated edits. Repeat through the UI. Verify unsupported recurrence
+fails explicitly without a partial write.
+
+## 2. Completion semantics and optional agent access
+
+- [ ] Centralize completion classification, including custom Tasks statuses. Preserve lane
+      completion behavior. Add an opt-in destination per board for checkbox and agent actions.
+      Test zero, one and several completing lanes, linked ownership and reopening.
+- [ ] Separate archive state from completion in epic totals, blockers, reports and goal counts.
+      Preview impact on existing boards and provide an explicit transition. Verify 4/10
+      completed with three unfinished archived, restore, archived blocker and bulk archive.
+- [ ] Deliver CLI read and write commands using core operations. Add MCP tools backed by the
+      same commands. Verify operation with the plugin absent and with an open board.
+- [ ] Enforce permission profiles, source allowlists, overrides and confirmation across adapters.
+      Test denied operations, revoked grants, missing approvals, replay, stale approval and
+      unauthorized linked sources. Do not depend on prompt compliance.
+
+## 3. Card design and workspace
+
+- [ ] Implement priority-aware +N overflow before adding chips. Verify 205, 272 and 370 px,
+      both themes, EN/RU, keyboard, touch and secondary windows.
+- [ ] Introduce the Planning tab, ribbon and command palette access. Preserve board, table and
+      list navigation. Mark table scope. Keep planning visibility separate from data collection.
+- [ ] Add a resizable weekly pane with independent horizontal board scrolling. Check that the
+      final lane stays reachable, widths remain unchanged and mobile has a compact alternative.
+- [ ] Integrate variant C, goal context, filters and quick actions as their data becomes available.
+      Verify real linked cards with priority tint, epic, blocked state, deadline and relations.
+      Keep empty cards compact and preserve existing drag and inline editing behavior.
+
+## 4. Goals and periods
+
+- [ ] Agree and document the additive Markdown schema and sample files. Implement folder
+      selection, reusable areas, period defaults and overrides, parent links and cycle checks.
+- [ ] Deliver numeric goals, dated measurements, confidence, progress, applicable pace and
+      manual review. Test negative direction, zero denominator, overshoot, custom boundaries,
+      open-ended periods and goals spanning different horizons.
+- [ ] Support direct links, epic inheritance and cross-board activity. Deduplicate by owner.
+      Test board renames, transfers, missing sources and unrelated tasks sharing a title.
+- [ ] Add recurring and cumulative goals, maintenance ranges and milestones. Verify that
+      a preparation task, repeated completion and archival cannot inflate event counts.
+      Test six sessions in one week followed by none.
+
+## 5. Week, Today and review
+
+- [ ] Select weekly outcomes and original tasks across boards, with or without goals. Keep
+      the pane and full view consistent. Support manual rollover and flag inactive work.
+- [ ] Capture the morning plan. Track work added later, removals, reopening and carry-over.
+      Verify eight planned, six added, four planned and five added tasks completed. Report
+      4/8 planned and 9 completed overall. Preserve the baseline after edits.
+- [ ] Show counts and comparable size weights, missing estimates and interruption reserves.
+      Leave WIP unchanged. Reuse the [timer roadmap](card-roadmap.md) before reporting
+      measured hours. Test overlapping intervals, missing history and incompatible scales.
+- [ ] Ship manual weekly and period reviews with metric changes, user explanations, next
+      actions and Markdown export. Surface uncertainty and missing data. Confirm all primary
+      flows work on a fresh vault without an agent or CLI.
+
+## 6. Secretary, onboarding and delivery
+
+- [ ] Build the shared methodology and versioned Hermes, OpenClaw and generic instructions.
+      Include the first conversation, goal discovery, project review, independent daily
+      planning, weekly focus and review, period close and capacity coaching.
+- [ ] Deliver optional setup, permissions, schedule and delivery checks. Verify a real test
+      notification and next run per supported platform, manual fallback, rerunning setup
+      without duplicate jobs, permission revocation and stopping scheduled jobs.
+- [ ] Read scoped recommendations from Markdown. Test expiry, dismissal, offline use,
+      malformed content, no note and switching providers without losing planning data.
+- [ ] Add the four-step first-run tour, skip and replay. Verify no demo files are written to
+      the user's vault. Check both languages and ordinary board use without planning.
+- [ ] Validate a clean plugin install and upgrade on desktop and mobile. Check the existing
+      [release workflow](../../.github/workflows/release.yml) still produces and attests
+      `main.js`, `manifest.json` and `styles.css`. Require no additional plugin installation
+      steps. Test optional tools separately. Publishing requires explicit owner approval.
+
+## Decisions to make during implementation
+
+These details do not block work on the core. Resolve each before its affected slice ships.
+
+| Before                    | Decide                                                                                      |
+| ------------------------- | ------------------------------------------------------------------------------------------- |
+| Concurrent writes         | Revision and retry storage, writer coordination, recovery and supported sync configurations |
+| Legacy archive transition | Preview and opt-in mechanism, treatment of ambiguous historical entries                     |
+| Goal links                | Direct-link precedence over epic inheritance, portable IDs and rename behavior              |
+| Period snapshots          | Week start, time-zone boundaries, partial weeks, retention and deletion policy              |
+| Agent setup               | Approval channel, provider capability matrix and optional tool distribution                 |
+| Later enhancements        | Explicit cancellation and scope totals, age hints, saved filters and opt-in auto-archive    |
+
+## Per-PR checks
+
+Follow repository instructions. Keep PRs small and link each to a checkbox. Add regression
+tests before behavior changes, update fixtures and [board format](board-format.md) for new
+syntax, and document changed decisions in [decisions.md](decisions.md). Update user guidance,
+EN/RU strings, sample vault and changelog for visible changes. Run `npm run check` and the
+required real-Obsidian e2e suite for UI changes. Record evidence before marking work done.
