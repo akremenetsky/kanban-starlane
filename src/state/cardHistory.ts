@@ -9,6 +9,8 @@ import { Board, CardEvent, CardHistory, Item } from 'src/model/types';
 import { generateInstanceId } from 'src/shared/ids';
 import { moment } from 'src/shared/moment';
 
+import { statusEvent } from '../../packages/core/src/cards';
+
 /** Edits closer together than this are one `edited` event. */
 export const EDIT_MERGE_MS = 2 * 60 * 1000;
 
@@ -199,7 +201,7 @@ export function recordCardHistory(prev: Board, next: Board, at = historyTimestam
 
       if (statusChanged) {
         const mark = p.item.data.checkChar;
-        events.push(mark === ' ' ? { at, type: 'unchecked' } : { at, type: 'checked', mark });
+        events.push(statusEvent(at, mark));
       }
 
       // Archiving may prefix a date and checking may add a done date (Tasks): not edits.

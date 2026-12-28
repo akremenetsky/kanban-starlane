@@ -57,3 +57,31 @@ export function completionDestination(
     ? index
     : -1;
 }
+
+export type StatusTransition =
+  { changed: false } | { changed: true; mark: string; destination: number };
+
+export interface StatusInput {
+  previous: string;
+  mark: string;
+  doneMarks: readonly string[];
+  lanes: Parameters<typeof completionDestination>[0];
+  destination?: string;
+}
+
+/** Hosts resolve recurrence first and apply the resulting mark to the original card only. */
+export function statusTransition(change: StatusInput): StatusTransition {
+  const { previous, mark, doneMarks, lanes, destination } = change;
+  if (previous === mark) return { changed: false };
+  const completed = !doneMarks.includes(previous) && doneMarks.includes(mark);
+  return {
+    changed: true,
+    mark,
+    destination: completed ? completionDestination(lanes, destination) : -1,
+  };
+}
+
+/** Both adapters record the actual mark, including intermediate Tasks statuses. */
+export function statusEvent(at: string, mark: string) {
+  return mark === ' ' ? { at, type: 'unchecked' as const } : { at, type: 'checked' as const, mark };
+}

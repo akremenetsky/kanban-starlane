@@ -1,3 +1,5 @@
+import { toggleCardDone } from 'src/components/Item/cardActions';
+import { getBoardModifiers } from 'src/state/boardModifiers';
 import { describe, expect, it } from 'vitest';
 
 import { changeStatus, readBoard } from '../../../packages/core/src/board';
@@ -44,4 +46,28 @@ it('moves the original card and records both events exactly once for a configure
   expect(board.data.history[cmd.blockId].map((e) => e.type)).toEqual(['moved', 'checked']);
   expect(toMarkdown()).toBe(changed);
   expect(changeStatus(changed, cmd, () => new Date(), false)).toBe(changed);
+});
+
+it('the UI and standalone adapter agree on the destination, status and history order through reopening', async () => {
+  const source = readFixture('boards/completion-rules.md');
+  const { stateManager: manager, view } = await loadBoard(source);
+  const mods = getBoardModifiers(view as any, manager);
+  let markdown = source;
+  for (const done of [true, false]) {
+    const path = done ? [0, 1] : [1, 0];
+    toggleCardDone(manager, mods, manager.state.children[path[0]].children[path[1]], path);
+    markdown = changeStatus(
+      markdown,
+      { blockId: 'k3f9a2', done, actor: 'test', operationId: String(done) },
+      () => new Date(0)
+    );
+    const { board: reloaded } = await loadBoard(markdown);
+    const snapshot = (b: typeof reloaded) => ({
+      lanes: b.children.map((l) => l.children.map((i) => [i.data.blockId, i.data.checkChar])),
+      events: b.data.history.k3f9a2.map(({ type, from, to, mark }) => ({ type, from, to, mark })),
+      epics: b.data.epics,
+      archive: b.data.archive.map((i) => i.data.blockId),
+    });
+    expect(snapshot(reloaded)).toEqual(snapshot(manager.state));
+  }
 });

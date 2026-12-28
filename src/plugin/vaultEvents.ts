@@ -44,10 +44,7 @@ export function registerVaultEvents(plugin: KanbanPlugin) {
       if (file instanceof TFile) {
         const background = plugin.stateManagers.get(file);
         if (background && background.viewSet.size === 0) {
-          plugin.app.vault
-            .read(file)
-            .then((md) => background.applyExternalChange(md))
-            .catch((e) => console.error(e));
+          background.applyExternalChange().catch((e) => console.error(e));
         }
 
         notifyFileChange(file);
