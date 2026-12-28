@@ -10,6 +10,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Compare dated goal measurements in Review and Markdown reports, even without daily plans.
 - An optional [session guard](docs/dev/standalone.md) blocks standalone writes while Starlane is open on the same local copy.
 - Card history shows who made a change when the event includes an actor.
+- Review median calendar days to completion, missing history and planned cards with at least seven days of inactivity.
 - Reconcile today after offline edits, reconsider unfinished tasks and see carried work separately in reviews.
 - Review daily plans by week, month, quarter, half-year or year and copy a Markdown report filtered by board and grouped by goal, list or tag.
 - Open Planning for goals, weekly focus, a daily snapshot and weekly reviews. Pin the week in a sidebar or link cards directly from their board.
@@ -31,6 +32,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Direct goals, weekly focus and today’s tasks follow a moved card even when it needs a new block ID. Daily reports retain the original plan.
 - Moving cards between boards by menu or drag now waits for the destination file before removing the original. Check both files if a transfer is interrupted.
 - Show a long goal with an ellipsis when it has the card header to itself. Tap to read the full goal.
+- Review median calendar days to completion, missing history and planned cards with at least seven days of inactivity.
 - Reconcile today when a referenced board finishes indexing after the planning note.
 
 ## 0.4.0 — 2026-11-21

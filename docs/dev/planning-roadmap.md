@@ -59,10 +59,12 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Interrupted board transfer | Merged #62, 8b31567. 486 Vitest, ten Node tests and docs passed. Unit coverage includes whole lanes, repeated recovery, changed buffers and mismatched edits. interruptedTransfer.e2e.ts reloads after destination persistence with the source still on disk. Both Obsidian versions refuse open files, then finish the removal, preserve the exact copy and follow the weekly link. See [checkpoint](planning-model.md#board-transfer-checkpoint) | Explicit same-device recovery only. Changed files and unreproducible edits require inspection |
 | Recurring tasks and lanes | Merged #63, e46b66c. Both Obsidian versions passed interruptedLane.e2e.ts and the [optional Tasks integration](testing.md#optional-tasks-integration) with Tasks 8.4.0. The destination stays byte-identical and weekly links follow the completed copy. Unit tests cover history on and off and an incorrect replay date. | Only ISO date changes in the title can be reconstructed. Other rewrites require manual review. |
 | Desktop process exit | test/process-transfer-recovery. [Linux crash probe](testing.md#desktop-process-exit) reproduced a missing localStorage entry. A strict IndexedDB transaction precedes desktop board writes. | No power-loss or mobile guarantee. Guard markers require manual review. |
+| Review lead time | feature/review-card-history. Median calendar days from creation to completion, deduplicated by resolved card identity. Tests include reopened cards, alternate DONE marks, a transferred carry-over and missing evidence. | Uses available history and current status definitions. |
+| Inactive work | feature/review-card-history. reviewTiming.e2e.ts on both versions verifies the seven-day list, board selection and aggregate-only export. Unit tests cover restoration and cutoff dates. | Scope is cards in day snapshots, including additions. |
 
-**Next engineering action:** reconcile test/process-transfer-recovery with main.
+**Next engineering action:** reconcile feature/review-card-history with main.
 The owner authorized pushing, opening ordinary PRs and merging after green CI.
-Add history-based lead times and inactivity evidence to period reviews.
+Verify completion routing from linked lists with zero, one and multiple completing lists.
 #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
 
@@ -85,7 +87,7 @@ Do not replay the separate UI worktrees. The combined code is in Git.
 - Planning lives in `src/planning/` and `packages/core/src/planning/`. The UI stores
   snapshots in one note. It reconciles today's final observed status on load. It cannot
   recover unseen intermediate transitions. Verify offline renames and replacement files
-  before marking identity handling complete. Reports still need lead time and inactivity where history is available.
+  before marking identity handling complete. Review timing uses recorded history in the selected snapshots.
 - The installation kit, wizard and recommendations are local. Real delivery, scheduling,
   physical mobile behavior and multi-device sync remain unverified. Keep the ordinary
   installation unchanged and use test profiles only.
@@ -195,6 +197,8 @@ fails explicitly without a partial write.
       measured hours. Test overlapping intervals, missing history and incompatible scales.
 - [x] Capture explanations and next actions, export Markdown for custom board selections
       and surface missing days (planning.e2e.ts and report.test.ts).
+- [x] Show median lead time for distinct cards completed in the period and count missing evidence.
+- [x] Surface open unarchived cards with seven days of inactivity at the review cutoff.
 - [x] Compare numeric and maintenance readings and show missing data explicitly.
 - [ ] Confirm all primary
       flows work on a fresh vault without an agent or CLI.

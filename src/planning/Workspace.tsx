@@ -350,6 +350,7 @@ function Review({ store }: { store: PlanningStore }) {
       </h3>
       {days.length === 0 && <p>{t('No snapshots for this period.')}</p>}
       <Report
+        store={store}
         key={selected.start + selected.end}
         data={data}
         start={selected.start}
