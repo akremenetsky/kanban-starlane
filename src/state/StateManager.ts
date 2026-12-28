@@ -16,6 +16,7 @@ import { pruneEpics } from './cardEpics';
 import { recordCardHistory } from './cardHistory';
 import { pruneRelations } from './cardRelations';
 import { compileSettings } from './compileSettings';
+import type { TransferJournal } from './transferRecovery';
 
 export class StateManager {
   onEmpty: () => void;
@@ -38,6 +39,7 @@ export class StateManager {
   /** Users that need the board while no view has it open (e.g. linked lanes of other boards). */
   backgroundUsers = 0;
   /** Report unambiguous old and new block IDs after both board writes. */
+  transferJournal?: TransferJournal;
   onTransfer?: (destination: string, ids: Map<string, string>) => Promise<void>;
   /** Set by the plugin: other boards may show this lane (linked lanes). */
   onLaneRenamed?: (from: string, to: string) => void;
@@ -257,19 +259,18 @@ export class StateManager {
     }
   }
 
-  setState(state: Board | ((board: Board) => Board), shouldSave: boolean = true) {
+  // A cross-board transfer must know the exact resulting revision before the first write.
+  prepareEdit(next: Board) {
+    if (!this.state || !next || next === this.state || this.hasError()) return next;
+    if (this.getSetting('card-history') !== false) next = recordCardHistory(this.state, next);
+    return pruneEpics(this.state, pruneRelations(this.state, next));
+  }
+
+  setState(state: Board | ((board: Board) => Board), shouldSave: boolean = true, prepared = false) {
     try {
       const oldSettings = this.state?.data.settings;
-      let newState = typeof state === 'function' ? state(this.state) : state;
-
-      // Only changes made in the plugin are recorded; re-parses of the file pass shouldSave=false.
-      if (shouldSave && this.state && newState && newState !== this.state && !this.hasError()) {
-        if (this.getSetting('card-history') !== false) {
-          newState = recordCardHistory(this.state, newState);
-        }
-        newState = pruneRelations(this.state, newState);
-        newState = pruneEpics(this.state, newState);
-      }
+      const input = typeof state === 'function' ? state(this.state) : state;
+      const newState = shouldSave && !prepared ? this.prepareEdit(input) : input;
       const newSettings = newState?.data.settings;
 
       if (oldSettings && newSettings && shouldRefreshBoard(oldSettings, newSettings)) {

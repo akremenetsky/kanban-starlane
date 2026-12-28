@@ -55,11 +55,12 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Guarded shutdown | Merged #59, af9d1b9. 470 Vitest, ten Node tests and docs passed. Pinned run passed 19 specs and four more on isolated reruns. Reproduced early host removal on unload. The CLI now refuses a write during final view save and again while a background board is saving after release. Both supported Obsidian versions passed. Session unit tests cover overlapping promises and failed cleanup | Opt-in, local coordinating writers only. An interrupted shutdown can leave a marker requiring inspection |
 | Consecutive renames | Merged #59, 583cef8. All 23 pinned specs passed in serial and CI passed. On both versions, planning.e2e.ts holds a planning write while the vault renames a loaded board twice. The final path reaches the day and week, the concurrent area remains and restoration still works | Offline renames remain unverified |
 | Rename recovery | Merged #60, 13d7454. 473 Vitest, ten Node tests and docs passed. A conflicting external edit followed by two renames now exposes the retry button. Both Obsidian versions preserve the edited outcome and prose and leave the board untouched. Store tests cover mixed moves, removed references and reused paths | Retry refuses a path occupied by another file |
-| Local planning recovery | fix/persist-planning-retry. 479 Vitest, ten Node tests and docs passed. planningRecovery.e2e.ts reloads Obsidian after failed transfers and renames on both versions. Store tests cover interruption before the write, interruption after commit, replacement files and unreadable storage. See [format](planning-model.md#local-planning-recovery) | Same device and vault. An interrupted board move can still leave a duplicate |
+| Local planning recovery | Merged #61, 7ac4a54. 479 Vitest, ten Node tests and docs passed. planningRecovery.e2e.ts reloads Obsidian after failed transfers and renames on both versions. Store tests cover interruption before the write, interruption after commit, replacement files and unreadable storage. See [format](planning-model.md#local-planning-recovery) | Same device and vault. An interrupted board move can still leave a duplicate |
+| Interrupted board transfer | fix/interrupted-transfer. 486 Vitest, ten Node tests and docs passed. Unit coverage includes whole lanes, repeated recovery, changed buffers and mismatched edits. interruptedTransfer.e2e.ts reloads after destination persistence with the source still on disk. Both Obsidian versions refuse open files, then finish the removal, preserve the exact copy and follow the weekly link. See [checkpoint](planning-model.md#board-transfer-checkpoint) | Explicit same-device recovery only. Changed files and unreproducible edits require inspection |
 
-**Next engineering action:** reconcile fix/persist-planning-retry with main. The owner
+**Next engineering action:** reconcile fix/interrupted-transfer with main. The owner
 authorized pushing, opening ordinary PRs and merging after green CI. Continue section 1
-with interruption between destination and source writes on disposable copies. #48 already contains #44 and #47.
+with real recurring task integrations and whole-lane recovery in Obsidian on disposable copies. #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
 
 ### Where to resume in the code
@@ -72,7 +73,7 @@ Do not replay the separate UI worktrees. The combined code is in Git.
   Keep using disposable copies. A disabled plugin or external editor does not participate.
 - The session guard tracks the final view handoff and in-flight background writes
   through `src/plugin/session.ts`. Test forced process termination separately.
-- Renames now use the transfer queue. Check partial board writes next. A changed
+- Renames now use the transfer queue. Check recurrence and lane transfers next. A changed
   planning note is protected by revision checks and `tests/unit/planning/store.test.ts`
   verifies mapping-only recovery after reload. The UI offers explicit retry after reload.
   Verify forced termination before the planning checkpoint separately. No automatic retry should repeat the board transfer. Check
@@ -110,6 +111,8 @@ Do not replay the separate UI worktrees. The combined code is in Git.
       Preserve external edits and refuse automatic relinking across reused paths.
 - [x] Checkpoint pending link changes before writing the plan. Restore explicit retry
       after restart, isolate planning folders and preserve externally changed notes.
+- [x] Recover the source removal after an interruption between board saves.
+      Verify both revisions and refuse changed files, including an unsaved destination.
 - [ ] Add durable storage coordination. Test repeated commands, simultaneous edits, stale
       files, unsaved views, partial failure during transfers and safe recovery. Prevent
       overwriting newer work. Document limitations of separate synced vault copies.

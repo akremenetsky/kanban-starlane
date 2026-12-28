@@ -2,6 +2,19 @@
 import { Lang } from './en';
 
 const lang: Partial<Lang> = {
+  'Cannot read the transfer log. Check both boards.':
+    'Не удалось прочитать журнал переносов. Проверьте обе доски.',
+  'Run Recover interrupted transfer to check unfinished board moves.':
+    'Есть незавершённые переносы между досками. Выполните команду «Восстановить прерванный перенос».',
+  'Recover interrupted transfer': 'Восстановить прерванный перенос',
+  'No interrupted transfers.': 'Нет прерванных переносов.',
+  'Close both boards first. Finish removes the original only if the saved copy and both versions match. Dismiss only clears the recovery entry.':
+    'Сначала закройте обе доски. При завершении переноса оригинал удалится только после проверки копии и версий обеих досок. Кнопка «Скрыть» удаляет только запись о восстановлении.',
+  'Finish transfer': 'Завершить перенос',
+  'Transfer finished.': 'Перенос завершён.',
+  'Cannot safely finish. Close both boards and check the files and planning folder.':
+    'Не удалось безопасно завершить перенос. Закройте обе доски, проверьте файлы и папку планирования.',
+  Dismiss: 'Скрыть',
   'Open Planning to review and retry the links.':
     'Откройте «Планирование», чтобы проверить и обновить связи.',
   'Check the paths before updating planning links.':

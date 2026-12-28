@@ -95,8 +95,9 @@ export async function transferBetweenBoards(
   source: StateManager,
   destination: StateManager,
   entity: Nestable,
-  insert: () => void,
-  remove: (board: Board) => Board
+  insert: (board: Board) => Board,
+  remove: (board: Board) => Board,
+  linkedSlot = false
 ): Promise<boolean> {
   if (
     !entity ||
@@ -108,33 +109,30 @@ export async function transferBetweenBoards(
     return false;
   const before = source.state;
   const previous = destination.state;
+  let ticket: string | undefined;
   const interrupted = () => {
-    new Notice(t('Transfer interrupted. Check both boards before retrying.'));
+    new Notice(
+      ticket
+        ? t('Run Recover interrupted transfer to check unfinished board moves.')
+        : t('Transfer interrupted. Check both boards before retrying.')
+    );
     return false;
   };
   pendingTransfers.add(entity);
+  const journal = source.transferJournal;
   try {
-    insert();
-    const arrived = destination.state.children.some((lane) =>
+    const inserted = destination.prepareEdit(insert(previous));
+    const arrived = inserted.children.some((lane) =>
       entity.type === DataTypes.Lane
         ? lane.id === entity.id
         : lane.children.some((card) => card.id === entity.id)
     );
-    if (
-      !arrived ||
-      destination.state === previous ||
-      !(await destination.confirmSaved()) ||
-      source.state !== before ||
-      source.hasError()
-    )
-      return interrupted();
+    if (!arrived || inserted === previous) return interrupted();
     const ids = new Map<string, string>();
     if (source.onTransfer) {
       const sent = entity.type === DataTypes.Lane ? entity.children : [entity];
       const arrivedCards = new Map(
-        destination.state.children.flatMap((l) =>
-          l.children.map((i) => [i.id, i.data.blockId] as const)
-        )
+        inserted.children.flatMap((l) => l.children.map((i) => [i.id, i.data.blockId] as const))
       );
       // A duplicate ID, including one in the archive, cannot identify the owner.
       const originals = [...before.children.flatMap((l) => l.children), ...before.data.archive];
@@ -148,13 +146,48 @@ export async function transferBetweenBoards(
         if (id && next && sentIds.has(id)) ids.set(old, next);
       }
     }
-    source.setState(remove);
+    let remaining: Board | undefined;
+    if (journal) {
+      remaining = source.prepareEdit(remove(before));
+      ticket = await journal.begin(
+        source,
+        destination,
+        entity,
+        remaining,
+        inserted,
+        ids,
+        linkedSlot
+      );
+      if (
+        source.state !== before ||
+        destination.state !== previous ||
+        source.hasError() ||
+        destination.hasError()
+      ) {
+        journal.clear(ticket);
+        journal.release(ticket);
+        ticket = undefined;
+        return interrupted();
+      }
+    }
+    destination.setState(inserted, true, true);
+    if (
+      !(await destination.confirmSaved()) ||
+      source.state !== before ||
+      source.hasError() ||
+      destination.state !== inserted
+    )
+      return interrupted();
+    if (remaining) source.setState(remaining, true, true);
+    else source.setState(remove);
     if (source.state === before || !(await source.confirmSaved())) return interrupted();
     if (ids.size) await source.onTransfer(destination.file.path, ids);
+    if (ticket) journal.clear(ticket);
     return true;
   } catch {
     return interrupted();
   } finally {
+    if (ticket) journal.release(ticket);
     pendingTransfers.delete(entity);
   }
 }
@@ -186,41 +219,40 @@ export async function sendCardToLinkedBoard(
     source,
     destination,
     item,
-    () =>
-      destination.setState((board) => {
-        const lane = board.children[laneIndex];
-        const append =
-          (destination.getSetting('new-card-insertion-method') || 'append') === 'append';
-        const dropPath = [laneIndex, append ? lane.children.length : 0];
-        const completed = maybeCompleteForMove(
-          source,
-          sourceBoard,
-          ownPath,
-          destination,
-          board,
-          dropPath,
-          item
-        );
-        replacement = completed.replacement;
+    (board) => {
+      const lane = board.children[laneIndex];
+      const append = (destination.getSetting('new-card-insertion-method') || 'append') === 'append';
+      const dropPath = [laneIndex, append ? lane.children.length : 0];
+      const completed = maybeCompleteForMove(
+        source,
+        sourceBoard,
+        ownPath,
+        destination,
+        board,
+        dropPath,
+        item
+      );
+      replacement = completed.replacement;
 
-        let next = board;
-        let moved = completed.next;
-        if (destination.getSetting('card-history') !== false) {
-          const carried = carryCardHistory(sourceBoard, board, moved, {
-            from: sourceBoard.children[ownPath[0]]?.data.title,
-            to: lane.data.title,
-          });
-          next = carried.destination;
-          moved = carried.item;
-        } else {
-          moved = withFreeBlockId(board, moved);
-        }
-        return insertEntity(next, dropPath, [moved]);
-      }),
+      let next = board;
+      let moved = completed.next;
+      if (destination.getSetting('card-history') !== false) {
+        const carried = carryCardHistory(sourceBoard, board, moved, {
+          from: sourceBoard.children[ownPath[0]]?.data.title,
+          to: lane.data.title,
+        });
+        next = carried.destination;
+        moved = carried.item;
+      } else {
+        moved = withFreeBlockId(board, moved);
+      }
+      return insertEntity(next, dropPath, [moved]);
+    },
     (board) => {
       const next = removeEntity(board, ownPath, replacement);
       // A replacement takes the card's place, so its slot stays.
       return replacement ? next : dropOwnSlot(next, ownPath);
-    }
+    },
+    true
   );
 }

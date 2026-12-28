@@ -10,6 +10,7 @@ import { StateManager } from 'src/state/StateManager';
 import { getBoardModifiers } from 'src/state/boardModifiers';
 import { epicOfMember } from 'src/state/cardEpics';
 import { placements, withBlockIds } from 'src/state/cardHistory';
+import type { TransferContext } from 'src/state/transferRecovery';
 
 import {
   type Activity,
@@ -170,27 +171,36 @@ export class PlanningStore implements PlanCardAccess {
     await leaf.setViewState({ type, active: true });
     await workspace.revealLeaf(leaf);
   }
-  transfer(source: string, destination: string, ids: Map<string, string>) {
-    return this.queueUpdate((folder) => this.transferInFolder(folder, source, destination, ids));
+  transfer(
+    source: string,
+    destination: string,
+    ids: Map<string, string>,
+    period?: TransferContext
+  ) {
+    return this.queueUpdate((folder) =>
+      this.transferInFolder(folder, source, destination, ids, period)
+    );
   }
 
   private async transferInFolder(
     folder: string,
     source: string,
     destination: string,
-    ids: Map<string, string>
+    ids: Map<string, string>,
+    period?: TransferContext
   ) {
-    if (!this.configured || this.stopped) return;
     while (this.writing !== undefined) await this.writing;
-    if (this.stopped || folder !== this.folder) return;
+    if (period && (this.stopped || period.folder !== this.folder || folder !== this.folder))
+      throw Error('Planning folder changed');
+    if (!this.configured || this.stopped || folder !== this.folder) return;
     const moves = Array.from(ids, ([from, to]) => ({
       from: { board: source, blockId: from },
       to: { board: destination, blockId: to },
     }));
     await this.persistLocation(folder, {
       moves,
-      week: this.start,
-      day: this.today,
+      week: period?.week ?? this.start,
+      day: period?.day ?? this.today,
       file: this.plugin.app.vault.getFileByPath(destination) ?? undefined,
     });
   }
