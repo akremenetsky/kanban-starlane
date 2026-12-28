@@ -21,12 +21,17 @@ import { PlanningStore, same } from './store';
 
 function Progress({ entries }: { entries: PlannedCard[] }) {
   const summary = workload(entries);
-  return (
-    <small>
-      {t('Cards')} · {summary.cards} · {summary.totals.map((q) => q.amount).join(' + ')}{' '}
-      {summary.totals.length ? t('Points by scale') : ''} · {t('Unestimated')} · {summary.missing}
-    </small>
-  );
+  const points = summary.totals.filter((q) => q.unit === 'points');
+  const minutes = summary.totals.find((q) => q.unit === 'minutes');
+  const parts = [
+    t('Cards') + ' · ' + summary.cards,
+    ...(points.length
+      ? [t('Points by scale') + ' · ' + points.map((q) => q.amount).join(' / ')]
+      : []),
+    ...(minutes ? [t('Estimated minutes') + ' · ' + minutes.amount] : []),
+    t('Unestimated') + ' · ' + summary.missing,
+  ];
+  return <small>{parts.join('  •  ')}</small>;
 }
 function Task({ store, card, title }: { store: PlanningStore; card: CardRef; title?: string }) {
   const live = store.describe(card);

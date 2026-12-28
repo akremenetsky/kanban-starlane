@@ -28,11 +28,17 @@ describe('Planning workspace', function () {
     await browser.$(cls('planning-tab-goals')).click();
     await browser.$(cls('planning-new')).click();
     await browser.$(cls('planning-outcome')).setValue('Release the prototype');
+    await browser.$('input[name="start"]').setValue('12');
+    await browser.$('input[name="target"]').setValue('2');
+    await browser.$('input[name="measurement"]').setValue('8');
     await browser.$(cls('planning-save')).scrollIntoView({ block: 'center' });
     await browser.$(cls('planning-save')).waitForStable();
     await browser.$(cls('planning-save')).click();
     await waitForFile(path, (md) => md.includes('Release the prototype'));
+    await browser.$(cls('planning-new')).waitForDisplayed();
+    expect(await browser.$(cls('planning-grid')).getText()).toContain('Baseline 12 → Target 2');
     await browser.$(cls('planning-tab-day')).click();
+    expect(await browser.$(cls('planning')).getText()).not.toMatch(/·\s*·/);
     async function chooseCard(board: string, title: string) {
       await browser.$(cls('planning-choose')).click();
       for (const query of [board, title]) {

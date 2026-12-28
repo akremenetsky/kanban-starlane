@@ -310,11 +310,7 @@ export function Goals({ store }: { store: PlanningStore }) {
             area = data.areas.find((a) => a.id === goal.areaId),
             m = goal.metric;
           const target =
-            m.kind === 'numeric' || m.kind === 'cumulative'
-              ? m.target
-              : m.kind === 'weekly'
-                ? p.weeks
-                : undefined;
+            m.kind === 'cumulative' ? m.target : m.kind === 'weekly' ? p.weeks : undefined;
           return (
             <article key={goal.id}>
               <small>
@@ -335,6 +331,11 @@ export function Goals({ store }: { store: PlanningStore }) {
                   {target !== undefined ? ' / ' + target : ''}{' '}
                   {'unit' in m ? m.unit : kinds()[m.kind]}
                 </b>
+              )}
+              {m.kind === 'numeric' && (
+                <small>
+                  {t('Baseline')} {m.start} → {t('Target')} {m.target}
+                </small>
               )}
               {p.bar !== undefined && <progress max={1} value={p.bar} />}
               {p.thisWeek !== undefined && m.kind === 'weekly' && (

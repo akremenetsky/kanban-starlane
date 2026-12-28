@@ -153,6 +153,7 @@ const lang: Partial<Lang> = {
   Planning: 'Планирование',
   'Planning is unavailable. Retry after refreshing.':
     'Планирование недоступно. Обновите и повторите.',
+  'Estimated minutes': 'Оценка в минутах',
   'Points by scale': 'Баллы по шкалам',
   Quarter: 'Квартал',
   'Reconsider last week': 'Пересмотреть прошлую неделю',

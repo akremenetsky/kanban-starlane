@@ -152,6 +152,7 @@ const en = {
   Planning: 'Planning',
   'Planning is unavailable. Retry after refreshing.':
     'Planning is unavailable. Retry after refreshing.',
+  'Estimated minutes': 'Estimated minutes',
   'Points by scale': 'Points by scale',
   Quarter: 'Quarter',
   'Reconsider last week': 'Reconsider last week',

@@ -38,16 +38,34 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Integration | Merged #48, 9d15559, feature/planning-integration, includes the work from #44 and #47. 438 Vitest and seven Node tests passed. 42 Obsidian specs passed across both versions during integration. Docs build passed | CI passed. Check UI permissions and mobile coverage |
 | Background revisions | 9ac57c1 on top of #48. 441 Vitest, seven Node tests and 21 pinned Obsidian specs passed. Tests cover a restore with and without notification and an older read resolving late | Standalone writers still have no lock shared with live Obsidian |
 | Shared status decisions | Merged #49, 95cbbdc, 442 Vitest and eight Node tests. Core statusTransition and statusEvent used by both hosts. UI and standalone fixture agree through reopening | Custom Tasks execution remains host-only. No live CLI writer support |
-| Period reviews | #50, 58e03e6, feature/planning-reports. 443 Vitest, eight Node tests, 21 pinned specs, expanded two-board review spec on both versions and docs build passed | Markdown preview and clipboard export with day and group totals. Historical metrics, lead times and stalled work remain open |
-| Daily reconciliation | fix/day-reconciliation. 445 Vitest, eight Node tests, 42 Obsidian specs and docs build passed locally. Reconcile current day at load, suggest previous open work and count carry-over. No invented historical events | Test delayed indexing and multi-device edits separately |
+| Period reviews | Merged #50, 58e03e6, feature/planning-reports. 443 Vitest, eight Node tests, 21 pinned specs, expanded two-board review spec on both versions and docs build passed | Markdown preview and clipboard export with day and group totals. Historical metrics, lead times and stalled work remain open |
+| Daily reconciliation | Merged #51, a0ffc80, fix/day-reconciliation. 445 Vitest, eight Node tests, 42 Obsidian specs and docs build passed locally. Reconcile current day at load, suggest previous open work and count carry-over. No invented historical events | Test delayed indexing and multi-device edits separately |
+| Planning labels and filter focus | fix/planning-labels. 445 Vitest, eight Node tests, 42 Obsidian specs and focused filter checks on both versions. Russian sample planning and board smoke checks passed in the isolated vault | Confirm final CI status before merging |
 
-**Next engineering action:** reconcile the latest planning PRs with GitHub. #48 already
-contains the changes from #44 and #47. Continue from the merged main or the latest
-unmerged branch. Check the current limitation in [standalone](standalone.md) before
-implementing coordination for a running Obsidian host. Test unsaved views and a delayed
-writer against a disposable vault. Keep the plugin install unchanged.
-Do not infer completion from an archive or invent completion timestamps.
-Physical mobile validation and real delivery are still unverified.
+**Next engineering action:** check the status of `fix/planning-labels`, then
+continue section 1 from the latest merged main. #48 already contains #44 and #47.
+Do not replay the separate UI worktrees. The combined code is in Git.
+
+### Where to resume in the code
+
+- The desktop UI writes open boards through `src/view/KanbanView.tsx` and
+  `src/state/StateManager.ts`. A debounced save may still be pending when the disk revision
+  matches. Background boards use `Vault.process` with an expected revision. The CLI and
+  MCP use `packages/cli/src/commands.ts` and coordinate only with each other.
+- Start with a disposable test of a pending UI edit and a concurrent external command.
+  Require the second operation to be refused or serialized without losing either revision.
+  Verify after closing and reopening the file. Do not assume that two independent locks
+  are sufficient. Keep standalone writes limited to a closed test copy until this passes.
+  Existing regression coverage lives in `backgroundBoard.test.ts`, `standalone.test.ts`
+  and `tests/core/commands.test.mjs`. See [standalone limits](standalone.md).
+- Planning lives in `src/planning/` and `packages/core/src/planning/`. The UI stores
+  snapshots in one note. It reconciles today's final observed status on load. It cannot
+  recover unseen intermediate transitions. Verify delayed indexing, transfers and renames
+  before marking identity handling complete. Reports still need historical metric changes,
+  lead time and inactivity where history is available.
+- The installation kit, wizard and recommendations are local. Real delivery, scheduling,
+  physical mobile behavior and multi-device sync remain unverified. Keep the ordinary
+  installation unchanged and use test profiles only.
 
 ## 1. Independent core first
 
