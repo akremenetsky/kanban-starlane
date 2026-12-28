@@ -40,6 +40,16 @@ dragging and archiving cards still work without a plan.
   If a concurrent change prevents saving, reopen the current note and check it before retrying.
   Avoid simultaneous edits from another device or a standalone tool.
 
+## Repair links after moving a card
+
+If both boards saved but the plan could not update, open **Planning** before closing
+Obsidian or reloading the plugin. Check the source and destination shown in the notice.
+Choose **Retry planning links** to reread the plan and update the links. This action
+does not move the cards again. If the note is damaged, restore its planning block first.
+
+The retry list lasts for this session only. After a restart, check the destination card
+and its goal and weekly focus manually. Keep a backup before repairing the planning note.
+
 ## Share a period review
 
 In **Review**, select a week, month, quarter, half-year or year by choosing a date in it.

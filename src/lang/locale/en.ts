@@ -1,6 +1,11 @@
 // English
 
 const en = {
+  'Card moved. Open Planning to retry the links before closing Obsidian.':
+    'Card moved. Open Planning to retry the links before closing Obsidian.',
+  'The cards moved, but planning links still need updating. Retry before closing Obsidian.':
+    'The cards moved, but planning links still need updating. Retry before closing Obsidian.',
+  'Retry planning links': 'Retry planning links',
   'Carried over': 'Carried over',
   'Reconsider unfinished work': 'Reconsider unfinished work',
   'Markdown report': 'Markdown report',

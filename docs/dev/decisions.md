@@ -3,6 +3,13 @@
 Short records of decisions that shape the project. Newest first. Add an entry when a
 decision is not obvious from the code (format changes, dependencies, trade-offs).
 
+## 2026-12-28 — Recover planning links separately
+
+After a confirmed transfer, the two boards already contain the intended result. Retrying
+the transfer could duplicate the card. Keep failed planning updates in order per folder,
+reread the latest note and apply the mappings with a revision check on explicit retry.
+The queue lasts until plugin unload. Durable crash recovery remains open.
+
 ## 2026-11-21 — Epics in a hidden block
 
 Step 6 of [card-roadmap.md](card-roadmap.md). Same choice as for relations (product owner):

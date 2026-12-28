@@ -42,7 +42,7 @@ it('leaves a concurrently edited plan untouched and can reapply only the mapping
   expect(app.vault.contents.get(path)).toBe(external);
   expect(store.data.weeks[0].outcomes[0].cards).toEqual([card]);
   await store.refresh();
-  await move();
+  await store.retryMoves();
   expect(app.vault.contents.get(path)).toContain('New notes');
   expect(store.data.weeks[0].outcomes[0].cards).toEqual([target]);
 });
@@ -51,3 +51,32 @@ vi.mock('obsidian', async (importOriginal) => ({
   ...(await importOriginal<typeof import('obsidian')>()),
   normalizePath: (path: string) => path,
 }));
+
+it('retries only pending planning references, preserving new text and later moves', async () => {
+  const { store, app, md, move } = await setup();
+  app.vault.contents.set(path, 'Updated\n' + md);
+  await move();
+  expect(store.pendingMoves).toHaveLength(1);
+  await store.transfer(target.board, 'C.md', new Map([[target.blockId, 'third']]));
+  app.vault.contents.set(path, 'Broken note');
+  await store.retryMoves();
+  expect(store.pendingMoves.length).toBeGreaterThan(0);
+  expect(app.vault.contents.get(path)).toBe('Broken note');
+  app.vault.contents.set(path, 'Latest\n' + md);
+  await Promise.all([store.retryMoves(), store.retryMoves()]);
+  expect(store.pendingMoves).toHaveLength(0);
+  expect(store.data.weeks[0].outcomes[0].cards).toEqual([{ board: 'C.md', blockId: 'third' }]);
+  expect(app.vault.contents.get(path)).toContain('Latest');
+  expect(app.vault.writes.map((w: { path: string }) => w.path)).toEqual([path]);
+});
+
+it('keeps chained moves in order while the initial write fails', async () => {
+  const { store, app, move, md } = await setup();
+  app.vault.contents.set(path, 'External\n' + md);
+  await Promise.all([
+    move(),
+    store.transfer(target.board, 'Next.md', new Map([[target.blockId, 'next']])),
+  ]);
+  await store.retryMoves();
+  expect(store.data.weeks[0].outcomes[0].cards).toEqual([{ board: 'Next.md', blockId: 'next' }]);
+});
