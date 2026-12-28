@@ -79,7 +79,7 @@ different revisions. Avoid editing synced copies during recovery.
 
 ## Good to know
 
-- Linked cards are shown on boards, not in the table view.
+- Board and list views include linked cards. The table shows only cards stored in its own file.
 - Renaming or moving a board, or renaming a list through the plugin, keeps links working. If a
   linked board or list can't be found (for example, renamed in markdown), the list shows
   *Linked list not found*; link it again from the list menu.

@@ -199,6 +199,10 @@ const en = {
   'Score (0–1)': 'Score (0–1)',
   'Set up planning': 'Set up planning',
   'Show linear pace': 'Show linear pace',
+  'This table shows cards from this board only. Switch to board or list view to see linked cards.':
+    'This table shows cards from this board only. Switch to board or list view to see linked cards.',
+  'Hiding planning controls keeps goals, weekly focus and daily tracking active.':
+    'Hiding planning controls keeps goals, weekly focus and daily tracking active.',
   'Show planning on cards': 'Show planning on cards',
   'Slightly behind': 'Slightly behind',
   'Start day': 'Start day',

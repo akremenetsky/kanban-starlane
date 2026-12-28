@@ -7,6 +7,14 @@ board header, or the command palette:
 - **View as table** — one row per card, with columns you can sort and filter.
 - **View as list** — a flat, vertical list of every list and its cards.
 
+All three views use the same file. Board and list views also show cards from
+[linked lists](linked-lists.md). The table includes only this file's cards.
+Switch back to the board or list to work with linked cards.
+
+Turning off **Show planning on cards** hides planning controls in the board and list.
+Weekly focus and goals are preserved. Completing a planned card still updates the day plan,
+even when the card belongs to another board.
+
 ![The view switcher menu](../assets/view-switcher-menu.png)
 ![Table view](../assets/view-table.png)
 ![List view](../assets/view-list.png)

@@ -12,8 +12,10 @@ import { Icon } from 'src/components/Icon/Icon';
 import { IntersectionObserverContext } from 'src/components/context';
 import { c } from 'src/components/helpers';
 import { IntersectionObserverHandler } from 'src/dnd/managers/ScrollManager';
+import { t } from 'src/lang/helpers';
 import { Board } from 'src/model/types';
 import { StateManager } from 'src/state/StateManager';
+import { readLinkedLanes } from 'src/state/linkedLanes';
 
 import { fuzzyAnyFilter, useTableColumns } from './helpers';
 
@@ -93,6 +95,8 @@ export function TableView({
 }) {
   const { bindObserver, context } = useIntersectionObserver();
   const { data, columns, state, setSorting } = useTableColumns(boardData, stateManager);
+  const linked = readLinkedLanes(boardData.data.settings);
+  const hasLinks = boardData.children.some((lane) => linked[lane.data.title]?.sources?.length);
   const table = useReactTable({
     data,
     columns,
@@ -144,6 +148,13 @@ export function TableView({
 
   return (
     <div className={`markdown-rendered ${c('table-wrapper')}`} ref={bindObserver}>
+      {hasLinks && (
+        <div className={c('table-scope')}>
+          {t(
+            'This table shows cards from this board only. Switch to board or list view to see linked cards.'
+          )}
+        </div>
+      )}
       <IntersectionObserverContext.Provider value={context}>
         <table style={tableStyle}>
           <thead>
