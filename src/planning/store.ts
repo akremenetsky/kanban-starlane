@@ -336,6 +336,8 @@ export class PlanningStore implements PlanCardAccess {
     for (const path of paths) await this.load(path);
     this.dirtyDay = true;
     await this.syncDay();
+    // A metadata event may already have started the same reconciliation.
+    while (this.writing !== undefined) await this.writing;
     this.notify();
   }
 
@@ -428,13 +430,15 @@ export class PlanningStore implements PlanCardAccess {
     const card = { board, blockId };
     const found = this.locate(card);
     const epic = found && epicOfMember(found.manager.state, found.item);
+    const direct = this.data.links.find((l) => same(l.card, card));
     const link =
-      this.data.links.find((l) => same(l.card, card)) ??
+      direct ??
       (epic && this.data.links.find((l) => l.card.board === board && l.card.blockId === epic.id));
     return {
       focus: this.week.outcomes.some((o) => o.cards.some((c) => same(c, card))),
       goal: this.data.goals.find((g) => g.id === link?.goalId)?.outcome,
       goalId: link?.goalId,
+      inherited: !!link && !direct,
     };
   }
 

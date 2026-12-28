@@ -48,9 +48,10 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Cross-board drag | Merged #55, 326ec16. 456 Vitest, ten Node tests and 22 pinned specs. Drag and menu share the destination-first check. Tested with the destination save held in a second pane, on both Obsidian versions. Unit coverage includes whole lanes and an unrelated destination change | CI passed. Recovery after a crash can still require duplicate inspection |
 | Planning transfers | Merged #56, 1d385d8. 463 Vitest, ten Node tests, all 22 pinned specs, focused tests on both versions and docs build passed. A linked menu transfer with an occupied destination ID retains goal and weekly focus. After reload, completing the task from Today checks only the moved card. Original day and events keep their original identity. Both Obsidian versions passed the focused case. See [locations](planning-model.md#card-locations-after-a-board-transfer) | CI passed. Planning is a separate third write |
 | View subscriptions | Merged #56, 1d385d8. Traced a blank tab to a second loadFile call for the same file with no subsequent setViewData. Keep the portal registered. The three-step reproduction passed on both Obsidian versions. Unit tests also cover missed registration, stale teardown and retained subscriptions | CI passed on both versions |
-| Retry planning links | fix/retry-planning-location. 465 Vitest, ten Node tests, 22 pinned specs, focused recovery checks on both versions and docs build passed. A forced planning failure after the board writes exposes a recovery button in Planning. The test checks that board contents remain unchanged. Store tests cover consecutive transfers, malformed notes and external prose | The pending list is in memory and scoped to the planning folder. A restart clears it |
+| Retry planning links | Merged #57, 9ef6d4b. 465 Vitest, ten Node tests, 22 pinned specs, focused recovery checks on both versions and docs build passed. A forced planning failure after the board writes exposes a recovery button in Planning. The test checks that board contents remain unchanged. Store tests cover consecutive transfers, malformed notes and external prose | The pending list is in memory and scoped to the planning folder. A restart clears it |
+| Linked epic goal labels | fix/linked-epic-goal. 465 Vitest, ten Node tests, docs and focused tests on both versions passed. linkedPlanning.e2e.ts covers a member dragged between linked lanes, overriding the inherited goal and dragging the card from its owner into another board. An unrelated card with the same ID keeps its own goal | Existing epic membership remains local to its board |
 
-**Next engineering action:** check `fix/retry-planning-location`, then
+**Next engineering action:** check `fix/linked-epic-goal`, then
 continue section 1 from the latest merged main. #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
 
@@ -62,7 +63,7 @@ Do not replay the separate UI worktrees. The combined code is in Git.
   MCP use `packages/cli/src/commands.ts` and share an optional guarded session with the plugin.
   See `writerGuard.e2e.ts`, `session.test.ts` and `tests/core/commands.test.mjs`.
   Keep using disposable copies. A disabled plugin or external editor does not participate.
-- Next, exercise epic members and linked sources through cross-board drag. A changed
+- Next, verify owner renames and unavailable linked files. A changed
   planning note is protected by revision checks and `tests/unit/planning/store.test.ts`
   verifies mapping-only recovery after reload. The UI offers an explicit retry in the same session.
   Verify recovery after a crash separately. No automatic retry should repeat the board transfer. Check
@@ -145,6 +146,8 @@ fails explicitly without a partial write.
       open-ended periods and goals spanning different horizons.
 - [x] Prefer direct links over epic inheritance and count qualifying activity once per owning
       board and block ID in the core (planning.test.ts).
+- [x] Verify inherited and direct labels on linked epic members, movement within the
+      owner and a cross-board drag with another card sharing the same ID.
 - [ ] Verify the complete cross-board activity flow in the plugin.
       Test board renames, transfers, missing sources and unrelated tasks sharing a title.
 - [ ] Add recurring and cumulative goals, maintenance ranges and milestones. Verify that

@@ -98,6 +98,15 @@ describe('Offline edits', () => {
   it('reconciles only today when loading a plan after an offline completion', async () => {
     await resetWorkspace();
     await obsidianPage.resetVault();
+    // This case checks immediate reconciliation. Late indexing has its own test below.
+    await browser.waitUntil(() =>
+      browser.executeObsidian(({ app }) =>
+        Boolean(
+          app.metadataCache.getFileCache(app.vault.getFileByPath('Boards/Tagged.md'))
+            ?.frontmatter?.['kanban-starlane']
+        )
+      )
+    );
     const path = 'Reload/Planning.md';
     const onReady = await browser.executeObsidian(async ({ app }, path) => {
       const board = 'Boards/Tagged.md';

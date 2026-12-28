@@ -5,7 +5,7 @@ import { epicOfCard, epicOfMember } from 'src/state/cardEpics';
 /** Scoped to one vault. Linked cards always use their owning board's file path. */
 export interface PlanCardAccess {
   enabled?: boolean;
-  get(board: string, blockId: string): { focus: boolean; goal?: string };
+  get(board: string, blockId: string): { focus: boolean; goal?: string; inherited?: boolean };
   toggle(board: string, blockId: string): Promise<void>;
   assign(board: string, blockId: string): Promise<void>;
   subscribe(cb: () => void): () => void;
@@ -23,7 +23,7 @@ export function resolvePlan(board: Board, item: Item, file: string, get: PlanCar
   return {
     focus: own.focus,
     goal: own.goal ?? inherited,
-    inherited: !!inherited,
+    inherited: own.inherited === true || !!inherited,
     epic: epic ? JSON.stringify([file, epic.id]) : undefined,
     epicTitle: epic?.item.data.titleRaw.split('\n')[0],
   };

@@ -27,7 +27,9 @@ dragging and archiving cards still work without a plan.
 - Global settings choose the week start and default goal period. Each goal can use its own
   dates. Hiding planning on cards leaves the Planning tab and its data available.
 - **Choose a goal** links a card to an outcome. A direct link takes precedence over
-  an epic. Choose the event option only if completing that card counts toward the metric.
+  an epic. Open the epic label on a member to see whether the goal comes from
+  the epic or the card itself. This also works on linked boards.
+  Choose the event option only if completing that card counts toward the metric.
   Each distinct occurrence needs its own card. History must be enabled to count events.
 - References use the original board path and a Markdown block ID. Linking may add an ID.
   A missing or ambiguous card cannot be checked from Planning. Use the board to resolve it.
