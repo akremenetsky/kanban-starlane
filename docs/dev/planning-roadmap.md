@@ -5,6 +5,40 @@ the intended behavior. This roadmap starts on 2026-12-28. The interactive mockup
 decisions and do not count as shipped features. Each checkbox is a reviewable slice, which
 may take several PRs. Check it only after the stated behavior is verified.
 
+## Session handoff
+
+Last checkpoint 2026-12-28. Read this section first when resuming. Read [the spec](planning.md)
+before making product decisions. Work in **obsidian-kanban**, never the sibling simple-kanban.
+Use only the project's test vault and disposable fixtures. Never read, write or install into
+the owner's personal vault. Run `unset OBSIDIAN_PLUGIN_DIR` before any build or test.
+Do not contact real agents, schedule messages, publish packages, tag or release as part
+of the roadmap. Use isolated test profiles. Keep ordinary plugin installation unchanged.
+
+1. Check `git status -sb`, `git worktree list`, `git fetch origin`, `gh pr list` and
+   `gh pr checks NUMBER`. Worktrees under /tmp may disappear. Recover committed work by
+   branch or hash. Never clean unrelated untracked notes, mockups or screenshots.
+2. Reconcile the table below with GitHub. Preserve completed work, inspect failed job logs
+   and finish pending integrations before duplicating a slice. Changes in parallel branches
+   may need localization, changelog and command registration conflict resolution.
+3. Continue the first unchecked slice with outstanding work. Keep the evidence and next action
+   below current even when a checkbox is only partially implemented. Record commits or PRs,
+   checks run and unverified boundaries. Only check off a slice when its exit criteria pass.
+   Use ordinary PRs and merge only after green CI under the owner's authorization.
+
+| Delivery | Evidence at checkpoint | Remaining work |
+| --- | --- | --- |
+| Specification and core workspace | Merged #41 and #42, shared card sizes, move policy, JSON codec, Node tests | Continue extracting shared operations |
+| Secretary materials | #43, 4bca942, provider prompts and tests | Check rerun of quick actions and date e2e |
+| Card overflow | #44, 57a3814, 379 tests and 18 local Obsidian specs | Check CI and outstanding device/theme coverage |
+| Planning model | #45, e686157 and da3fc58, 398 tests after scanner fixes | Integrate note codec with UI, verify CI |
+| Standalone commands | #46, 9b6d8d7, 388 Vitest and seven Node tests | See [limits](standalone.md) on that branch. No live-writer or multi-file guarantee |
+| UI in progress | feature/card-focus, feature/planning-view, feature/secretary-ui | Integrate shared card access, recommendations in planning view and bilingual UI. Check each branch for latest commits |
+
+**Next engineering action:** verify pending PRs and implement the opt-in archive/completion
+transition, then compare UI and standalone changes. Preserve existing board defaults. Exercise
+stale writes, recurrence, status classification and actual Obsidian reload. Live editors,
+cross-file recovery, physical mobile validation and real delivery are still unverified.
+
 ## 1. Independent core first
 
 - [x] Establish workspace packages and a host-independent TypeScript core. Keep the plugin
