@@ -9,7 +9,15 @@ import { dropOwnSlot } from './linkedMove';
 
 const key = 'kanban-starlane:board-transfers:v1';
 export type TransferContext = { folder: string; week: string; day: string };
+interface Occurrence {
+  dates: [number, string][];
+  mark: string;
+  blockId?: string;
+  at?: string;
+}
+
 export interface TransferRecord {
+  occurrence?: Occurrence;
   id: string;
   source: string;
   destination: string;
@@ -28,6 +36,57 @@ async function revision(md: string) {
   return Array.from(new Uint8Array(bytes), (n) => n.toString(16).padStart(2, '0')).join('');
 }
 
+function validOccurrence(value: Occurrence) {
+  return (
+    value &&
+    typeof value.mark === 'string' &&
+    /^.$/u.test(value.mark) &&
+    (value.blockId === undefined ||
+      (typeof value.blockId === 'string' && /^[a-zA-Z0-9-]+$/.test(value.blockId))) &&
+    (value.at === undefined ||
+      (typeof value.at === 'string' && Number.isFinite(Date.parse(value.at)))) &&
+    Array.isArray(value.dates) &&
+    value.dates.length > 0 &&
+    value.dates.every(
+      (pair) =>
+        Array.isArray(pair) &&
+        pair.length === 2 &&
+        Number.isSafeInteger(pair[0]) &&
+        pair[0] >= 0 &&
+        typeof pair[1] === 'string' &&
+        /^\d{4}-\d{2}-\d{2}$/.test(pair[1])
+    )
+  );
+}
+
+// Keep only changed dates, never a title or a Tasks command to run again after reload.
+function occurrenceEdit(
+  before: Board,
+  after: Board,
+  [lane, index]: number[]
+): Occurrence | undefined {
+  const old = before.children[lane].children;
+  const current = after.children[lane]?.children;
+  if (old.length !== current?.length) return;
+  const previous = old[index].data.titleRaw;
+  const { titleRaw, checkChar: mark, blockId } = current[index].data;
+  const dates: Occurrence['dates'] = [];
+  const restored = titleRaw.replace(/\d{4}-\d{2}-\d{2}/g, (date, offset: number) => {
+    const original = previous.slice(offset, offset + date.length);
+    if (original !== date && /^\d{4}-\d{2}-\d{2}$/.test(original)) {
+      dates.push([offset, date]);
+      return original;
+    }
+    return date;
+  });
+  if (restored !== previous) return;
+  const at = blockId
+    ? after.data.history?.[blockId]?.find((event) => event.type === 'created')?.at
+    : undefined;
+  const edit = { dates, mark, blockId, at };
+  return validOccurrence(edit) ? edit : undefined;
+}
+
 function valid(record: TransferRecord) {
   return (
     record &&
@@ -41,6 +100,8 @@ function valid(record: TransferRecord) {
     Array.isArray(record.position) &&
     [1, 2].includes(record.position.length) &&
     record.position.every((i) => Number.isSafeInteger(i) && i >= 0) &&
+    (record.occurrence === undefined ||
+      (record.position.length === 2 && validOccurrence(record.occurrence))) &&
     typeof record.linkedSlot === 'boolean' &&
     (!record.collapsed ||
       (Array.isArray(record.collapsed) && record.collapsed.every((v) => typeof v === 'boolean'))) &&
@@ -120,6 +181,7 @@ export class TransferJournal {
       planning: this.context?.(),
     };
     if (lane) record.collapsed = remaining.data.settings['list-collapse'];
+    else record.occurrence = occurrenceEdit(board, remaining, position);
     if (!valid(record)) throw Error('Invalid transfer');
     this.app.saveLocalStorage(key, [...this.all(), record]);
     this.active.add(record.id);
@@ -159,11 +221,22 @@ export async function recoverSource(
   }
   if (current !== record.before) throw Error('Changed source');
   const snapshot = manager.state;
-  let next = removeEntity(snapshot, record.position);
-  if (record.linkedSlot) next = dropOwnSlot(next, record.position);
+  const edit = record.occurrence;
+  let replacement;
+  if (edit) {
+    const [lane, index] = record.position;
+    let title = snapshot.children[lane].children[index].data.titleRaw;
+    for (const [offset, date] of edit.dates)
+      title = title.slice(0, offset) + date + title.slice(offset + date.length);
+    replacement = update(manager.getNewItem(title, edit.mark), {
+      data: { blockId: { $set: edit.blockId } },
+    });
+  }
+  let next = removeEntity(snapshot, record.position, replacement);
+  if (record.linkedSlot && !replacement) next = dropOwnSlot(next, record.position);
   if (record.collapsed)
     next = update(next, { data: { settings: { 'list-collapse': { $set: record.collapsed } } } });
-  const result = manager.parser.boardToMd(manager.prepareEdit(next));
+  const result = manager.parser.boardToMd(manager.prepareEdit(next, edit?.at));
   if ((await revision(result)) !== record.after) throw Error('Cannot reproduce source edit');
   if ((await vault.read(destination)) !== copy) throw Error('Changed destination');
   const stamp = destination.stat?.mtime;

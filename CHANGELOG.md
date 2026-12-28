@@ -6,7 +6,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 ## Unreleased
 
 ### Added
-- Recover interrupted transfers between board files without inserting the destination card again.
+- Recover interrupted transfers between board files without inserting the destination card again. Restore the next Tasks occurrence when only dates in the title changed.
 - Compare dated goal measurements in Review and Markdown reports, even without daily plans.
 - An optional [session guard](docs/dev/standalone.md) blocks standalone writes while Starlane is open on the same local copy.
 - Card history shows who made a change when the event includes an actor.

@@ -57,13 +57,19 @@ the source is saved, you may see two copies. Do not drag the card again.
    original. It leaves the saved destination and its history untouched. If the
    source change already reached disk, only the remaining links need attention.
 
+For a repeating Tasks card, recovery can restore the next occurrence on the
+source board when only dates in the title changed. It uses the dates calculated
+during the move, even if you recover on a later day. The weekly link follows the
+completed card. Starlane does not ask Tasks to complete it again.
+
 If a file changed, the copy is missing or the original edit cannot be reproduced,
 finish manually after backing up both files. Check the active planning folder
 and any [planning links](planning.md). **Dismiss** forgets the local recovery entry
 without editing either file. Use it only once you have checked the result.
 
 The recovery log stays on this device. It stores file paths, positions, version
-checks and IDs. Clearing local app data removes it. Other devices may have
+checks and IDs. For repeats it can also store changed dates, checkbox status
+and the creation time of the next occurrence. Clearing local app data removes it. Other devices may have
 different revisions. Avoid editing synced copies during recovery.
 
 ## Good to know
