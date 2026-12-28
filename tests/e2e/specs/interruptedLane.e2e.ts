@@ -6,7 +6,12 @@ import { holdTransfer, resumeTransfer } from '../transfer';
 it('recovers an entire lane after interruption between board writes', async () => {
   const { source, destination, original } = await holdTransfer();
   await dragCardUntil(
-    async () => lane(0).$(cls('lane-grip')),
+    async () => {
+      // On the minimum installer the grip can still be empty after both lists render.
+      const grip = lane(0).$(cls('lane-grip'));
+      await grip.$('svg').waitForDisplayed();
+      return grip;
+    },
     async () => lane(3).$(cls('lane-header-wrapper')),
     'above',
     async () => (await readFile(destination)).includes('First card ^inter1')
