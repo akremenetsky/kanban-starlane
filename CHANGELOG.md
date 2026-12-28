@@ -3,6 +3,12 @@
 All notable changes to Kanban Starlane. Kanban Starlane is a modified version of the
 [Kanban plugin](https://github.com/mgmeyers/obsidian-kanban) by Matthew Meyers (2.0.51).
 
+## Unreleased
+
+### Added
+- Optional [secretary prompts](agent-kit/README.md) for Hermes, OpenClaw and other agents.
+  Plan a day or review a week from a summary without granting access to boards.
+
 ## 0.4.0 — 2026-11-21
 
 ### Added
