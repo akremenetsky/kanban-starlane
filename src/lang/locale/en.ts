@@ -244,6 +244,8 @@ const en = {
   'Keep archived tasks open': 'Keep archived tasks open',
   'Unfinished archived cards will no longer advance epics and may block tasks again.':
     'Unfinished archived cards will no longer advance epics and may block tasks again.',
+  'Epics with lower progress': 'Epics with lower progress',
+  'Additional blocked cards': 'Additional blocked cards',
   'Unchecked in archive': 'Unchecked in archive',
   'Archive completed cards': 'Archive completed cards',
   'Something went wrong': 'Something went wrong',

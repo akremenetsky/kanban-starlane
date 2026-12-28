@@ -22,6 +22,7 @@ import {
   TagSortSettingTemplate,
 } from 'src/model/types';
 import { generateInstanceId } from 'src/shared/ids';
+import { archiveImpact } from 'src/state/archiveImpact';
 
 import { cleanUpDateSettings, renderDateSettings } from './DateColorSettings';
 import { cleanupMetadataSettings, renderMetadataSettings } from './MetadataSettings';
@@ -125,17 +126,15 @@ function renderGeneral(ctx: SettingsContext) {
         ],
         defaultValue: '',
       });
-      const count = board.data.archive.filter(
-        (item) => !(board.data.doneMarks?.includes(item.data.checkChar) ?? item.data.checked)
-      ).length;
+      const impact = archiveImpact(board);
       toggleSetting(ctx, 'separate-archive', {
         name: t('Keep archived tasks open'),
-        desc:
-          t('Unfinished archived cards will no longer advance epics and may block tasks again.') +
-          ' ' +
-          t('Unchecked in archive') +
-          ' · ' +
-          String(count),
+        desc: [
+          t('Unfinished archived cards will no longer advance epics and may block tasks again.'),
+          t('Unchecked in archive') + ' · ' + impact.unfinished,
+          t('Epics with lower progress') + ' · ' + impact.epics,
+          t('Additional blocked cards') + ' · ' + impact.blocked,
+        ].join('  '),
         defaultValue: false,
       });
     }
