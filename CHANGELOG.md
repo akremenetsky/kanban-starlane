@@ -6,6 +6,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 ## Unreleased
 
 ### Added
+- Refresh open boards and daily plans when Tasks completion statuses change.
 - Defer unrelated metadata refreshes during board transfers so they do not interrupt a move.
 - Wait for the local desktop recovery record before writing either board. Recover interrupted transfers between board files without inserting the destination card again. Restore the next Tasks occurrence when only dates in the title changed.
 - Compare dated goal measurements in Review and Markdown reports, even without daily plans.

@@ -49,13 +49,16 @@ function actionButton(
   focus?: boolean
 ): ActionButton | null {
   switch (action) {
-    case 'done':
+    case 'done': {
+      const done =
+        stateManager.state.data.doneMarks?.includes(item.data.checkChar) ?? item.data.checked;
       return {
         icon: 'lucide-check',
-        label: item.data.checked ? t('Mark as not done') : t('Mark as done'),
-        pressed: item.data.checked,
+        label: done ? t('Mark as not done') : t('Mark as done'),
+        pressed: done,
         run: () => toggleCardDone(stateManager, boardModifiers, item, path),
       };
+    }
     case 'focus':
       if (focus === undefined) return null;
       return {

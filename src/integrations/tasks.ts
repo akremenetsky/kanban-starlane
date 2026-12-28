@@ -2,6 +2,7 @@
  * Integration with the Obsidian Tasks plugin (obsidian-tasks-plugin).
  * All access to Tasks internals goes through this module.
  */
+import { around } from 'monkey-around';
 import { App, Plugin, TFile } from 'obsidian';
 import { Item } from 'src/model/types';
 
@@ -31,12 +32,102 @@ export function getTasksPlugin(app: App): TasksPlugin | null {
   return app.plugins.plugins['obsidian-tasks-plugin'] ?? null;
 }
 
-// Tasks exposes no settings API; its editor suggest holds a reference to them.
+// Tasks replaces its settings object on save. The editor suggestion can still
+// point to the startup version, so retain only the committed status definitions.
+const savedStatuses = new WeakMap<TasksPlugin, TasksSettings['statusSettings']>();
+
+function statusesFrom(data: unknown) {
+  if (!data || typeof data !== 'object' || !('statusSettings' in data)) return;
+  const statuses = data.statusSettings as TasksSettings['statusSettings'];
+  if (!statuses || !Array.isArray(statuses.coreStatuses) || !Array.isArray(statuses.customStatuses))
+    return;
+  const copy = (list: TaskStatus[]) =>
+    list.map(({ symbol, type, nextStatusSymbol }) => ({ symbol, type, nextStatusSymbol }));
+  if (
+    ![...statuses.coreStatuses, ...statuses.customStatuses].every(
+      (s) => s && typeof s.symbol === 'string' && typeof s.type === 'string'
+    )
+  )
+    return;
+  return {
+    coreStatuses: copy(statuses.coreStatuses),
+    customStatuses: copy(statuses.customStatuses),
+  };
+}
+
+export function watchTaskStatuses(app: App, refresh: () => void) {
+  let current: TasksPlugin | null = null;
+  let detach: (() => void) | undefined;
+  let generation = 0;
+  let stopped = false;
+  let marks: string | undefined;
+  function publish() {
+    const next = JSON.stringify(taskDoneMarks(app));
+    if (next === marks) return;
+    marks = next;
+    refresh();
+  }
+  function disconnect() {
+    generation++;
+    detach?.();
+    detach = undefined;
+    if (current) savedStatuses.delete(current);
+    current = null;
+  }
+  function check() {
+    if (stopped) return;
+    const tasks = getTasksPlugin(app);
+    if (tasks === current) return;
+    disconnect();
+    current = tasks;
+    if (tasks) {
+      const accept = (data: unknown, revision: number) => {
+        if (revision !== generation || tasks !== getTasksPlugin(app)) return;
+        const statuses = statusesFrom(data);
+        if (!statuses) return;
+        savedStatuses.set(tasks, statuses);
+        publish();
+      };
+      const revision = generation;
+      detach = around(tasks, {
+        saveData(next) {
+          return async function (this: TasksPlugin, data: unknown) {
+            await next.call(this, data);
+            if (current !== tasks) return;
+            try {
+              accept(data, ++generation);
+            } catch (error) {
+              // A Starlane observer must never turn a successful Tasks save into a rejection.
+              console.error(error);
+            }
+          };
+        },
+      });
+      void tasks
+        .loadData()
+        .then((data: unknown) => accept(data, revision))
+        .catch(() => {
+          /* Keep the editor suggestion fallback. */
+        });
+    }
+    publish();
+  }
+  return {
+    check,
+    stop: () => {
+      stopped = true;
+      disconnect();
+    },
+  };
+}
+
 function getTasksPluginSettings(app: App): TasksSettings | undefined {
   const suggest = app.workspace.editorSuggest.suggests.find(
     (s) => (s.settings as TasksSettings | undefined)?.taskFormat
   );
-  return suggest?.settings;
+  const saved = savedStatuses.get(getTasksPlugin(app));
+  const original: TasksSettings | undefined = suggest?.settings;
+  return saved ? { ...original, statusSettings: saved } : original;
 }
 
 function findStatus(settings: TasksSettings | undefined, test: (s: TaskStatus) => boolean) {

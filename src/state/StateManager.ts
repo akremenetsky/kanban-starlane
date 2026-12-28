@@ -3,7 +3,7 @@ import { App, Notice, TFile } from 'obsidian';
 import { useEffect, useState } from 'preact/compat';
 import { FRONTMATTER_KEY } from 'src/constants';
 import { getDefaultDateFormat, getDefaultTimeFormat } from 'src/integrations/dateFormats';
-import { isTaskDone } from 'src/integrations/tasks';
+import { isTaskDone, taskDoneMarks } from 'src/integrations/tasks';
 import { t } from 'src/lang/helpers';
 import { Board, BoardTemplate, Item } from 'src/model/types';
 import { BaseFormat, ListFormat } from 'src/parsers/ListFormat';
@@ -454,13 +454,43 @@ export class StateManager {
 
   private metadataHolds = 0;
   private refreshPending = false;
+  private statusesPending = false;
+
+  refreshTaskStatuses() {
+    if (this.metadataHolds) {
+      this.statusesPending = true;
+      return;
+    }
+    if (!this.state || this.hasError()) return;
+    const before = this.state.data.doneMarks;
+    const doneMarks = taskDoneMarks(this.app);
+    if (JSON.stringify(before) === JSON.stringify(doneMarks)) return;
+    // Preserve IDs, active edits and card history. Memoized card components need
+    // a new item reference only for marks whose interpretation changed.
+    const children = this.state.children.map((lane) => {
+      let changed = false;
+      const items = lane.children.map((item) => {
+        const mark = item.data.checkChar;
+        if (before?.includes(mark) === doneMarks?.includes(mark)) return item;
+        changed = true;
+        return { ...item };
+      });
+      return changed ? { ...lane, children: items } : lane;
+    });
+    this.setState({ ...this.state, children, data: { ...this.state.data, doneMarks } }, false);
+  }
 
   // A reparse for another note replaces the board object even when its bytes
   // are unchanged. Real edits and external board changes must still invalidate a move.
   deferMetadataRefresh() {
     this.metadataHolds++;
     return () => {
-      if (--this.metadataHolds === 0 && this.refreshPending) {
+      if (--this.metadataHolds !== 0) return;
+      if (this.statusesPending) {
+        this.statusesPending = false;
+        this.refreshTaskStatuses();
+      }
+      if (this.refreshPending) {
         this.refreshPending = false;
         void this.reparseBoardFromMd();
       }
