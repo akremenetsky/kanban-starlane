@@ -17,7 +17,7 @@ import { generateInstanceId } from 'src/shared/ids';
 import { moment } from 'src/shared/moment';
 import { KanbanView } from 'src/view/KanbanView';
 
-import { completionDestination } from '../../packages/core/src/cards';
+import { statusTransition } from '../../packages/core/src/cards';
 import { StateManager } from './StateManager';
 import { addToEpic, markEpic, removeFromEpic, setEpicColor, unmarkEpic } from './cardEpics';
 import { withBlockIds } from './cardHistory';
@@ -60,20 +60,18 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
   function afterEdit(board: Board, path: Path, replacements: Item[]) {
     const original = getEntityFromPath<Item>(board, path);
     const edited = insertEntity(removeEntity(board, path), path, replacements);
-    const destination = completionDestination(
-      board.children.map((l) => l.data),
-      board.data.settings['completion-destination']
-    );
-    if (destination < 0 || destination === path[0]) return edited;
     const index = replacements.findIndex((i) => i.id === original.id);
-    const done = board.data.doneMarks ?? [getTaskStatusDone(stateManager.app)];
-    if (
-      index < 0 ||
-      done.includes(original.data.checkChar) ||
-      !done.includes(replacements[index].data.checkChar)
-    )
+    if (index < 0) return edited;
+    const transition = statusTransition({
+      previous: original.data.checkChar,
+      mark: replacements[index].data.checkChar,
+      doneMarks: board.data.doneMarks ?? [getTaskStatusDone(stateManager.app)],
+      lanes: board.children.map((l) => l.data),
+      destination: board.data.settings['completion-destination'],
+    });
+    if (!transition.changed || transition.destination < 0 || transition.destination === path[0])
       return edited;
-    return moveEntity(edited, [path[0], path[1] + index], [destination, 0]);
+    return moveEntity(edited, [path[0], path[1] + index], [transition.destination, 0]);
   }
   const appendArchiveDate = (item: Item) => {
     const archiveDateFormat = stateManager.getSetting('archive-date-format');

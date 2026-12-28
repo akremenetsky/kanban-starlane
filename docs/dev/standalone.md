@@ -4,8 +4,10 @@ Run `npm run build:tools` from the repository. The ordinary Obsidian plugin need
 these tools. The standalone adapter currently supports listing top-level cards and completing
 or reopening an ordinary card with a unique block ID. Use an isolated copy of the board with
 Obsidian closed. A board using custom Tasks behavior requires the host. Do not enable the
-adapter on such boards. It does not run other plugins, move between lanes or read global
-Obsidian preferences.
+adapter on such boards. For ordinary tasks it honors a board's optional completion destination.
+It can move the card to the top of a uniquely named completing list on the same board.
+Reopening leaves it there. Arbitrary moves, linked transfers and global Obsidian
+preferences remain unsupported.
 
 Create a policy outside the agent's writable files and launch the adapter with a fixed
 configuration path. Grant only the listed boards. In a trusted terminal, for example:

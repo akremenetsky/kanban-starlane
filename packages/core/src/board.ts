@@ -1,7 +1,7 @@
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { parse } from 'yaml';
 
-import { completionDestination } from './cards.js';
+import { statusEvent, statusTransition } from './cards.js';
 import { isRecordOfArrays, jsonBlock } from './jsonBlock.js';
 
 interface Event {
@@ -154,15 +154,19 @@ export function changeStatus(
   }
   // Only a recorded retry can succeed against an older revision.
   if (!revisionMatches) throw Error('Stale revision');
-  const mark = cmd.done ? 'x' : ' ';
-  if (card.mark === mark) return source;
-  let changed = source.slice(0, card.offset) + mark + source.slice(card.offset + 1);
   const destination =
     'completion-destination' in options ? options['completion-destination'] : undefined;
-  const target =
-    cmd.done && typeof destination === 'string'
-      ? lanes[completionDestination(lanes, destination)]
-      : undefined;
+  const transition = statusTransition({
+    previous: card.mark,
+    mark: cmd.done ? 'x' : ' ',
+    doneMarks: ['x'],
+    lanes,
+    destination: typeof destination === 'string' ? destination : undefined,
+  });
+  if (!transition.changed) return source;
+  const { mark } = transition;
+  let changed = source.slice(0, card.offset) + mark + source.slice(card.offset + 1);
+  const target = lanes[transition.destination];
   const move = target && target.title !== card.lane;
   if (move) {
     const begin = card.offset - 3;
@@ -187,7 +191,7 @@ export function changeStatus(
   history[cmd.blockId] = [
     ...(Object.prototype.hasOwnProperty.call(history, cmd.blockId) ? history[cmd.blockId] : []),
     ...(move ? [{ at, type: 'moved', from: card.lane, to: target.title, actor: cmd.actor }] : []),
-    { at, type, ...(cmd.done ? { mark } : {}), actor: cmd.actor, operationId: cmd.operationId },
+    { ...statusEvent(at, mark), actor: cmd.actor, operationId: cmd.operationId },
   ];
   const eol = source.includes('\r\n') ? '\r\n' : '\n';
   const block = historyCodec.toCodeblock(history, undefined).slice(2).split('\n').join(eol);

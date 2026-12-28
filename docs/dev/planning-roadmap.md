@@ -36,7 +36,8 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Tour and secretary | 2cdf818, 20 local Obsidian specs | Merged into integration working tree with planning recommendations. Verify both locales and consent boundaries |
 | Workspace | dd1acb7, 19 local Obsidian specs | Today, week, goals and review. Day sync and reopened tasks verified together in planning.e2e.ts |
 | Integration | #48, 9d15559, feature/planning-integration, includes the work from #44 and #47. 438 Vitest and seven Node tests passed. 42 Obsidian specs passed across both versions during integration. Docs build passed | Check CI on the final revision, UI permissions and mobile coverage |
-| Background revisions | fix/background-revisions on top of #48. Tests cover a restore with and without notification and an older read resolving late | Standalone writers still have no lock shared with live Obsidian |
+| Background revisions | 9ac57c1 on top of #48. 441 Vitest, seven Node tests and 21 pinned Obsidian specs passed. Tests cover a restore with and without notification and an older read resolving late | Standalone writers still have no lock shared with live Obsidian |
+| Shared status decisions | fix/background-revisions, core statusTransition and statusEvent used by both hosts. UI and standalone fixture agree through reopening | Custom Tasks execution remains host-only. No live CLI writer support |
 
 **Next engineering action:** resume on `fix/background-revisions` or the merged main.
 Inspect GitHub status before resuming. Both #44 and #47 had intermittent failures opening

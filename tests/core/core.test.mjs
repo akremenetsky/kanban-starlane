@@ -6,6 +6,7 @@ import {
   jsonBlock,
   parseSizeTag,
   sizeTotals,
+  statusTransition,
 } from '../../packages/core/dist/index.js';
 
 test('core loads without Obsidian, DOM or prototype patches', () => {
@@ -27,4 +28,22 @@ test('ordinary moves preserve status and completion lanes respect a custom done 
   assert.equal(completionChange(true, false, true), false);
   assert.equal(completionChange(false, true, false), true);
   assert.equal(completionChange(false, true, true), undefined);
+});
+
+test('completion selects a unique flagged list only on entry into a done status', () => {
+  const lanes = [
+    { title: 'Ship', shouldMarkItemsComplete: true },
+    { title: 'Closed', shouldMarkItemsComplete: true },
+  ];
+  const input = { previous: '/', mark: 'D', doneMarks: ['D', 'x'], lanes, destination: 'Closed' };
+  assert.deepEqual(statusTransition(input), { changed: true, mark: 'D', destination: 1 });
+  assert.deepEqual(statusTransition({ ...input, previous: 'D' }), { changed: false });
+  assert.equal(statusTransition({ ...input, previous: 'x' }).destination, -1);
+  assert.equal(statusTransition({ ...input, lanes: [...lanes, lanes[1]] }).destination, -1);
+  assert.equal(statusTransition({ ...input, lanes: [] }).destination, -1);
+  assert.deepEqual(statusTransition({ ...input, previous: 'x', mark: ' ' }), {
+    changed: true,
+    mark: ' ',
+    destination: -1,
+  });
 });
