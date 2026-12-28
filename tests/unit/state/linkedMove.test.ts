@@ -130,7 +130,9 @@ describe('sendCardToLinkedBoard', () => {
   it('moves the card to the end of the lane found by title and keeps its history', async () => {
     const src = await a();
     const dst = await b();
-    expect(sendCardToLinkedBoard(src.stateManager, dst.stateManager, [0, 0], target)).toBe(true);
+    expect(await sendCardToLinkedBoard(src.stateManager, dst.stateManager, [0, 0], target)).toBe(
+      true
+    );
 
     expect(titles(src.stateManager.state, 0)).toEqual(['o1']);
     expect(titles(dst.stateManager.state, 1)).toEqual(['x1', 'o0']);
@@ -142,7 +144,9 @@ describe('sendCardToLinkedBoard', () => {
   it('keeps the card when the lane is gone in the other board', async () => {
     const src = await a();
     const dst = await b('## B\n\n- [ ] x0');
-    expect(sendCardToLinkedBoard(src.stateManager, dst.stateManager, [0, 0], target)).toBe(false);
+    expect(await sendCardToLinkedBoard(src.stateManager, dst.stateManager, [0, 0], target)).toBe(
+      false
+    );
 
     expect(titles(src.stateManager.state, 0)).toEqual(['o0', 'o1']);
     expect(titles(dst.stateManager.state, 0)).toEqual(['x0']);
@@ -152,7 +156,9 @@ describe('sendCardToLinkedBoard', () => {
     const src = await a();
     const dst = await b();
     dst.stateManager.setError(new Error('broken'));
-    expect(sendCardToLinkedBoard(src.stateManager, dst.stateManager, [0, 0], target)).toBe(false);
+    expect(await sendCardToLinkedBoard(src.stateManager, dst.stateManager, [0, 0], target)).toBe(
+      false
+    );
     expect(titles(src.stateManager.state, 0)).toEqual(['o0', 'o1']);
   });
 
@@ -168,7 +174,7 @@ describe('sendCardToLinkedBoard', () => {
       { path: 'D1.md' }
     );
     const dst = await b('## A\n\n- [ ] x1 ^x1');
-    sendCardToLinkedBoard(src.stateManager, dst.stateManager, [0, 0], target);
+    await sendCardToLinkedBoard(src.stateManager, dst.stateManager, [0, 0], target);
     expect(readLinkedLanes(src.stateManager.state.data.settings).A.order).toEqual([
       'self',
       'D2.md#^x1',

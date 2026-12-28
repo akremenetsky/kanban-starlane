@@ -5,7 +5,7 @@
  */
 import update from 'immutability-helper';
 import { Notice } from 'obsidian';
-import { Path } from 'src/dnd/types';
+import { Nestable, Path } from 'src/dnd/types';
 import { getEntityFromPath, insertEntity, removeEntity } from 'src/dnd/util/data';
 import { t } from 'src/lang/helpers';
 import { Board, DataTypes, Item } from 'src/model/types';
@@ -88,22 +88,70 @@ export function dropOwnSlot(board: Board, ownPath: Path): Board {
   });
 }
 
+const pendingTransfers = new WeakSet<Nestable>();
+
+/** Commit the destination first, then remove only from the original source snapshot. */
+export async function transferBetweenBoards(
+  source: StateManager,
+  destination: StateManager,
+  entity: Nestable,
+  insert: () => void,
+  remove: (board: Board) => Board
+): Promise<boolean> {
+  if (
+    !entity ||
+    source === destination ||
+    source.hasError() ||
+    destination.hasError() ||
+    pendingTransfers.has(entity)
+  )
+    return false;
+  const before = source.state;
+  const previous = destination.state;
+  const interrupted = () => {
+    new Notice(t('Transfer interrupted. Check both boards before retrying.'));
+    return false;
+  };
+  pendingTransfers.add(entity);
+  try {
+    insert();
+    const arrived = destination.state.children.some((lane) =>
+      entity.type === DataTypes.Lane
+        ? lane.id === entity.id
+        : lane.children.some((card) => card.id === entity.id)
+    );
+    if (
+      !arrived ||
+      destination.state === previous ||
+      !(await destination.confirmSaved()) ||
+      source.state !== before ||
+      source.hasError()
+    )
+      return interrupted();
+    source.setState(remove);
+    if (source.state === before || !(await source.confirmSaved())) return interrupted();
+    return true;
+  } catch {
+    return interrupted();
+  } finally {
+    pendingTransfers.delete(entity);
+  }
+}
+
 /**
  * Send the own card at `ownPath` of `source` to the lane `target` of `destination`. The other
- * board gets it first and is checked before the card leaves this one, so a failure can only
- * leave a duplicate, never lose the card. Completion rules and history follow a drag to
- * another board. Returns whether the card was moved.
+ * board must persist its copy before the source is removed. The two writes
+ * are not atomic. Completion rules and history follow a drag to another board.
  */
-export function sendCardToLinkedBoard(
+export async function sendCardToLinkedBoard(
   source: StateManager,
   destination: StateManager,
   ownPath: Path,
   target: LinkedMoveTarget
-): boolean {
+): Promise<boolean> {
   const sourceBoard = source.state;
   const item = getEntityFromPath<Item>(sourceBoard, ownPath);
   if (item?.type !== DataTypes.Item) return false;
-
   // The lane is found by title again: the board may have changed since the menu opened.
   const laneIndex = destination.state?.children.findIndex((l) => l.data.title === target.lane);
   if (laneIndex === undefined || laneIndex < 0 || destination.hasError()) {
@@ -113,46 +161,45 @@ export function sendCardToLinkedBoard(
 
   let replacement: Item | undefined;
 
-  destination.setState((board) => {
-    const lane = board.children[laneIndex];
-    const append = (destination.getSetting('new-card-insertion-method') || 'append') === 'append';
-    const dropPath = [laneIndex, append ? lane.children.length : 0];
-    const completed = maybeCompleteForMove(
-      source,
-      sourceBoard,
-      ownPath,
-      destination,
-      board,
-      dropPath,
-      item
-    );
-    replacement = completed.replacement;
+  return transferBetweenBoards(
+    source,
+    destination,
+    item,
+    () =>
+      destination.setState((board) => {
+        const lane = board.children[laneIndex];
+        const append =
+          (destination.getSetting('new-card-insertion-method') || 'append') === 'append';
+        const dropPath = [laneIndex, append ? lane.children.length : 0];
+        const completed = maybeCompleteForMove(
+          source,
+          sourceBoard,
+          ownPath,
+          destination,
+          board,
+          dropPath,
+          item
+        );
+        replacement = completed.replacement;
 
-    let next = board;
-    let moved = completed.next;
-    if (destination.getSetting('card-history') !== false) {
-      const carried = carryCardHistory(sourceBoard, board, moved, {
-        from: sourceBoard.children[ownPath[0]]?.data.title,
-        to: lane.data.title,
-      });
-      next = carried.destination;
-      moved = carried.item;
-    } else {
-      moved = withFreeBlockId(board, moved);
+        let next = board;
+        let moved = completed.next;
+        if (destination.getSetting('card-history') !== false) {
+          const carried = carryCardHistory(sourceBoard, board, moved, {
+            from: sourceBoard.children[ownPath[0]]?.data.title,
+            to: lane.data.title,
+          });
+          next = carried.destination;
+          moved = carried.item;
+        } else {
+          moved = withFreeBlockId(board, moved);
+        }
+        return insertEntity(next, dropPath, [moved]);
+      }),
+    (board) => {
+      const next = removeEntity(board, ownPath, replacement);
+      // A replacement takes the card's place, so its slot stays.
+      return replacement ? next : dropOwnSlot(next, ownPath);
     }
-    return insertEntity(next, dropPath, [moved]);
-  });
-
-  const arrived = destination.state.children[laneIndex]?.children.some((i) => i.id === item.id);
-  if (!arrived) {
-    new Notice(t('Could not move the card: the list was not found in the other board'));
-    return false;
-  }
-
-  source.setState((board) => {
-    const next = removeEntity(board, ownPath, replacement);
-    // A replacement takes the card's place, so its slot stays.
-    return replacement ? next : dropOwnSlot(next, ownPath);
-  });
-  return true;
+  );
 }

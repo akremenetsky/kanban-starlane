@@ -183,11 +183,36 @@ describe('linked lanes', function () {
     await openBoard(D1);
     await expectEventually(async () => (await cardTitles(0)).length, 4);
 
+    // Delay the destination write and inspect the real source view before releasing it.
+    await browser.executeObsidian(({ app }, destination) => {
+      const vault = app.vault;
+      const process = vault.process;
+      vault.process = async function (file, update, options) {
+        if (file.path === destination) {
+          vault.process = process;
+          await new Promise<void>((resolve) => {
+            (vault as any).resumeTransfer = resolve;
+          });
+        }
+        return process.call(vault, file, update, options);
+      };
+    }, D2);
     await (await card(0, 'D1_A_0')).$(cls('item-postfix-button')).click();
     const item = await browser.$('.menu-item-title=Move to board: Work');
     await item.waitForDisplayed();
     await item.click();
 
+    await browser.waitUntil(() =>
+      browser.executeObsidian(({ app }) => Boolean((app.vault as any).resumeTransfer))
+    );
+    const kept = await browser.executeObsidian(({ app }) => {
+      const view = app.workspace.getLeavesOfType('kanban-starlane')[0].view as any;
+      const kept = view.getViewData().includes('- [ ] D1_A_0');
+      (app.vault as any).resumeTransfer();
+      delete (app.vault as any).resumeTransfer;
+      return kept;
+    });
+    expect(kept).toBe(true);
     await waitForFile(D2, (md) => /- \[ \] D2_A_1\n- \[ \] D1_A_0/.test(md));
     await waitForFile(D1, (md) => !md.includes('- [ ] D1_A_0'));
     // The card is now a linked one: it shows after the other linked cards, with the stripe.

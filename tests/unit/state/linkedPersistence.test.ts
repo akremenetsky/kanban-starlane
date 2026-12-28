@@ -1,0 +1,104 @@
+import { sendCardToLinkedBoard, transferBetweenBoards } from 'src/state/linkedMove';
+import { expect, it, vi } from 'vitest';
+
+import { board } from '../../setup/fixtures';
+import { loadBoard } from '../../setup/harness';
+
+const target = { file: 'Target.md', lane: 'A', laneIndex: 0 };
+async function pair() {
+  const start = board('kanban-starlane: board', '## A\n\n- [ ] Keep me ^card1\n- [ ] Another');
+  const end = board('kanban-starlane: board', '## A\n\n- [ ] Existing');
+  const src = await loadBoard(start, { path: 'Source.md', contents: { 'Source.md': start } });
+  const dst = await loadBoard(end, { path: target.file, contents: { [target.file]: end } });
+  dst.stateManager.retain();
+  dst.stateManager.unregisterView(dst.stateManager.getAView());
+  const send = () => sendCardToLinkedBoard(src.stateManager, dst.stateManager, [0, 0], target);
+  return { src, dst, send, start, end };
+}
+
+it('keeps the source when the background destination refuses the write', async () => {
+  const { src, dst, send, start, end } = await pair();
+  vi.spyOn(dst.app.vault, 'process').mockRejectedValueOnce(new Error('Disk full'));
+  expect(await send()).toBe(false);
+  expect(src.view.data).toBe(start);
+  expect(dst.app.vault.contents.get(target.file)).toBe(end);
+});
+
+it('keeps the source and the newer destination revision on conflict', async () => {
+  const { src, dst, send, start, end } = await pair();
+  const external = end.replace('Existing', 'Newer');
+  dst.app.vault.contents.set(target.file, external);
+  expect(await send()).toBe(false);
+  expect(src.view.data).toBe(start);
+  expect(dst.app.vault.contents.get(target.file)).toBe(external);
+});
+
+it('does not remove a different card if the source is reordered during the write', async () => {
+  const { src, dst, send } = await pair();
+  const pending = send();
+  const before = src.board;
+  const lane = before.children[0];
+  src.stateManager.setState({
+    ...before,
+    children: [{ ...lane, children: [...lane.children].reverse() }],
+  });
+  expect(await pending).toBe(false);
+  expect(src.view.data).toContain('Another');
+  expect(src.view.data).toContain('Keep me');
+  expect(dst.app.vault.contents.get(target.file)).toContain('Keep me ^card1');
+});
+
+it('leaves a recoverable destination copy if saving the source fails', async () => {
+  const { src, dst, send, start } = await pair();
+  vi.spyOn(src.app.vault, 'modify').mockRejectedValueOnce(new Error('Disk full'));
+  expect(await send()).toBe(false);
+  expect(src.app.vault.contents.get('Source.md')).toBe(start);
+  const persisted = dst.app.vault.contents.get(target.file);
+  expect(persisted).toContain('Keep me ^card1');
+  const reopened = await loadBoard(persisted, { path: target.file });
+  expect(reopened.board.data.history.card1.at(-1)).toMatchObject({
+    type: 'moved',
+    board: 'Source.md',
+  });
+});
+
+it('ignores a double click while the first transfer is awaiting storage', async () => {
+  const { src, dst, send } = await pair();
+  const first = send();
+  expect(await send()).toBe(false);
+  expect(await first).toBe(true);
+  expect(src.app.vault.contents.get('Source.md')).not.toContain('Keep me');
+  expect(dst.app.vault.contents.get(target.file).match(/Keep me/g)).toHaveLength(1);
+});
+
+it('requires the transferred entity itself, even if another update was saved', async () => {
+  const { src, dst, start } = await pair();
+  const remove = vi.fn(() => src.board);
+  expect(
+    await transferBetweenBoards(
+      src.stateManager,
+      dst.stateManager,
+      src.board.children[0].children[0],
+      () => dst.stateManager.setState({ ...dst.board }),
+      remove
+    )
+  ).toBe(false);
+  expect(remove).not.toHaveBeenCalled();
+  expect(src.view.data).toBe(start);
+});
+
+it('verifies a whole lane before removing it from the original board', async () => {
+  const { src, dst } = await pair();
+  const lane = src.board.children[0];
+  expect(
+    await transferBetweenBoards(
+      src.stateManager,
+      dst.stateManager,
+      lane,
+      () => dst.stateManager.setState({ ...dst.board, children: [...dst.board.children, lane] }),
+      (board) => ({ ...board, children: [] })
+    )
+  ).toBe(true);
+  expect(dst.app.vault.contents.get(target.file)).toContain('Keep me ^card1');
+  expect(src.app.vault.contents.get('Source.md')).not.toContain('Keep me');
+});

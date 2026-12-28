@@ -165,7 +165,42 @@ describe('card history', function () {
     // Lanes of both views: Basic Todo, Doing, Done, then Work A, B, C.
     await expectEventually(() => cardTitles(3), ['D2_A_0', 'D2_A_1']);
 
+    await browser.executeObsidian(({ app }) => {
+      const view = app.workspace
+        .getLeavesOfType('kanban-starlane')
+        .map((leaf) => leaf.view as any)
+        .find((v) => v.file.path === 'Boards/Work.md');
+      const save = view.save;
+      let gate: Promise<void>;
+      view.save = async function (clear?: boolean) {
+        gate ??= new Promise<void>((resolve) => {
+          view.resumeTransfer = resolve;
+        });
+        await gate;
+        view.save = save;
+        return save.call(view, clear);
+      };
+    });
     await dragCard(await card(0, 'First card'), await card(3, 'D2_A_0'), 'above');
+    await browser.waitUntil(() =>
+      browser.executeObsidian(({ app }) =>
+        app.workspace
+          .getLeavesOfType('kanban-starlane')
+          .some((leaf) => Boolean((leaf.view as any).resumeTransfer))
+      )
+    );
+    const kept = await browser.executeObsidian(({ app }) => {
+      const views = app.workspace
+        .getLeavesOfType('kanban-starlane')
+        .map((leaf) => leaf.view as any);
+      const source = views.find((v) => v.file.path === 'Boards/Basic.md');
+      const destination = views.find((v) => v.file.path === 'Boards/Work.md');
+      const kept = source.getViewData().includes('First card');
+      destination.resumeTransfer();
+      delete destination.resumeTransfer;
+      return kept;
+    });
+    expect(kept).toBe(true);
 
     const work = await waitForFile('Boards/Work.md', (md) =>
       md.includes('"board":"Boards/Basic.md"')
