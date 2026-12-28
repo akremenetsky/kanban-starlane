@@ -1,4 +1,4 @@
-import { sendCardToLinkedBoard } from 'src/state/linkedMove';
+import { sendCardToLinkedBoard, transferBetweenBoards } from 'src/state/linkedMove';
 import { expect, it, vi } from 'vitest';
 
 import { board } from '../../setup/fixtures';
@@ -69,4 +69,36 @@ it('ignores a double click while the first transfer is awaiting storage', async 
   expect(await first).toBe(true);
   expect(src.app.vault.contents.get('Source.md')).not.toContain('Keep me');
   expect(dst.app.vault.contents.get(target.file).match(/Keep me/g)).toHaveLength(1);
+});
+
+it('requires the transferred entity itself, even if another update was saved', async () => {
+  const { src, dst, start } = await pair();
+  const remove = vi.fn(() => src.board);
+  expect(
+    await transferBetweenBoards(
+      src.stateManager,
+      dst.stateManager,
+      src.board.children[0].children[0],
+      () => dst.stateManager.setState({ ...dst.board }),
+      remove
+    )
+  ).toBe(false);
+  expect(remove).not.toHaveBeenCalled();
+  expect(src.view.data).toBe(start);
+});
+
+it('verifies a whole lane before removing it from the original board', async () => {
+  const { src, dst } = await pair();
+  const lane = src.board.children[0];
+  expect(
+    await transferBetweenBoards(
+      src.stateManager,
+      dst.stateManager,
+      lane,
+      () => dst.stateManager.setState({ ...dst.board, children: [...dst.board.children, lane] }),
+      (board) => ({ ...board, children: [] })
+    )
+  ).toBe(true);
+  expect(dst.app.vault.contents.get(target.file)).toContain('Keep me ^card1');
+  expect(src.app.vault.contents.get('Source.md')).not.toContain('Keep me');
 });

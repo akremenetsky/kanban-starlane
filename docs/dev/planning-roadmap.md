@@ -44,7 +44,8 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Goal labels and late boards | Merged #53, 0e99adf. 446 Vitest and eight Node tests. Focused planning tests on both versions. Russian sample board verified. A lone goal shows an ellipsis and opens its full text. A late synced board reconciles completion and reopening exactly once | CI passed. Verify changes across devices |
 | Offline replay and attribution | #54, 462025a. Actual CLI processes completed and retried a disposable board. Both Obsidian versions opened the result, displayed the recorded actor and preserved the original event through a UI reopen and reload | The copy crosses into the test vault after CLI exit. No live command delivery |
 | Cooperative session guard | #54, e27da4c. 449 Vitest, ten Node tests and 44 Obsidian spec runs passed. A held UI save and a concurrent CLI command reproduced the conflict. The optional guard rejects the write, preserves the UI edit after reload and refuses stale locks. See [setup and recovery](standalone.md) | Only for participating hosts using one local directory. Test shutdown and independent sync separately |
-| Linked board menu | fix/linked-transfer-save. The destination must be read back before source removal. Unit cases cover failed writes at either end, a stale revision, reordering and double activation. The Obsidian test holds the destination write while inspecting the source | No rollback across files. Check for duplicates after interruptions. Drag and drop follows a separate path |
+| Linked board menu | e15b7b9, 454 Vitest, ten Node tests and 22 pinned specs. The destination must be read back before source removal. Unit cases cover failed writes at either end, a stale revision, reordering and double activation. The Obsidian test holds the destination write while inspecting the source | No rollback across files. Check for duplicates after interruptions. See the shared guard below |
+| Cross-board drag | fix/linked-transfer-save. Drag and menu share the destination-first check. Tested with the destination save held in a second pane, on both Obsidian versions. Unit coverage includes whole lanes and an unrelated destination change | Confirm CI. Recovery after a crash can still require duplicate inspection |
 
 **Next engineering action:** check #54 and `fix/linked-transfer-save`, then
 continue section 1 from the latest merged main. #48 already contains #44 and #47.
@@ -58,11 +59,13 @@ Do not replay the separate UI worktrees. The combined code is in Git.
   MCP use `packages/cli/src/commands.ts` and share an optional guarded session with the plugin.
   See `writerGuard.e2e.ts`, `session.test.ts` and `tests/core/commands.test.mjs`.
   Keep using disposable copies. A disabled plugin or external editor does not participate.
-- Next, apply the destination-first persistence check to cross-board drag and drop.
-  Start from `src/state/linkedDrop.ts` and the drag handlers. Compare identity and history
-  with `linkedPersistence.test.ts` and `linkedMove.test.ts`. A duplicate can remain after
-  interruption. Do not enable standalone transfers until safe retries are verified. Also verify
-  shutdown with a pending save before broadening the local guard's scope.
+- Next, verify planning identity across a move to another board. Test the menu and drag
+  paths, block ID collisions, transferred epics, linked sources and a delayed planning write.
+  Review `src/state/linkedMove.ts`, `src/view/DragDropApp.tsx`, `src/planning/store.ts`
+  and `linkedPersistence.test.ts`. Do not rewrite historical snapshots blindly.
+  Source and destination are separate writes. A duplicate can remain after interruption.
+  Do not enable standalone transfers until safe retries and recovery are verified.
+  Verify shutdown with a pending save before broadening the local guard's scope.
 - Planning lives in `src/planning/` and `packages/core/src/planning/`. The UI stores
   snapshots in one note. It reconciles today's final observed status on load. It cannot
   recover unseen intermediate transitions. Verify transfers and renames
@@ -85,7 +88,7 @@ Do not replay the separate UI worktrees. The combined code is in Git.
       migrating the rest. Compare outcomes for UI, standalone and simulated agent calls.
 - [x] Reject cooperating CLI and MCP writes during an opted-in local Starlane session.
       Cover pending edits, reload, stale locks, refused writes and recovery after cleanup.
-- [x] Verify the destination before removing the original through the linked board menu.
+- [x] Verify the destination before removing the original through the linked board menu and cross-board drag.
 - [ ] Add durable storage coordination. Test repeated commands, simultaneous edits, stale
       files, unsaved views, partial failure during transfers and safe recovery. Prevent
       overwriting newer work. Document limitations of separate synced vault copies.
