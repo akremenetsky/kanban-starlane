@@ -180,6 +180,10 @@ const en = {
   Paused: 'Paused',
   Period: 'Period',
   Personal: 'Personal',
+  'Edit week': 'Edit week',
+  'Show summary': 'Show summary',
+  'No cards yet': 'No cards yet',
+  'Add your first outcome in Edit week.': 'Add your first outcome in Edit week.',
   'Pin week': 'Pin week',
   Planning: 'Planning',
   'Planning is unavailable. Retry after refreshing.':

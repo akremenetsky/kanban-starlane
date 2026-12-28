@@ -63,13 +63,14 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Inactive work | Merged #65, 1d5839a. reviewTiming.e2e.ts on both versions verifies the seven-day list, board selection and aggregate-only export. Unit tests cover restoration and cutoff dates. | Scope is cards in day snapshots, including additions. |
 | Linked completion routing | Merged #66, 4c45613. 495 Vitest, ten Node tests. All 27 pinned specs from #65 passed. Four additional linked checkbox cases passed on each Obsidian version. The viewing board stays byte-identical after closing and the owner retains the mark, history and destination on reopen. | Tasks alternate DONE routing uses a simulated Tasks API. |
 | Metadata refresh during transfer | Merged #67, 7e7cadc. A regression test reproduced an interrupted move after metadata invalidation. Delay unrelated refreshes until both saves settle. Three consecutive transferHistory.e2e.ts runs passed on both Obsidian versions under Xvfb. | Real edits still interrupt the transfer. |
-| Live Tasks completion | #68, fix/live-task-statuses. Tasks 8.4.0 on both desktop versions. A saved status change on an open board updates the quick action, styling, blockers, epic count, qualifying goal events and day plan. Board bytes remain unchanged. | Uses the installed Tasks settings format. Direct edits outside Tasks are not monitored. |
-| Archive impact | #69, feature/archive-impact. 501 Vitest and ten Node tests. Both desktop versions verified the preview, epic totals, blockers and goal and day history. | Keep the previous policy by default. |
-| Planning across views | feature/planning-view-scope. Both desktop versions verified linked cards in board and list, own rows in table, one daily event with controls hidden and focus restored on return. | Mobile layout remains unverified. |
+| Live Tasks completion | Merged #68 e8645ca. Tasks 8.4.0 on both desktop versions. A saved status change on an open board updates the quick action, styling, blockers, epic count, qualifying goal events and day plan. Board bytes remain unchanged. | Uses the installed Tasks settings format. Direct edits outside Tasks are not monitored. |
+| Archive impact | Merged #69 dc088e0. 501 Vitest and ten Node tests. Both desktop versions verified the preview, epic totals, blockers and goal and day history. | Keep the previous policy by default. |
+| Planning across views | Merged #70 d0a8867. Both desktop versions verified linked cards in board and list, own rows in table, one daily event with controls hidden and focus restored on return. | Mobile layout remains unverified. |
+| Weekly pane | feature/weekly-pane. Obsidian 1.8.7 and 1.14.4 verified pointer resize, unchanged lane width, final lane access, repeated pinning, keyboard return from editing, original card completion and counts. | Checked 240px width with mobile styles on desktop. A physical phone remains unverified. |
 
-**Next engineering action:** reconcile #68, #69 and feature/planning-view-scope with main.
+**Next engineering action:** reconcile feature/weekly-pane with main.
 The owner authorized pushing, opening ordinary PRs and merging after green CI.
-Continue section 3 with the resizable weekly pane, independent scrolling and compact mobile layout.
+Continue section 3 with variant C. Exercise real linked cards with goal context, priority, epic, blocked state, deadlines, relations, filters and quick actions. Verify drag and inline editing.
 #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
 
@@ -164,7 +165,7 @@ fails explicitly without a partial write.
 - [ ] Complete the overflow matrix for both themes, EN/RU, keyboard, touch and secondary windows.
 - [x] Introduce the Planning tab, ribbon and command palette access (register.tsx and planning.e2e.ts).
 - [x] Verify board, table and list navigation, table scope and visibility independent of collection.
-- [ ] Add a resizable weekly pane with independent horizontal board scrolling. Check that the
+- [x] Add a resizable weekly pane with independent horizontal board scrolling. Check that the
       final lane stays reachable, widths remain unchanged and mobile has a compact alternative.
 - [ ] Integrate variant C, goal context, filters and quick actions as their data becomes available.
       Verify real linked cards with priority tint, epic, blocked state, deadline and relations.

@@ -11,10 +11,13 @@ import { PlanningStore } from './store';
 class PlanningView extends ItemView {
   constructor(
     leaf: WorkspaceLeaf,
-    readonly store: PlanningStore,
-    readonly weekly: boolean
+    readonly store: PlanningStore
   ) {
     super(leaf);
+  }
+  // ItemView reads the type during super(), before constructor fields exist.
+  get weekly(): boolean {
+    return false;
   }
   getViewType() {
     return this.weekly ? WEEK_VIEW : PLANNING_VIEW;
@@ -33,6 +36,12 @@ class PlanningView extends ItemView {
   }
 }
 
+class WeeklyView extends PlanningView {
+  override get weekly() {
+    return true;
+  }
+}
+
 export function registerPlanning(plugin: KanbanPlugin) {
   const { app } = plugin;
   const store = new PlanningStore(plugin);
@@ -41,8 +50,8 @@ export function registerPlanning(plugin: KanbanPlugin) {
     planningAccess.delete(app);
     store.unload();
   });
-  plugin.registerView(PLANNING_VIEW, (leaf) => new PlanningView(leaf, store, false));
-  plugin.registerView(WEEK_VIEW, (leaf) => new PlanningView(leaf, store, true));
+  plugin.registerView(PLANNING_VIEW, (leaf) => new PlanningView(leaf, store));
+  plugin.registerView(WEEK_VIEW, (leaf) => new WeeklyView(leaf, store));
   plugin.addRibbonIcon('lucide-star', t('Open planning'), () => void store.open(false));
   plugin.registerEvent(
     app.metadataCache.on('changed', (file) => {

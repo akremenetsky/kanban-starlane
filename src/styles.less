@@ -2612,3 +2612,71 @@ body:not(.native-scrollbars) .kanban-starlane__scroll-container::-webkit-scrollb
 .kanban-starlane__planning-save {
   grid-column: 1;
 }
+
+.workspace-leaf-content[data-type='kanban-starlane-week'] {
+  .view-content {
+    padding: 0;
+  }
+  .kanban-starlane__planning {
+    padding: 0 var(--size-4-3) var(--size-4-6);
+    overflow-wrap: anywhere;
+    font-size: var(--font-ui-small);
+
+    article {
+      padding: var(--size-4-3);
+      background: var(--background-primary);
+      border: 1px solid var(--background-modifier-border);
+    }
+    h4 {
+      margin: 0;
+      font-size: var(--font-ui-medium);
+    }
+    button {
+      max-width: 100%;
+      white-space: normal;
+      height: auto;
+      min-height: var(--input-height);
+    }
+  }
+  .kanban-starlane__week-toolbar,
+  .kanban-starlane__week-count {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--size-4-2);
+    color: var(--text-muted);
+  }
+  .kanban-starlane__week-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    flex-wrap: wrap;
+    background: var(--background-secondary);
+    padding-block: var(--size-4-2);
+    border-bottom: 1px solid var(--background-modifier-border);
+
+    span[aria-hidden] {
+      color: var(--interactive-accent);
+    }
+  }
+  .kanban-starlane__week-count {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    progress {
+      flex: 1;
+      min-width: 0;
+      height: 5px;
+    }
+  }
+  .kanban-starlane__planning-task:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.is-mobile .workspace-leaf-content[data-type='kanban-starlane-week'] .kanban-starlane__planning {
+  padding-bottom: calc(1rem + var(--mobile-navbar-height, 0px));
+  button, .kanban-starlane__planning-task {
+    min-height: 44px;
+  }
+}

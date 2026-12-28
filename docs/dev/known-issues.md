@@ -11,12 +11,13 @@ what users expect. Each item is a candidate task; fixing one means updating its 
 | Diff/patch | `diffApply` mutates non-plain objects (class instances) on the old state in place. | not yet |
 | Drag & drop | Real pointer drags are only covered by `linkedLanes.e2e.ts`; other drags are verified by hand. The edge auto-scroll loop is unit-tested on `ScrollManager` with a fake scroll box. | `scrollManager.test.ts` |
 | Drag & drop | Auto-scroll near a board edge is fast (up to 8 px a frame), so on wide boards it is hard to stop one or two lists over. Inherited (upstream #1110, #1166). | — |
+| Weekly focus | Obsidian reads the view type during base construction. The weekly view now provides it through a prototype getter so that sidebar styles apply from first render. | `weeklyPane.e2e.ts` |
 | Opening | Closing a board right after an edit and reopening it at once can read the file while Obsidian writes it; the empty data makes `setViewData` switch the leaf to markdown. Inherited. | — (seen in `linkedLanes.e2e.ts`, which now waits for the save) |
 | Linked lanes | New own cards in a combined lane follow the `self` slots: with *prepend*, a new card takes the first own slot and the other own cards shift one slot. | — |
 | Linked lanes | Positions among own cards are stored by count; editing the own lane in markdown can shift linked cards relative to own ones. | — |
 | Linked lanes | A linked board edited in a markdown view keeps its unsaved typing only once Obsidian has saved it (≈2 s); a change made from another board before that is dropped with a notice. | `backgroundBoard.test.ts` › keeps a change made on disk |
 | Linked lanes | If a linked board or lane is missing, moving cards in that combined lane does not update its stored order (so positions of the missing board's cards are kept for when it comes back). | `linkedDrop.test.ts` › keeps stored positions … not available |
-| Linked lanes | Only the board view shows linked cards; the table view shows own cards. While a whole lane is dragged, its preview shows own cards only. | — |
+| Linked lanes | Board and list views show linked cards. The table shows own cards. While a whole lane is dragged, its preview shows own cards only. | — |
 | Linked lanes | Remembering some positions gives linked cards block ids (`^id`) in their file, even if only this board's order changed. Block ids are not shown on boards. | `linkedDrop.test.ts` › keeps an interleaving … in D1 only |
 | Card history | Only changes made in the plugin are recorded; editing the markdown directly is not. Moving a card by cutting/pasting its line to another board loses its history. | `cardHistory.test.ts` › does not record changes read from the file |
 | Card history | A history block that cannot be read (bad JSON, wrong shape) is kept as is, and that board records nothing new until it is fixed; a card dragged onto such a board loses its history. | `parse.test.ts` › keeps an unreadable history block |

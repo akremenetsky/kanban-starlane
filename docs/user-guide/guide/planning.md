@@ -22,6 +22,20 @@ dragging and archiving cards still work without a plan.
    for next week. A missing snapshot is a gap in the data. Card counts and estimates do
    not measure hours worked.
 
+## Keep the week beside a board
+
+Choose **Pin week** from the command palette or from Planning. The star tab in
+the right sidebar shows the week start and the completed card count for each
+outcome. The count measures tasks, separate from goal measurements. Checking
+a task here changes its original card. Its board path appears below the title.
+
+Drag the inner edge of the sidebar to resize it. Scroll the board horizontally
+to reach later lists. The week stays in place. On a phone, open the right drawer
+to check the week and close it to return to the full board.
+
+Choose **Edit week** to change outcomes and select cards. **Show summary** returns
+to the compact checklist. Closing the tab leaves the plan intact.
+
 ## Controls and data
 
 - Global settings choose the week start and default goal period. Each goal can use its own
