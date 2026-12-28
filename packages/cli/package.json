@@ -1,0 +1,16 @@
+{
+  "name": "@starlane/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "starlane": "./dist/index.js"
+  },
+  "exports": "./dist/commands.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@starlane/core": "0.0.0"
+  }
+}
