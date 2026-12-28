@@ -54,6 +54,7 @@ export class PlanningStore implements PlanCardAccess {
   private source = '';
   private observers = new Set<() => void>();
   private boards = new Map<string, StateManager>();
+  private awaitingIndex = new Set<string>();
   private pending = new Map<string, Promise<void>>();
   private stopped = false;
   private writing = false;
@@ -165,6 +166,7 @@ export class PlanningStore implements PlanCardAccess {
       manager.release();
     }
     this.boards.clear();
+    this.awaitingIndex.clear();
     this.observers.clear();
   }
 
@@ -206,8 +208,8 @@ export class PlanningStore implements PlanCardAccess {
       .sort((a, b) => b.day.localeCompare(a.day))[0];
     return last ? unfinishedCards(last) : [];
   }
-  private async hydrate() {
-    const paths = new Set([
+  private referencedBoards() {
+    return new Set([
       ...this.data.links.map((l) => l.card.board),
       ...this.previousOpen.map((i) => i.card.board),
       ...(this.precedingWeek?.outcomes.flatMap((o) => o.cards.map((c) => c.board)) ?? []),
@@ -219,6 +221,22 @@ export class PlanningStore implements PlanCardAccess {
           ...d.changes.flatMap((ch) => (ch.type === 'add' ? [ch.item.card.board] : [])),
         ]),
     ]);
+  }
+
+  // A synced note can arrive before its boards or before their frontmatter is indexed.
+  async indexed(path: string) {
+    if (!this.awaitingIndex.has(path) || this.pending.has(path) || this.stopped) return;
+    if (!this.referencedBoards().has(path)) {
+      this.awaitingIndex.delete(path);
+      return;
+    }
+    await this.load(path);
+    if (this.boards.has(path)) this.boardChanged();
+  }
+
+  private async hydrate() {
+    const paths = this.referencedBoards();
+    this.awaitingIndex = new Set([...paths].filter((path) => !this.boards.has(path)));
     for (const path of paths) await this.load(path);
     this.dirtyDay = true;
     await this.syncDay();
@@ -239,6 +257,7 @@ export class PlanningStore implements PlanCardAccess {
               manager.release();
               return;
             }
+            this.awaitingIndex.delete(path);
             this.boards.set(path, manager);
             manager.stateReceivers.push(this.boardChanged);
           })

@@ -15,6 +15,10 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
   Plan a day or review a week from a summary without granting access to boards.
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
+### Fixed
+- Show a long goal with an ellipsis when it has the card header to itself. Tap to read the full goal.
+- Reconcile today when a referenced board finishes indexing after the planning note.
+
 ## 0.4.0 — 2026-11-21
 
 ### Added

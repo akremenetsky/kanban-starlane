@@ -11,6 +11,10 @@ describe('chip visibility priority', () => {
       collapsedChipIds(['date', 'size', 'relations', 'timer'], [80, 40, 49, 50], width - 29, 12, 22)
     ).toEqual(expected);
   });
+  it('truncates a lone goal but gives a blocker priority', () => {
+    expect(collapsedChipIds(['goal'], [330], 200, 12, 20)).toEqual([]);
+    expect(collapsedChipIds(['goal', 'blocked'], [330, 50], 200, 12, 20)).toEqual(['goal']);
+  });
   it('reserves the counter and protects a blocker from long epic names', () => {
     expect(collapsedChipIds(['epic', 'blocked'], [330, 50], 200, 12, 20)).toEqual(['epic']);
     expect(collapsedChipIds(['date', 'size'], [170, 22], 190, 12, 20)).toEqual(['size', 'date']);

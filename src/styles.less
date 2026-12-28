@@ -1267,6 +1267,7 @@ button.kanban-starlane__relations-add {
 }
 
 .kanban-starlane__epic-summary {
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: var(--size-2-1);
@@ -2449,6 +2450,10 @@ body:not(.native-scrollbars) .kanban-starlane__scroll-container::-webkit-scrollb
     flex: none;
     width: max-content;
   }
+}
+
+.kanban-starlane__item-header > .kanban-starlane__item-chip[data-chip='goal'] {
+  max-width: 100%;
 }
 
 // Keep intrinsic widths observable, even when an async label changes off the row.

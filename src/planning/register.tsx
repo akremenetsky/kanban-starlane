@@ -45,6 +45,11 @@ export function registerPlanning(plugin: KanbanPlugin) {
   plugin.registerView(WEEK_VIEW, (leaf) => new PlanningView(leaf, store, true));
   plugin.addRibbonIcon('lucide-star', t('Open planning'), () => void store.open(false));
   plugin.registerEvent(
+    app.metadataCache.on('changed', (file) => {
+      void store.indexed(file.path).catch(() => store.notify());
+    })
+  );
+  plugin.registerEvent(
     app.vault.on('modify', (f) => {
       if (f.path === store.path) void store.refresh();
     })

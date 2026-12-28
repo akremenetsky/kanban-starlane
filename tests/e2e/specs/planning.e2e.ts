@@ -179,3 +179,87 @@ describe('Offline edits', () => {
     await waitForFile(path, (md) => md.includes('"carryOver": true'));
   });
 });
+
+describe('Card goals', () => {
+  it('shows a long goal in the header and its full text on tap', async () => {
+    await resetWorkspace();
+    await obsidianPage.resetVault();
+    const goal = 'Launch the prototype with five teams and collect detailed feedback on onboarding';
+    await browser.executeObsidian(async ({ app }) => {
+      await app.vault.process(app.vault.getFileByPath('Boards/Basic.md'), (s) =>
+        s.replace('First card', 'First card ^focus1')
+      );
+    });
+    await openBoard('Boards/Basic.md');
+    await browser.executeObsidian(async ({ app }, outcome) => {
+      const plugin = (app as any).plugins.plugins['kanban-starlane'];
+      await plugin.updateSettings({ ...plugin.settings, 'planning-enabled': true });
+      const store = plugin.planning;
+      await store.setup('Focus', true);
+      const card = { board: 'Boards/Basic.md', blockId: 'focus1' };
+      await store.save({
+        ...store.data,
+        areas: [{ id: 'a', name: 'Product', color: '#4285de', icon: '✦' }],
+        goals: [
+          {
+            id: 'g',
+            areaId: 'a',
+            outcome,
+            period: { start: store.today },
+            status: 'active',
+            metric: { kind: 'numeric', start: 0, target: 5, unit: 'teams' },
+            measurements: [],
+          },
+        ],
+        links: [{ card, goalId: 'g' }],
+        weeks: [{ start: store.start, outcomes: [{ result: 'Demo', cards: [card] }] }],
+      });
+      await store.setup('Focus', false);
+    }, goal);
+    await browser.$(cls('item-focus')).waitForDisplayed();
+    const chip = browser.$(cls('item-header') + ' [data-chip="goal"]');
+    await chip.waitForExist();
+    expect(await chip.getCSSProperty('visibility').then((prop) => prop.value)).toBe('visible');
+    expect(
+      await browser.execute((selector) => {
+        const row = document.querySelector(selector);
+        return row.scrollWidth <= row.clientWidth + 1;
+      }, cls('item-header'))
+    ).toBe(true);
+    await chip.click();
+    await browser.$(cls('epic-summary')).waitForDisplayed();
+    expect(await browser.$(cls('epic-summary')).getText()).toContain(goal);
+  });
+});
+
+describe('Delayed board indexing', () => {
+  it('reconciles an offline completion once when the board arrives after the plan', async () => {
+    await resetWorkspace();
+    await obsidianPage.resetVault();
+    const path = 'Late/Planning.md';
+    const board = 'Boards/Late.md';
+    await browser.executeObsidian(async ({ app }, board) => {
+      const store = (app as any).plugins.plugins['kanban-starlane'].planning;
+      await store.setup('Late', true);
+      const card = { board, blockId: 'late1' };
+      const day = {
+        day: store.today,
+        cards: [{ card, title: 'First card', focus: false }],
+        changes: [],
+      };
+      await store.save({ ...store.data, days: [day] });
+      await store.setup('Late', false);
+      const source = await app.vault.read(app.vault.getFileByPath('Boards/Basic.md'));
+      await app.vault.create(board, source.replace('[ ] First card', '[x] First card ^late1'));
+    }, board);
+    await waitForFile(path, (md) => md.includes('"type": "complete"'));
+    await browser.executeObsidian(async ({ app }, board) => {
+      await app.vault.process(app.vault.getFileByPath(board), (md) =>
+        md.replace('[x] First card', '[ ] First card')
+      );
+    }, board);
+    const md = await waitForFile(path, (text) => text.includes('"type": "reopen"'));
+    expect(md.match(/"type": "complete"/g)).toHaveLength(1);
+    expect(md.match(/"type": "reopen"/g)).toHaveLength(1);
+  });
+});
