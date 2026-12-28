@@ -263,3 +263,51 @@ describe('Delayed board indexing', () => {
     expect(md.match(/"type": "reopen"/g)).toHaveLength(1);
   });
 });
+
+describe('Transfer recovery', () => {
+  it('repairs planning links after the boards were saved without moving the card again', async () => {
+    await resetWorkspace();
+    await obsidianPage.resetVault();
+    const path = 'Recovery/Planning.md';
+    const board = 'Boards/Basic.md';
+    await browser.executeObsidian(async ({ app }, board) => {
+      await app.vault.process(app.vault.getFileByPath(board), (md) =>
+        md.replace('First card', 'First card ^repair1')
+      );
+      const store = (app as any).plugins.plugins['kanban-starlane'].planning;
+      await store.setup('Recovery', true);
+      await store.save({
+        ...store.data,
+        weeks: [
+          {
+            start: store.start,
+            outcomes: [{ result: 'Demo', cards: [{ board: 'Old.md', blockId: 'old1' }] }],
+          },
+        ],
+      });
+      const process = app.vault.process;
+      try {
+        app.vault.process = async () => {
+          throw Error('Simulated planning write failure');
+        };
+        await store.transfer('Old.md', board, new Map([['old1', 'repair1']]));
+      } finally {
+        app.vault.process = process;
+      }
+    }, board);
+    const before = await browser.executeObsidian(
+      ({ app }, board) => app.vault.adapter.read(board),
+      board
+    );
+    await browser.executeObsidianCommand('kanban-starlane:open-planning');
+    const retry = browser.$(cls('planning-retry-links'));
+    await retry.waitForDisplayed({ timeout: 3000 });
+    await retry.click();
+    await waitForFile(path, (md) => md.includes('repair1'));
+    await retry.waitForExist({ reverse: true });
+    expect(await browser.$(cls('planning-task')).getText()).toContain('First card');
+    expect(
+      await browser.executeObsidian(({ app }, board) => app.vault.adapter.read(board), board)
+    ).toBe(before);
+  });
+});

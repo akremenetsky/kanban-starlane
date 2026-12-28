@@ -177,8 +177,10 @@ function locate(markdown: string) {
   return { data, start, end };
 }
 
-export function readPlanning(markdown: string): PlanningData {
-  return locate(markdown)?.data ?? emptyPlanning();
+export function readPlanning(markdown: string, required = false): PlanningData {
+  const block = locate(markdown);
+  if (required && !block) throw Error('Missing planning block');
+  return block?.data ?? emptyPlanning();
 }
 
 export function writePlanning(original: string, data: PlanningData): string {

@@ -18,6 +18,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ### Fixed
+- Retry planning links after a card moves but the plan fails to save, without moving the card again.
 - Keep a board visible when Obsidian reloads the same file and release listeners when a tab closes.
 - Direct goals, weekly focus and today’s tasks follow a moved card even when it needs a new block ID. Daily reports retain the original plan.
 - Moving cards between boards by menu or drag now waits for the destination file before removing the original. Check both files if a transfer is interrupted.

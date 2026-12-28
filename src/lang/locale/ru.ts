@@ -2,6 +2,11 @@
 import { Lang } from './en';
 
 const lang: Partial<Lang> = {
+  'Card moved. Open Planning to retry the links before closing Obsidian.':
+    'Карточка перенесена. Откройте «Планирование» и обновите связи до закрытия Obsidian.',
+  'The cards moved, but planning links still need updating. Retry before closing Obsidian.':
+    'Карточки перенесены. Обновите связи в плане до закрытия Obsidian.',
+  'Retry planning links': 'Обновить связи в плане',
   'Carried over': 'Перенесено',
   'Reconsider unfinished work': 'Незавершённые задачи из прошлого плана',
   'Markdown report': 'Отчёт в Markdown',

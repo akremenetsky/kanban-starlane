@@ -14,6 +14,7 @@ import { placements, withBlockIds } from 'src/state/cardHistory';
 import {
   type Activity,
   type CardRef,
+  type CardTransfer,
   type PlannedCard,
   type PlanningData,
   type WeeklyOutcome,
@@ -60,6 +61,63 @@ export class PlanningStore implements PlanCardAccess {
   private pending = new Map<string, Promise<void>>();
   private stopped = false;
   private writing?: Promise<void>;
+  private failedMoves = new Map<string, { moves: CardTransfer[]; week: string; day: string }[]>();
+  retrying = false;
+  private locationUpdate = Promise.resolve();
+
+  // A second move must see the result of the first, including a failed write.
+  private queueUpdate(operation: (folder: string) => Promise<void>) {
+    const folder = this.folder;
+    const result = this.locationUpdate.then(() => operation(folder));
+    this.locationUpdate = result.catch(() => {});
+    return result;
+  }
+
+  get pendingMoves() {
+    return this.failedMoves.get(this.folder) ?? [];
+  }
+
+  private applyPending(data: PlanningData) {
+    return this.pendingMoves.reduce(
+      (plan, batch) => followTransfers(plan, batch.moves, batch.week, batch.day),
+      data
+    );
+  }
+
+  /** Retry only the planning write, against the latest note for this folder. */
+  retryMoves() {
+    return this.queueUpdate((folder) => this.retryFolder(folder));
+  }
+
+  private async retryFolder(folder: string) {
+    if (this.folder !== folder || this.stopped || !this.pendingMoves.length) return;
+    this.retrying = true;
+    this.notify();
+    try {
+      while (this.writing !== undefined) await this.writing;
+      if (this.stopped || this.folder !== folder) return;
+      const { vault } = this.plugin.app;
+      const file = vault.getFileByPath(this.path);
+      if (!file) throw Error('Missing planning note');
+      const source = await vault.read(file);
+      if (this.stopped || this.folder !== folder || this.writing !== undefined) return;
+      const latest = readPlanning(source, true);
+      const next = this.applyPending(latest);
+      if (next !== latest) {
+        if (!(await this.save(next, source))) return;
+      } else {
+        this.source = source;
+        this.data = latest;
+      }
+      this.failedMoves.delete(folder);
+      await this.hydrate();
+    } catch {
+      new Notice(t('Cannot read the planning note. Check its format.'));
+    } finally {
+      this.retrying = false;
+      this.notify();
+    }
+  }
   constructor(readonly plugin: KanbanPlugin) {}
   get configured() {
     return Boolean(this.folder);
@@ -77,18 +135,37 @@ export class PlanningStore implements PlanCardAccess {
     await leaf.setViewState({ type, active: true });
     await workspace.revealLeaf(leaf);
   }
-  async transfer(source: string, destination: string, ids: Map<string, string>) {
+  transfer(source: string, destination: string, ids: Map<string, string>) {
+    return this.queueUpdate((folder) => this.transferInFolder(folder, source, destination, ids));
+  }
+
+  private async transferInFolder(
+    folder: string,
+    source: string,
+    destination: string,
+    ids: Map<string, string>
+  ) {
     if (!this.configured || this.stopped) return;
-    const folder = this.folder;
     while (this.writing !== undefined) await this.writing;
     if (this.stopped || folder !== this.folder) return;
     const moves = Array.from(ids, ([from, to]) => ({
       from: { board: source, blockId: from },
       to: { board: destination, blockId: to },
     }));
-    const next = followTransfers(this.data, moves, this.start, this.today);
-    if (next === this.data) return;
-    if (await this.save(next)) await this.hydrate();
+    const week = this.start,
+      day = this.today;
+    const base = this.applyPending(this.data);
+    const next = followTransfers(base, moves, week, day);
+    if (next === base) return;
+    if (!this.pendingMoves.length && (await this.save(next))) {
+      await this.hydrate();
+      return;
+    }
+    const batches = this.failedMoves.get(folder) ?? [];
+    batches.push({ moves, week, day });
+    this.failedMoves.set(folder, batches);
+    this.notify();
+    new Notice(t('Card moved. Open Planning to retry the links before closing Obsidian.'));
   }
   async rename(oldPath: string, path: string) {
     if (!this.configured || !this.boards.has(oldPath)) return;
@@ -201,8 +278,7 @@ export class PlanningStore implements PlanCardAccess {
     }
     if (!file) return;
     const source = await vault.read(file);
-    if (!source.includes('```starlane-planning')) throw Error('Not a planning note');
-    const data = readPlanning(source);
+    const data = readPlanning(source, true);
     if (create)
       await this.plugin.updateSettings({
         ...this.plugin.settings,
@@ -295,7 +371,7 @@ export class PlanningStore implements PlanCardAccess {
     }
   }
 
-  async save(next: PlanningData) {
+  async save(next: PlanningData, expected = this.source) {
     if (!this.configured || this.writing !== undefined) {
       new Notice(t('Planning is unavailable. Retry after refreshing.'));
       return false;
@@ -308,11 +384,12 @@ export class PlanningStore implements PlanCardAccess {
       const vault = this.plugin.app.vault,
         file = vault.getFileByPath(this.path);
       if (!file) throw Error('Missing planning note');
-      const updated = writePlanning(this.source, next);
+      const updated = writePlanning(expected, next);
       await vault.process(file, (current) => {
-        if (current !== this.source) throw Error('Stale planning note');
+        if (current !== expected) throw Error('Stale planning note');
         return updated;
       });
+      if (this.stopped || file.path !== this.path) return false;
       this.source = updated;
       this.data = next;
       this.notify();

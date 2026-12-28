@@ -46,10 +46,11 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Cooperative session guard | Merged #54, e27da4c. 449 Vitest, ten Node tests and 44 Obsidian spec runs passed. A held UI save and a concurrent CLI command reproduced the conflict. The optional guard rejects the write, preserves the UI edit after reload and refuses stale locks. See [setup and recovery](standalone.md) | Only for participating hosts using one local directory. Test shutdown and independent sync separately |
 | Linked board menu | Merged #55, e15b7b9, 454 Vitest, ten Node tests and 22 pinned specs. The destination must be read back before source removal. Unit cases cover failed writes at either end, a stale revision, reordering and double activation. The Obsidian test holds the destination write while inspecting the source | No rollback across files. Check for duplicates after interruptions. See the shared guard below |
 | Cross-board drag | Merged #55, 326ec16. 456 Vitest, ten Node tests and 22 pinned specs. Drag and menu share the destination-first check. Tested with the destination save held in a second pane, on both Obsidian versions. Unit coverage includes whole lanes and an unrelated destination change | CI passed. Recovery after a crash can still require duplicate inspection |
-| Planning transfers | fix/planning-transfer. 463 Vitest, ten Node tests, all 22 pinned specs, focused tests on both versions and docs build passed. A linked menu transfer with an occupied destination ID retains goal and weekly focus. After reload, completing the task from Today checks only the moved card. Original day and events keep their original identity. Both Obsidian versions passed the focused case. See [locations](planning-model.md#card-locations-after-a-board-transfer) | Confirm CI. Planning is a separate third write |
-| View subscriptions | fix/planning-transfer. Traced a blank tab to a second loadFile call for the same file with no subsequent setViewData. Keep the portal registered. The three-step reproduction passed on both Obsidian versions. Unit tests also cover missed registration, stale teardown and retained subscriptions | Confirm both-version CI |
+| Planning transfers | Merged #56, 1d385d8. 463 Vitest, ten Node tests, all 22 pinned specs, focused tests on both versions and docs build passed. A linked menu transfer with an occupied destination ID retains goal and weekly focus. After reload, completing the task from Today checks only the moved card. Original day and events keep their original identity. Both Obsidian versions passed the focused case. See [locations](planning-model.md#card-locations-after-a-board-transfer) | CI passed. Planning is a separate third write |
+| View subscriptions | Merged #56, 1d385d8. Traced a blank tab to a second loadFile call for the same file with no subsequent setViewData. Keep the portal registered. The three-step reproduction passed on both Obsidian versions. Unit tests also cover missed registration, stale teardown and retained subscriptions | CI passed on both versions |
+| Retry planning links | fix/retry-planning-location. 465 Vitest, ten Node tests, 22 pinned specs, focused recovery checks on both versions and docs build passed. A forced planning failure after the board writes exposes a recovery button in Planning. The test checks that board contents remain unchanged. Store tests cover consecutive transfers, malformed notes and external prose | The pending list is in memory and scoped to the planning folder. A restart clears it |
 
-**Next engineering action:** check `fix/planning-transfer`, then
+**Next engineering action:** check `fix/retry-planning-location`, then
 continue section 1 from the latest merged main. #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
 
@@ -63,8 +64,8 @@ Do not replay the separate UI worktrees. The combined code is in Git.
   Keep using disposable copies. A disabled plugin or external editor does not participate.
 - Next, exercise epic members and linked sources through cross-board drag. A changed
   planning note is protected by revision checks and `tests/unit/planning/store.test.ts`
-  verifies mapping-only recovery after reload. The UI still needs a recovery path for a
-  failed third write. No automatic retry should repeat the board transfer. Check
+  verifies mapping-only recovery after reload. The UI offers an explicit retry in the same session.
+  Verify recovery after a crash separately. No automatic retry should repeat the board transfer. Check
   `src/state/linkedMove.ts`, `src/planning/store.ts`, `packages/core/src/planning/transfers.ts`
   and `linkedPersistence.test.ts`. Verify shutdown with a pending save before broadening the
   local guard. Keep standalone transfers disabled until safe retries are verified.
@@ -93,6 +94,8 @@ Do not replay the separate UI worktrees. The combined code is in Git.
 - [x] Verify the destination before removing the original through the linked board menu and cross-board drag.
 - [x] Follow direct goal links and current week and day references across a confirmed
       linked menu move with an occupied destination block ID, preserving snapshot identity.
+- [x] Retry a failed planning write from the workspace in the same session. Reload the
+      note, preserve external edits and never repeat the move (see planning.e2e.ts).
 - [ ] Add durable storage coordination. Test repeated commands, simultaneous edits, stale
       files, unsaved views, partial failure during transfers and safe recovery. Prevent
       overwriting newer work. Document limitations of separate synced vault copies.
@@ -106,24 +109,27 @@ fails explicitly without a partial write.
 
 ## 2. Completion semantics and optional agent access
 
-- [ ] Centralize completion classification, including custom Tasks statuses. Preserve lane
-      completion behavior. Add an opt-in destination per board for checkbox and agent actions.
-      Test zero, one and several completing lanes, linked ownership and reopening.
+- [x] Offer an opt-in board destination for checkbox and standalone status actions.
+      Verify ordinary UI and standalone parity through reopening (standalone.test.ts).
+- [ ] Finish shared classification for custom Tasks statuses and verify linked ownership
+      with zero, one and several completing lanes. Preserve lane completion behavior.
 - [ ] Separate archive state from completion in epic totals, blockers, reports and goal counts.
       Preview impact on existing boards and provide an explicit transition. Verify 4/10
       completed with three unfinished archived, restore, archived blocker and bulk archive.
-- [ ] Deliver CLI read and write commands using core operations. Add MCP tools backed by the
-      same commands. Verify operation with the plugin absent and with an open board.
+- [x] Deliver list, complete and reopen via CLI and MCP using the same command adapter.
+      Test offline writes, retries and refusal with a guarded open board (commands.test.mjs,
+      cardHistory.e2e.ts and writerGuard.e2e.ts).
+- [ ] Extend command coverage to other supported mutations and verify each host capability.
 - [ ] Enforce permission profiles, source allowlists, overrides and confirmation across adapters.
       Test denied operations, revoked grants, missing approvals, replay, stale approval and
       unauthorized linked sources. Do not depend on prompt compliance.
 
 ## 3. Card design and workspace
 
-- [ ] Implement priority-aware +N overflow before adding chips. Verify 205, 272 and 370 px,
-      both themes, EN/RU, keyboard, touch and secondary windows.
-- [ ] Introduce the Planning tab, ribbon and command palette access. Preserve board, table and
-      list navigation. Mark table scope. Keep planning visibility separate from data collection.
+- [x] Implement priority-aware +N overflow and check 205, 272 and 370 px (overflow.test.ts).
+- [ ] Complete the overflow matrix for both themes, EN/RU, keyboard, touch and secondary windows.
+- [x] Introduce the Planning tab, ribbon and command palette access (register.tsx and planning.e2e.ts).
+- [ ] Verify board, table and list navigation, table scope and visibility independent of collection.
 - [ ] Add a resizable weekly pane with independent horizontal board scrolling. Check that the
       final lane stays reachable, widths remain unchanged and mobile has a compact alternative.
 - [ ] Integrate variant C, goal context, filters and quick actions as their data becomes available.
@@ -137,7 +143,9 @@ fails explicitly without a partial write.
 - [ ] Deliver numeric goals, dated measurements, confidence, progress, applicable pace and
       manual review. Test negative direction, zero denominator, overshoot, custom boundaries,
       open-ended periods and goals spanning different horizons.
-- [ ] Support direct links, epic inheritance and cross-board activity. Deduplicate by owner.
+- [x] Prefer direct links over epic inheritance and count qualifying activity once per owning
+      board and block ID in the core (planning.test.ts).
+- [ ] Verify the complete cross-board activity flow in the plugin.
       Test board renames, transfers, missing sources and unrelated tasks sharing a title.
 - [ ] Add recurring and cumulative goals, maintenance ranges and milestones. Verify that
       a preparation task, repeated completion and archival cannot inflate event counts.
@@ -150,11 +158,14 @@ fails explicitly without a partial write.
 - [x] Capture the morning plan. Track work added later, removals, reopening and carry-over.
       Verify eight planned, six added, four planned and five added tasks completed. Report
       4/8 planned and 9 completed overall. Preserve the baseline after edits.
-- [ ] Show counts and comparable size weights, missing estimates and interruption reserves.
+- [x] Show counts, comparable weights, missing estimates and interruption reserves
+      (Workspace.tsx and planning.test.ts).
+- [ ] Complete the measured time integration.
       Leave WIP unchanged. Reuse the [timer roadmap](card-roadmap.md) before reporting
       measured hours. Test overlapping intervals, missing history and incompatible scales.
-- [ ] Ship manual weekly and period reviews with metric changes, user explanations, next
-      actions and Markdown export. Surface uncertainty and missing data. Confirm all primary
+- [x] Capture explanations and next actions, export Markdown for custom board selections
+      and surface missing days (planning.e2e.ts and report.test.ts).
+- [ ] Add historical metric changes and surface uncertainty. Confirm all primary
       flows work on a fresh vault without an agent or CLI.
 
 ## 6. Secretary, onboarding and delivery
@@ -163,13 +174,17 @@ fails explicitly without a partial write.
       Include the first conversation, goal discovery, project review, independent daily
       planning, weekly focus and review, period close and capacity coaching.
       [Kit 1.0.0](../../agent-kit/README.md) · prompt assembly checks in `tests/unit/agentKit.test.ts`.
-- [ ] Deliver optional setup, permissions, schedule and delivery checks. Verify a real test
+- [x] Generate a scoped provider prompt in the optional wizard without enabling jobs
+      (secretary.e2e.ts).
+- [ ] Verify permissions, schedule and delivery checks. Verify a real test
       notification and next run per supported platform, manual fallback, rerunning setup
       without duplicate jobs, permission revocation and stopping scheduled jobs.
-- [ ] Read scoped recommendations from Markdown. Test expiry, dismissal, offline use,
+- [x] Read scoped Markdown recommendations as plain text and allow dismissal (recommendations.e2e.ts).
+- [ ] Verify expiry, offline use,
       malformed content, no note and switching providers without losing planning data.
-- [ ] Add the four-step first-run tour, skip and replay. Verify no demo files are written to
-      the user's vault. Check both languages and ordinary board use without planning.
+- [x] Implement the four-step tour and test replay and dismissal without demo files
+      (secretary.e2e.ts).
+- [ ] Verify automatic first-run behavior, skip persistence and ordinary board use in both languages.
 - [ ] Validate a clean plugin install and upgrade on desktop and mobile. Check the existing
       [release workflow](../../.github/workflows/release.yml) still produces and attests
       `main.js`, `manifest.json` and `styles.css`. Require no additional plugin installation

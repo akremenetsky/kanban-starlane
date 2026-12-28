@@ -461,6 +461,27 @@ export function Workspace({ store, pinned }: { store: PlanningStore; pinned: boo
           <button onClick={() => void store.open(true)}>{t('Pin week')}</button>
         </nav>
       )}
+      {store.pendingMoves.length > 0 && (
+        <article role="status">
+          <p>
+            {t(
+              'The cards moved, but planning links still need updating. Retry before closing Obsidian.'
+            )}
+          </p>
+          {store.pendingMoves.map(({ moves }, i) => (
+            <div key={i}>
+              {moves[0].from.board} → {moves[0].to.board}
+            </div>
+          ))}
+          <button
+            disabled={store.retrying}
+            className={c('planning-retry-links')}
+            onClick={() => void store.retryMoves()}
+          >
+            {t('Retry planning links')}
+          </button>
+        </article>
+      )}
       {!pinned && <Recommendation app={store.plugin.app} scope="planning" root={store.folder} />}
       {tab === 'goals' ? (
         <Goals store={store} />
