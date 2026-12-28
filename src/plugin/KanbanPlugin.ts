@@ -60,6 +60,7 @@ function getEditorClass(app: App): EmbeddableMarkdownEditorClass {
 
 export default class KanbanPlugin extends Plugin {
   planning: PlanningStore;
+  trackSessionWrite?: (write: Promise<unknown>) => void;
   settingsTab: KanbanSettingsTab;
   settings: KanbanSettings = {};
 
@@ -104,12 +105,13 @@ export default class KanbanPlugin extends Plugin {
 
   unload(): void {
     super.unload();
-    void Promise.all(
+    const closing = Promise.all(
       this.app.workspace.getLeavesOfType(VIEW_TYPE).map((leaf) => {
         this.kanbanFileModes[leaf.id] = 'markdown';
         return this.setMarkdownView(leaf);
       })
     );
+    this.trackSessionWrite?.(closing);
   }
 
   onunload() {
@@ -131,7 +133,7 @@ export default class KanbanPlugin extends Plugin {
   MarkdownEditor: EmbeddableMarkdownEditorClass;
 
   async onload() {
-    await registerSession(this);
+    this.trackSessionWrite = await registerSession(this);
     await this.loadSettings();
 
     this.MarkdownEditor = getEditorClass(this.app);
@@ -272,6 +274,7 @@ export default class KanbanPlugin extends Plugin {
       },
       () => this.settings
     );
+    stateManager.trackSessionWrite = this.trackSessionWrite;
     stateManager.onTransfer = (destination, ids) =>
       this.planning?.transfer(file.path, destination, ids);
     stateManager.onLaneRenamed = (from, to) => {
