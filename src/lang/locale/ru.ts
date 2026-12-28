@@ -17,6 +17,12 @@ const lang: Partial<Lang> = {
   // KanbanView.tsx
   'Open as markdown': 'Открыть как markdown',
   'Open board settings': 'Открыть настройки доски',
+  'Move completed cards to': 'Перемещать выполненные карточки в',
+  'Keep in current list': 'Оставлять в текущем списке',
+  'Keep archived tasks open': 'Сохранять незавершённые задачи в архиве открытыми',
+  'Unfinished archived cards will no longer advance epics and may block tasks again.':
+    'Незавершённые карточки в архиве перестанут увеличивать прогресс эпиков и могут снова блокировать задачи.',
+  'Unchecked in archive': 'Без отметки в архиве',
   'Archive completed cards': 'Архивировать завершённые карточки',
   'Something went wrong': 'Что-то пошло не так',
   'You may wish to open as markdown and inspect or edit the file.':

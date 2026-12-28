@@ -280,3 +280,10 @@ as the code needs; values of other plugins are typed per plugin in its integrati
 **Agent-first repository.** `AGENTS.md` is the single source of instructions (Codex reads it,
 `CLAUDE.md` imports it). Playbooks live in `.claude/skills/*/SKILL.md` and are written to be
 usable by any agent.
+
+### 2026-12-28 — Completion and storage
+
+Keep archive membership independent of task state. Boards opt into the new counting
+rule after seeing how many archived cards are unfinished. A separate destination option
+moves newly completed cards on their owning board. Never guess a destination from a
+translated list name or pick between duplicate titles. Reopening leaves the card in place.

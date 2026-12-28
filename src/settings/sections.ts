@@ -81,6 +81,34 @@ export function renderSettings(ctx: SettingsContext, title: string) {
 
 function renderGeneral(ctx: SettingsContext) {
   if (ctx.local) {
+    const board = ctx.manager.board;
+    if (board) {
+      const lanes = board.children.map((l) => l.data);
+      const targets = lanes.filter(
+        (l) => l.shouldMarkItemsComplete && lanes.filter((x) => x.title === l.title).length === 1
+      );
+      dropdownSetting(ctx, 'completion-destination', {
+        name: t('Move completed cards to'),
+        options: [
+          ['', t('Keep in current list')],
+          ...targets.map((l): [string, string] => [l.title, l.title]),
+        ],
+        defaultValue: '',
+      });
+      const count = board.data.archive.filter(
+        (item) => !(board.data.doneMarks?.includes(item.data.checkChar) ?? item.data.checked)
+      ).length;
+      toggleSetting(ctx, 'separate-archive', {
+        name: t('Keep archived tasks open'),
+        desc:
+          t('Unfinished archived cards will no longer advance epics and may block tasks again.') +
+          ' ' +
+          t('Unchecked in archive') +
+          ' · ' +
+          String(count),
+        defaultValue: false,
+      });
+    }
     colorSetting(ctx, 'board-color', {
       name: t('Board color'),
       desc: t('Cards of this board are marked with this color when other boards show them.'),

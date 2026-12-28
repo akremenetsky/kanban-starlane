@@ -169,6 +169,9 @@ export function refFile(token: string) {
 
 /** Keep the `linked-lanes` entry of an own lane when the lane is renamed. */
 export function followLaneRename(board: Board, from: string, to: string): Board {
+  if (from && from !== to && board.data.settings['completion-destination'] === from) {
+    board = update(board, { data: { settings: { 'completion-destination': { $set: to } } } });
+  }
   const linked = board.data.settings['linked-lanes'];
   if (!linked || from === undefined || from === to) return board;
 

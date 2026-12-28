@@ -3,6 +3,11 @@
 All notable changes to Kanban Starlane. Kanban Starlane is a modified version of the
 [Kanban plugin](https://github.com/mgmeyers/obsidian-kanban) by Matthew Meyers (2.0.51).
 
+## Unreleased
+
+### Added
+- Board settings can move newly completed cards to one completing list and keep unfinished archived cards open in epic counts and blockers. Both options default to off.
+
 ## 0.4.0 — 2026-11-21
 
 ### Added

@@ -21,6 +21,12 @@ const en = {
   // KanbanView.tsx
   'Open as markdown': 'Open as markdown',
   'Open board settings': 'Open board settings',
+  'Move completed cards to': 'Move completed cards to',
+  'Keep in current list': 'Keep in current list',
+  'Keep archived tasks open': 'Keep archived tasks open',
+  'Unfinished archived cards will no longer advance epics and may block tasks again.':
+    'Unfinished archived cards will no longer advance epics and may block tasks again.',
+  'Unchecked in archive': 'Unchecked in archive',
   'Archive completed cards': 'Archive completed cards',
   'Something went wrong': 'Something went wrong',
   'You may wish to open as markdown and inspect or edit the file.':

@@ -31,6 +31,8 @@ export interface KanbanSettings {
   'archive-date-separator'?: string;
   'archive-with-date'?: boolean;
   'board-color'?: string;
+  'separate-archive'?: boolean;
+  'completion-destination'?: string;
   'card-history'?: boolean;
   'date-colors'?: DateColor[];
   'date-display-format'?: string;
@@ -100,6 +102,8 @@ export const settingKeyLookup: Set<keyof KanbanSettings> = new Set([
   'archive-date-separator',
   'archive-with-date',
   'card-history',
+  'separate-archive',
+  'completion-destination',
   'date-colors',
   'date-display-format',
   'date-format',

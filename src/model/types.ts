@@ -190,6 +190,8 @@ export interface CardEpic {
 export type CardEpics = Record<string, CardEpic>;
 
 export interface BoardData {
+  /** Runtime Tasks classification only. Never serialized. */
+  doneMarks?: readonly string[];
   isSearching: boolean;
   settings: KanbanSettings;
   frontmatter: Record<string, number | string | Array<number | string>>;

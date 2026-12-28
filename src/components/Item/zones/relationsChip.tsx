@@ -21,6 +21,8 @@ function sameRelations(a: ResolvedRelation[], b: ResolvedRelation[]) {
         r.relation === b[i].relation &&
         r.outgoing === b[i].outgoing &&
         r.other === b[i].other &&
+        r.doneMarks === b[i].doneMarks &&
+        r.separateArchive === b[i].separateArchive &&
         r.archived === b[i].archived
     )
   );

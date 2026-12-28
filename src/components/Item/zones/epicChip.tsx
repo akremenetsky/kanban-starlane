@@ -32,7 +32,13 @@ export function sameEpic(a: ResolvedEpic | undefined, b: ResolvedEpic | undefine
     a.color === b.color &&
     a.archived === b.archived &&
     a.members.length === b.members.length &&
-    a.members.every((m, i) => m.item === b.members[i].item && m.archived === b.members[i].archived)
+    a.members.every(
+      (m, i) =>
+        m.doneMarks === b.members[i].doneMarks &&
+        m.separateArchive === b.members[i].separateArchive &&
+        m.item === b.members[i].item &&
+        m.archived === b.members[i].archived
+    )
   );
 }
 

@@ -219,3 +219,12 @@ and `"kanban-plugin"` in the settings JSON. They are *not* opened as boards (so 
 can be installed at once). The commands *Convert board from the Kanban plugin* and
 *Convert all boards from the Kanban plugin* rewrite only those identifiers.
 The legacy settings marker is still accepted when reading.
+
+### Optional completion rules
+
+The board-local settings footer accepts `completion-destination` (the unique title of a
+list marked **Complete**) and `separate-archive` (boolean). Missing, empty or ambiguous
+destinations keep the card in place. Renaming the selected list updates its setting.
+When separation is enabled, archiving an unfinished member no longer advances its epic
+or clears its blocks. Disabling it restores legacy counting. Neither setting rewrites
+checkboxes, list flags or prior events. Tasks status definitions remain runtime data.

@@ -7,6 +7,15 @@ import { describe, expect, it } from 'vitest';
 import { board, readFixture } from '../../setup/fixtures';
 import { loadBoard, summarize } from '../../setup/harness';
 
+it('reads optional completion policies on the owning board', async () => {
+  const { board: b } = await loadBoard(readFixture('boards/completion-rules.md'));
+  expect(b.data.settings).toMatchObject({
+    'completion-destination': 'Done',
+    'separate-archive': true,
+  });
+  expect(b.data.archive[0].data.checked).toBe(false);
+});
+
 describe('lanes', () => {
   it('parses lane titles, WIP limits and <br> line breaks', async () => {
     const { board: b } = await loadBoard(

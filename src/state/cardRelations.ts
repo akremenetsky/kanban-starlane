@@ -13,6 +13,7 @@ import {
   RelationType,
 } from 'src/model/types';
 
+import { countsAsDone } from '../../packages/core/src/cards';
 import { Placement, placements, usedBlockIds, withBlockIds } from './cardHistory';
 
 /** A relation as seen from one card: `outgoing` when this card is the active side. */
@@ -43,6 +44,8 @@ export interface ResolvedRelation extends RelationKind {
   other: Item;
   /** The other card is in the archive. */
   archived: boolean;
+  separateArchive?: boolean;
+  doneMarks?: readonly string[];
   /** Title of the other card's lane; absent for archived cards. */
   laneTitle?: string;
   /** Block id of the card that stores the relation, and the stored entry. */
@@ -74,7 +77,13 @@ function relationIndex(board: Board): Map<string, ResolvedRelation[]> {
     for (const relation of list) {
       const target = byBlockId.get(relation.card);
       if (!target || relation.card === owner || !isRelationType(relation.type)) continue;
-      const base = { type: relation.type, owner, relation };
+      const base = {
+        type: relation.type,
+        owner,
+        relation,
+        doneMarks: board.data.doneMarks,
+        separateArchive: board.data.settings['separate-archive'] === true,
+      };
       push(outgoing, owner, {
         ...base,
         outgoing: true,
@@ -109,10 +118,18 @@ export function resolveRelations(board: Board, item: Item): ResolvedRelation[] {
 
 /** `true` when the relation blocks the card that shows it: its blocker is open. */
 export function isActiveBlocker(r: ResolvedRelation): boolean {
-  return r.type === 'blocks' && !r.outgoing && !r.archived && !r.other.data.checked;
+  return (
+    r.type === 'blocks' &&
+    !r.outgoing &&
+    !countsAsDone(
+      r.doneMarks?.includes(r.other.data.checkChar) ?? r.other.data.checked,
+      r.archived,
+      !!r.separateArchive
+    )
+  );
 }
 
-/** Cards that block this one and are neither done nor archived. */
+/** Cards that block this one and are unresolved under the owning board policy. */
 export function activeBlockers(board: Board, item: Item): Item[] {
   return resolveRelations(board, item)
     .filter(isActiveBlocker)
