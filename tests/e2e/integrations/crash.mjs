@@ -71,6 +71,12 @@ async function probe(app) {
   await vault.adapter.write('.copied', 'ready');
 }
 
+// The Linux probe runs under xvfb-run, including on a Wayland desktop.
+if (process.platform === 'linux') {
+  delete process.env.WAYLAND_DISPLAY;
+  process.env.XDG_SESSION_TYPE = 'x11';
+}
+
 const root = await mkdtemp(join(tmpdir(), 'starlane-crash-'));
 const vault = join(root, 'vault'),
   helper = join(root, 'probe');

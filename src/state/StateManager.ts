@@ -452,7 +452,26 @@ export class StateManager {
     );
   }
 
+  private metadataHolds = 0;
+  private refreshPending = false;
+
+  // A reparse for another note replaces the board object even when its bytes
+  // are unchanged. Real edits and external board changes must still invalidate a move.
+  deferMetadataRefresh() {
+    this.metadataHolds++;
+    return () => {
+      if (--this.metadataHolds === 0 && this.refreshPending) {
+        this.refreshPending = false;
+        void this.reparseBoardFromMd();
+      }
+    };
+  }
+
   onFileMetadataChange() {
+    if (this.metadataHolds) {
+      this.refreshPending = true;
+      return;
+    }
     void this.reparseBoardFromMd();
   }
 

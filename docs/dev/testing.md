@@ -38,7 +38,7 @@ rewrites them from the serializer output) and review the diff.
 
 - `wdio.conf.mts` + [wdio-obsidian-service](https://github.com/jesse-r-s-hines/wdio-obsidian-service).
   Obsidian is downloaded to `.obsidian-cache/`. On Linux tests run under `xvfb-run`
-  (no window); `E2E_HEADED=1` shows the window.
+  (private X11 display, even on Wayland desktops). `E2E_HEADED=1` shows the window.
 - **Parallel windows.** Two workers run at once (`E2E_MAX_INSTANCES`) on one xvfb screen, so
   their Obsidian windows cover each other. Old Obsidian (installer 1.5.8) marks a covered
   window hidden and stops rendering in it, and its test times out ("checking for animations

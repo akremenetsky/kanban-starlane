@@ -119,6 +119,8 @@ export async function transferBetweenBoards(
     return false;
   };
   pendingTransfers.add(entity);
+  const resumeSource = source.deferMetadataRefresh();
+  const resumeDestination = destination.deferMetadataRefresh();
   const journal = source.transferJournal;
   try {
     const inserted = destination.prepareEdit(insert(previous));
@@ -189,6 +191,8 @@ export async function transferBetweenBoards(
   } finally {
     if (ticket) journal.release(ticket);
     pendingTransfers.delete(entity);
+    resumeSource();
+    resumeDestination();
   }
 }
 
