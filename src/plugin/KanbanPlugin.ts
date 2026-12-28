@@ -10,6 +10,7 @@ import {
 import { render, unmountComponentAtNode, useEffect, useState } from 'preact/compat';
 import { DateSuggest, TimeSuggest } from 'src/components/Editor/suggest';
 import { FRONTMATTER_KEY, VIEW_ICON, VIEW_TYPE } from 'src/constants';
+import { watchTaskStatuses } from 'src/integrations/tasks';
 import { t } from 'src/lang/helpers';
 import { basicFrontmatter } from 'src/parsers/markers';
 import { registerPlanning } from 'src/planning/register';
@@ -170,6 +171,15 @@ export default class KanbanPlugin extends Plugin {
         : undefined
     );
     await this.transfers.initialize();
+    const statuses = watchTaskStatuses(this.app, () => {
+      for (const manager of this.stateManagers.values()) {
+        manager.refreshTaskStatuses();
+      }
+    });
+    this.register(statuses.stop);
+    this.app.workspace.onLayoutReady(statuses.check);
+    // Tasks can be enabled or disabled without a Starlane reload.
+    this.registerInterval(window.setInterval(statuses.check, 1500));
     this.planning = registerPlanning(this);
     registerTransferRecovery(this);
     registerCommands(this);

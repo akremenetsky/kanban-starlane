@@ -101,6 +101,13 @@ The spec pauses a cross-board move after the destination save and reloads
 Obsidian. It checks the completed copy, the next due date and the weekly link.
 The regular suite covers the same interruption for ordinary cards and whole lanes.
 
+Run the same command with `tests/e2e/integrations/statuses.e2e.ts` to change
+a custom status through the real Tasks plugin in the disposable profile. The
+spec checks completed and intermediate states, including the matching goal
+event, day changes, epic count, dependency, card styling and quick action.
+It compares board bytes before and after. The test writes only the temporary
+profile's settings and does not require a configured Tasks data file.
+
 ## Desktop process exit
 
 On Linux run `unset OBSIDIAN_PLUGIN_DIR` and `npm run build`, then run both probes.

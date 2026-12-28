@@ -38,6 +38,10 @@ dragging and archiving cards still work without a plan.
   complete. Reopening keeps the card in place. **Keep archived tasks open** counts
   unfinished archived members as unfinished and keeps their dependencies active.
   Both options are off by default. Neither changes old timestamps or WIP limits.
+- When you save custom statuses in Tasks, Starlane updates open boards and
+  today's plan. A mark newly classified as DONE can unblock other cards and
+  make an existing qualifying event count. Switching it back can reopen today's
+  work. The board file and recorded event times stay unchanged.
 - Keep the structured block inside the planning note intact. Back it up with your vault.
   If a concurrent change prevents saving, reopen the current note and check it before retrying.
   Avoid simultaneous edits from another device or a standalone tool.
