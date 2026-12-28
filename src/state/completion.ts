@@ -4,6 +4,7 @@ import { getEntityFromPath } from 'src/dnd/util/data';
 import { getTaskStatusDone, getTaskStatusPreDone, toggleTask } from 'src/integrations/tasks';
 import { Board, Item, Lane } from 'src/model/types';
 
+import { completionChange } from '../../packages/core/src/cards';
 import { StateManager } from './StateManager';
 
 export function maybeCompleteForMove(
@@ -21,14 +22,12 @@ export function maybeCompleteForMove(
   const oldShouldComplete = sourceParent?.data?.shouldMarkItemsComplete;
   const newShouldComplete = destinationParent?.data?.shouldMarkItemsComplete;
 
-  // If neither the old or new lane set it complete, leave it alone
-  if (!oldShouldComplete && !newShouldComplete) return { next: item };
-
   const isComplete =
     item.data.checked && item.data.checkChar === getTaskStatusDone(destinationStateManager.app);
 
   // If it already matches the new lane, leave it alone
-  if (newShouldComplete === isComplete) return { next: item };
+  if (completionChange(oldShouldComplete, newShouldComplete, isComplete) === undefined)
+    return { next: item };
 
   if (newShouldComplete) {
     item = update(item, {

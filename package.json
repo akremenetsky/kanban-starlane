@@ -10,11 +10,11 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tests/e2e",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "format": "prettier --write \"src/**/*.{ts,tsx}\" \"tests/**/*.{ts,tsx}\" \"*.mjs\" \"scripts/*.mjs\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"tests/**/*.{ts,tsx}\" \"*.mjs\" \"scripts/*.mjs\"",
+    "format": "prettier --write \"src/**/*.{ts,tsx}\" \"tests/**/*.{ts,tsx}\" \"*.mjs\" \"scripts/*.mjs\" \"packages/*/src/**/*.ts\" \"tests/core/*.mjs\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"tests/**/*.{ts,tsx}\" \"*.mjs\" \"scripts/*.mjs\" \"packages/*/src/**/*.ts\" \"tests/core/*.mjs\"",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "npm run typecheck && npm run lint && npm run lint:scanner && npm run format:check && npm run test",
+    "check": "npm run test:core && npm run typecheck && npm run lint && npm run lint:scanner && npm run format:check && npm run test",
     "rlnotes": "git log $(git describe --tags --abbrev=0)..HEAD --oneline > release-notes.md && git add release-notes.md",
     "bump": "node scripts/version-bump.mjs && git add package.json manifest.json versions.json && npm run rlnotes",
     "test:update-fixtures": "UPDATE_FIXTURES=1 vitest run tests/unit/format/roundtrip.test.ts",
@@ -22,7 +22,8 @@
     "docs:install": "python3 -m venv .venv-docs && .venv-docs/bin/pip install -q -r requirements-docs.txt",
     "docs:serve": ".venv-docs/bin/zensical serve",
     "docs:build": ".venv-docs/bin/zensical build",
-    "lint:scanner": "node scripts/scanner-lint.mjs"
+    "lint:scanner": "node scripts/scanner-lint.mjs",
+    "test:core": "npm run build -w @starlane/core && node --test tests/core/*.test.mjs"
   },
   "keywords": [],
   "author": "Anton Kremenetsky",
@@ -99,5 +100,8 @@
   },
   "overrides": {
     "moment": "2.31.0"
-  }
+  },
+  "workspaces": [
+    "packages/*"
+  ]
 }

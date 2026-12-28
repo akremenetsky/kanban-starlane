@@ -7,7 +7,7 @@ may take several PRs. Check it only after the stated behavior is verified.
 
 ## 1. Independent core first
 
-- [ ] Establish workspace packages and a host-independent TypeScript core. Keep the plugin
+- [x] Establish workspace packages and a host-independent TypeScript core. Keep the plugin
       entry, manifest ID, release workflow and plugin build outputs stable. Extend CI checks
       to cover new packages. Prove that importing the core requires neither Obsidian nor a DOM.
 - [ ] Characterize current parse, save, move, check, archive, relation, epic and history behavior.
