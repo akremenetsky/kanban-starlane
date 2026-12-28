@@ -46,6 +46,7 @@ export class StateManager {
   private resolveReady: () => void;
   /** Only the newest read may publish a change to the background board. */
   private externalRead = 0;
+  trackSessionWrite?: (write: Promise<unknown>) => void;
   private backgroundWrite?: Promise<void>;
 
   /** Confirm this exact revision before the other half of a linked move. */
@@ -174,7 +175,7 @@ export class StateManager {
     this.data = fileStr;
     this.externalRead++;
 
-    this.backgroundWrite = this.app.vault
+    const write = this.app.vault
       .process(this.file, (current) => {
         if (current === expected) return fileStr;
         conflict = current;
@@ -188,10 +189,11 @@ export class StateManager {
         if (this.viewSet.size || this.data !== fileStr) return;
         this.data = conflict;
         this.setState(this.getParsedBoard(conflict), false);
-      })
-      .catch((e) => {
-        this.setError(e);
       });
+    this.trackSessionWrite?.(write);
+    this.backgroundWrite = write.catch((e) => {
+      this.setError(e);
+    });
   }
 
   buildSettingRetrievers(): SettingRetrievers {

@@ -62,7 +62,10 @@ first, the plugin waits for its release before registering views. After five sec
 it fails startup to avoid reading through an unresolved write. Ordinary vaults without
 the directory create no session files.
 
-On a clean unload each participant removes only its own marker. A crash or incomplete
+On a clean unload each participant removes only its own marker. The plugin waits
+for the handoff to Markdown, final view saves and pending background board writes.
+If a tracked operation rejects during shutdown, the marker stays in place.
+A crash or incomplete
 shutdown may leave markers behind. Close all hosts, stop external commands, compare the
 original and any temporary files with a backup, then remove only confirmed stale markers
 and board locks. Restart and list again before retrying. Never expire a lock by age.

@@ -175,6 +175,12 @@ export class KanbanView extends TextFileView implements HoverParent {
     return super.loadFile(file);
   }
 
+  onUnloadFile(file: TFile) {
+    const closing = super.onUnloadFile(file);
+    this.plugin.trackSessionWrite?.(closing);
+    return closing;
+  }
+
   async onLoadFile(file: TFile) {
     try {
       return await super.onLoadFile(file);
