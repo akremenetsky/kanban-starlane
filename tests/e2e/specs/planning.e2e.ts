@@ -33,14 +33,17 @@ describe('Planning workspace', function () {
     await browser.$(cls('planning-save')).click();
     await waitForFile(path, (md) => md.includes('Release the prototype'));
     await browser.$(cls('planning-tab-day')).click();
-    await browser.$(cls('planning-choose')).click();
-    for (const query of ['Basic', 'First card']) {
-      const input = browser.$('.prompt-input');
-      await input.waitForDisplayed();
-      await input.setValue(query);
-      await browser.$('.suggestion-item.is-selected').waitForDisplayed();
-      await browser.keys('Enter');
+    async function chooseCard(board: string, title: string) {
+      await browser.$(cls('planning-choose')).click();
+      for (const query of [board, title]) {
+        const input = browser.$('.prompt-input');
+        await input.waitForDisplayed();
+        await input.setValue(query);
+        await browser.$('.suggestion-item.is-selected').waitForDisplayed();
+        await browser.keys('Enter');
+      }
     }
+    await chooseCard('Basic', 'First card');
     const checkbox = browser.$(cls('planning-task') + ' input');
     await checkbox.waitForDisplayed();
     await browser.$(cls('planning-start-day')).click();
@@ -51,10 +54,27 @@ describe('Planning workspace', function () {
     await checkbox.click();
     await waitForFile(path, (md) => md.includes('"type": "reopen"'));
     await waitForFile('Boards/Basic.md', (md) => md.includes('[ ] First card'));
+    await chooseCard('Work', 'D2_A_0');
+    await waitForFile(path, (md) => md.includes('"type": "add"'));
     await browser.$(cls('planning-tab-review')).click();
     await browser.$(cls('planning-reflect')).setValue('Protect mornings');
     await browser.$(cls('planning-review-save')).click();
     await waitForFile(path, (md) => md.includes('Protect mornings'));
+    const report = browser.$(cls('planning-report'));
+    await report.$('summary').click();
+    expect(await report.$('textarea').getValue()).toContain('Protect mornings');
+    await report.$('select').selectByAttribute('value', 'lane');
+    expect(await report.$('textarea').getValue()).toContain('Todo');
+    await report.$$('input')[1].click();
+    const filtered = await report.$('textarea').getValue();
+    expect(filtered).not.toContain('Protect mornings');
+    expect(filtered).not.toContain('Work');
+    expect(filtered).toContain('Basic');
+    await browser.$(cls('planning-review-period')).selectByAttribute('value', 'month');
+    await browser.$(cls('planning-report')).$('summary').click();
+    expect(await browser.$(cls('planning-report')).$('textarea').getValue()).not.toContain(
+      'Protect mornings'
+    );
     await browser.executeObsidianCommand('kanban-starlane:pin-focus');
     await expectEventually(
       () =>

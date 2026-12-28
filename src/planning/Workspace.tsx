@@ -15,7 +15,8 @@ import {
   startDay,
   workload,
 } from '../../packages/core/src/planning';
-import { Goals } from './Goals';
+import { Goals, periods } from './Goals';
+import { Report } from './Report';
 import { PlanningStore, same } from './store';
 
 function Progress({ entries }: { entries: PlannedCard[] }) {
@@ -271,7 +272,8 @@ function Day({ store }: { store: PlanningStore }) {
 function Review({ store }: { store: PlanningStore }) {
   const { data, today } = store;
   const [date, setDate] = useState(today);
-  const selected = period('week', date, {
+  const [span, setSpan] = useState<'week' | 'month' | 'quarter' | 'half-year' | 'year'>('week');
+  const selected = period(span, date, {
     weekStart: store.plugin.settings['planning-week-start'] ?? 1,
   });
   const existing = data.reviews.find(
@@ -281,7 +283,20 @@ function Review({ store }: { store: PlanningStore }) {
   return (
     <>
       <label>
-        {t('Week')}{' '}
+        {t('Period')}
+        <select
+          className={c('planning-review-period')}
+          value={span}
+          onChange={(e) => setSpan(e.currentTarget.value as typeof span)}
+        >
+          {Object.entries(periods())
+            .filter(([key]) => key !== 'open' && key !== 'custom')
+            .map(([key, name]) => (
+              <option key={key} value={key}>
+                {name}
+              </option>
+            ))}
+        </select>
         <input
           type="date"
           value={date}
@@ -293,7 +308,16 @@ function Review({ store }: { store: PlanningStore }) {
       <h3>
         {selected.start} — {selected.end}
       </h3>
-      {days.length === 0 && <p>{t('No day snapshots for this week.')}</p>}
+      {days.length === 0 ? (
+        <p>{t('No snapshots for this period.')}</p>
+      ) : (
+        <Report
+          key={selected.start + selected.end}
+          data={data}
+          start={selected.start}
+          end={selected.end}
+        />
+      )}
       {days.map((day) => {
         const v = reviewDay(day, day.changes);
         return (
@@ -310,7 +334,7 @@ function Review({ store }: { store: PlanningStore }) {
         );
       })}
       <form
-        key={selected.start}
+        key={selected.start + selected.end}
         onSubmit={(e) => {
           e.preventDefault();
           const fields = new FormData(e.currentTarget);
@@ -336,7 +360,7 @@ function Review({ store }: { store: PlanningStore }) {
           />
         </label>
         <label>
-          {t('Try next week')}
+          {t('Next adjustment')}
           <textarea name="next" value={existing?.next} />
         </label>
         <button className={c('planning-review-save')} type="submit">

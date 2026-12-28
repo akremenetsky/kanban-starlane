@@ -312,6 +312,8 @@ export class PlanningStore implements PlanCardAccess {
     const entry: PlannedCard = {
       card,
       title: item.data.titleRaw.trim() || card.blockId,
+      lane: found.laneTitle,
+      tags: item.data.metadata.tags?.slice(),
       focus: info.focus,
       goalId: info.goalId,
     };
