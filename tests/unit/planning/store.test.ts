@@ -80,3 +80,59 @@ it('keeps chained moves in order while the initial write fails', async () => {
   await store.retryMoves();
   expect(store.data.weeks[0].outcomes[0].cards).toEqual([{ board: 'Next.md', blockId: 'next' }]);
 });
+
+it('applies a pending move and two renames in order to the latest plan', async () => {
+  const { store, app, md, move } = await setup();
+  const file = { path: 'Final.md' };
+  const manager = { file };
+  const boards = (store as any).boards;
+  boards.set(target.board, manager);
+  app.vault.contents.set(path, 'External\n' + md);
+  await move();
+  await store.rename(target.board, 'Step.md');
+  await store.rename('Step.md', file.path);
+  expect(store.pendingMoves).toHaveLength(3);
+  expect(boards.get(file.path)).toBe(manager);
+  app.vault.contents.set(path, 'Latest\n' + md.replace('Launch', 'Changed'));
+  await store.retryMoves();
+  expect(store.data.weeks[0].outcomes[0]).toEqual({
+    result: 'Changed',
+    cards: [{ ...target, board: file.path }],
+  });
+  expect(app.vault.contents.get(path)).toContain('Latest');
+  expect(app.vault.writes).toHaveLength(1);
+});
+
+it('keeps an external removal and avoids rewriting a plan with no remaining references', async () => {
+  const { store, app, md } = await setup();
+  (store as any).boards.set(card.board, { file: { path: target.board } });
+  app.vault.contents.set(path, 'Edited\n' + md);
+  await store.rename(card.board, target.board);
+  expect(store.pendingMoves).toHaveLength(1);
+  const external = writePlanning('', emptyPlanning());
+  app.vault.contents.set(path, external);
+  await store.retryMoves();
+  expect(store.data.weeks).toHaveLength(0);
+  expect(store.pendingMoves).toHaveLength(0);
+  expect(app.vault.writes).toHaveLength(0);
+});
+
+it('does not retarget another file reusing either path during rename recovery', async () => {
+  const { store, app, md } = await setup();
+  const file = { path: target.board };
+  (store as any).boards.set(card.board, { file });
+  const external = 'External\n' + md;
+  app.vault.contents.set(path, external);
+  await store.rename(card.board, target.board);
+  const lookup = app.vault.getFileByPath;
+  for (const occupied of [card.board, target.board]) {
+    app.vault.getFileByPath = (name: string) =>
+      name === occupied ? { ...lookup(path), path: name } : lookup(name);
+    await store.retryMoves();
+    expect(store.pendingMoves).toHaveLength(1);
+    expect(app.vault.contents.get(path)).toBe(external);
+  }
+  app.vault.getFileByPath = lookup;
+  await store.retryMoves();
+  expect(store.pendingMoves).toHaveLength(0);
+});

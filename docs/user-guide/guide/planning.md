@@ -44,10 +44,13 @@ dragging and archiving cards still work without a plan.
 
 ## Repair links after moving a card
 
-If both boards saved but the plan could not update, open **Planning** before closing
+If a card moved or a board was renamed but the plan could not update, open **Planning** before closing
 Obsidian or reloading the plugin. Check the source and destination shown in the notice.
 Choose **Retry planning links** to reread the plan and update the links. This action
-does not move the cards again. If the note is damaged, restore its planning block first.
+only changes the planning note. Renames and moves are applied in order, keeping edits
+to your text and weekly outcomes. If another file now occupies a rename path, check
+both files and repair ambiguous links manually. If the note is damaged, restore its
+planning block first.
 
 The retry list lasts for this session only. After a restart, check the destination card
 and its goal and weekly focus manually. Keep a backup before repairing the planning note.

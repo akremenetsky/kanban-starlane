@@ -111,3 +111,10 @@ Moving Markdown manually does not produce a transfer event. Board files and the
 planning note are separate writes. If the planning note changed concurrently, reload
 and inspect both boards and the plan before repairing a link. Never retry a transfer
 solely because its planning update failed.
+
+A board rename follows the same file across all weeks, daily snapshots, events
+and both ends of location mappings. After a conflict, the plugin queues renames
+and transfers together in memory per planning folder. Explicit retry rereads the
+note, applies the operations in order and checks its revision again before writing.
+Removed references stay removed. A different file occupying a rename path blocks
+the retry. Closing the plugin clears the queue.

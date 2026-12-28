@@ -466,3 +466,72 @@ describe('Planning board ownership', () => {
     ).toBe(renamed);
   });
 });
+
+describe('Planning rename recovery', () => {
+  it('replays two board renames against an externally edited note without moving the file again', async () => {
+    await resetWorkspace();
+    await obsidianPage.resetVault();
+    const path = 'Rename/Planning.md';
+    const board = 'Boards/Final.md';
+    await browser.executeObsidian(async ({ app }) => {
+      const store = (app as any).plugins.plugins['kanban-starlane'].planning;
+      await store.setup('Rename', true);
+      const card = { board: 'Boards/Basic.md', blockId: 'rename1' };
+      await app.vault.process(app.vault.getFileByPath(card.board), (s) =>
+        s.replace('First card', 'First card ^rename1')
+      );
+      await store.save({
+        ...store.data,
+        weeks: [{ start: store.start, outcomes: [{ result: 'Original result', cards: [card] }] }],
+      });
+      await store.setup('Rename', false);
+    });
+    await browser.executeObsidianCommand('kanban-starlane:open-planning');
+    const task = browser.$(cls('planning-task'));
+    await task.waitForDisplayed();
+    await expectEventually(async () => task.$('input').isEnabled(), true);
+    const before = await browser.executeObsidian(
+      async ({ app }, board, path) => {
+        const file = app.vault.getFileByPath('Boards/Basic.md');
+        const original = app.vault.process;
+        app.vault.process = async (target, edit, options) => {
+          if (target.path === path) {
+            app.vault.process = original;
+            await original.call(
+              app.vault,
+              target,
+              (md: string) => 'External prose\n' + md.replace('Original result', 'Updated result')
+            );
+          }
+          return original.call(app.vault, target, edit, options);
+        };
+        await app.vault.rename(file, 'Boards/Step.md');
+        await app.vault.rename(file, board);
+        return app.vault.read(file);
+      },
+      board,
+      path
+    );
+    const retry = browser.$(cls('planning-retry-links'));
+    await retry.waitForDisplayed({ timeout: 3000 });
+    await expectEventually(
+      async () => (await browser.$(cls('planning')).getText()).includes(board),
+      true
+    );
+    await waitForFile(
+      path,
+      (md) => md.includes('Updated result') && md.includes('Boards/Basic.md')
+    );
+    await retry.click();
+    await retry.waitForExist({ reverse: true });
+    const saved = await waitForFile(path, (md) => md.includes(board));
+    expect(saved).toContain('External prose');
+    expect(saved).toContain('Updated result');
+    expect(saved).not.toContain('Boards/Step.md');
+    expect(saved).not.toContain('Boards/Basic.md');
+    expect(await browser.$(cls('planning-task')).$('input').isEnabled()).toBe(true);
+    expect(
+      await browser.executeObsidian(({ app }, board) => app.vault.adapter.read(board), board)
+    ).toBe(before);
+  });
+});
