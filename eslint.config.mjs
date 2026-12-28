@@ -9,6 +9,7 @@ export default tseslint.config(
     ignores: [
       'main.js',
       'dist/**',
+      'packages/*/dist/**',
       'coverage/**',
       'scripts/buffer-es6.mjs',
       'node_modules/**',

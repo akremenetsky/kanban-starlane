@@ -1,4 +1,6 @@
-import { CARD_SIZES, CardSize, Item } from 'src/model/types';
+import { CardSize, Item } from 'src/model/types';
+
+import { sizeTotals } from '../../packages/core/src/cards';
 
 export interface SizeTotal {
   /** Sum of the weights of the sized cards. */
@@ -9,13 +11,8 @@ export interface SizeTotal {
 
 /** The weight total of a list's cards, or null when none has a size. */
 export function sizeTotal(items: Item[], weights: Record<CardSize, number>): SizeTotal | null {
-  const counts: Partial<Record<CardSize, number>> = {};
-  let total = 0;
-  for (const item of items) {
-    const size = item.data.metadata.size;
-    if (!size) continue;
-    counts[size] = (counts[size] ?? 0) + 1;
-    total += weights[size];
-  }
-  return CARD_SIZES.some((size) => counts[size]) ? { total, counts } : null;
+  return sizeTotals(
+    items.map((item) => item.data.metadata.size),
+    weights
+  );
 }
