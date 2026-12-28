@@ -2,12 +2,14 @@
 import { Lang } from './en';
 
 const lang: Partial<Lang> = {
-  'Open Planning to retry the links before closing Obsidian.':
-    'Откройте «Планирование» и обновите связи до закрытия Obsidian.',
-  'Planning links still need updating. Retry before closing Obsidian.':
-    'Обновите связи в плане до закрытия Obsidian.',
-  'Another file uses a board path. Check the links before retrying.':
-    'Один из путей доски занят другим файлом. Проверьте связи перед повторной попыткой.',
+  'Open Planning to review and retry the links.':
+    'Откройте «Планирование», чтобы проверить и обновить связи.',
+  'Check the paths before updating planning links.':
+    'Проверьте пути перед обновлением связей в плане.',
+  'Cannot verify the board. Check the files before retrying.':
+    'Не удалось проверить доску. Проверьте файлы перед повторной попыткой.',
+  'Recovery storage is unavailable. Check planning links before closing Obsidian.':
+    'Хранилище восстановления недоступно. Проверьте связи в плане до закрытия Obsidian.',
   'Retry planning links': 'Обновить связи в плане',
   'Goal measurements': 'Измерения целей',
   'No measurement in this period': 'За этот период нет измерений',

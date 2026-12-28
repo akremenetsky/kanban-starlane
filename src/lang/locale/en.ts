@@ -1,12 +1,13 @@
 // English
 
 const en = {
-  'Open Planning to retry the links before closing Obsidian.':
-    'Open Planning to retry the links before closing Obsidian.',
-  'Planning links still need updating. Retry before closing Obsidian.':
-    'Planning links still need updating. Retry before closing Obsidian.',
-  'Another file uses a board path. Check the links before retrying.':
-    'Another file uses a board path. Check the links before retrying.',
+  'Open Planning to review and retry the links.': 'Open Planning to review and retry the links.',
+  'Check the paths before updating planning links.':
+    'Check the paths before updating planning links.',
+  'Cannot verify the board. Check the files before retrying.':
+    'Cannot verify the board. Check the files before retrying.',
+  'Recovery storage is unavailable. Check planning links before closing Obsidian.':
+    'Recovery storage is unavailable. Check planning links before closing Obsidian.',
   'Retry planning links': 'Retry planning links',
   'Goal measurements': 'Goal measurements',
   'No measurement in this period': 'No measurement in this period',

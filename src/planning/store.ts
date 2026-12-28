@@ -14,7 +14,6 @@ import { placements, withBlockIds } from 'src/state/cardHistory';
 import {
   type Activity,
   type CardRef,
-  type CardTransfer,
   type PlannedCard,
   type PlanningData,
   type WeeklyOutcome,
@@ -28,6 +27,7 @@ import {
   writePlanning,
 } from '../../packages/core/src/planning';
 import { type PlanCardAccess } from './cardAccess';
+import { type LocationUpdate, RecoveryJournal } from './recovery';
 
 class Select<T> extends FuzzySuggestModal<T> {
   constructor(
@@ -53,10 +53,6 @@ export function same(a: CardRef, b: CardRef) {
   return a.board === b.board && a.blockId === b.blockId;
 }
 
-type LocationUpdate =
-  | { moves: CardTransfer[]; week: string; day: string }
-  | { oldPath: string; path: string; file: TFile };
-
 function applyLocation(data: PlanningData, change: LocationUpdate) {
   return 'moves' in change
     ? followTransfers(data, change.moves, change.week, change.day)
@@ -73,6 +69,7 @@ export class PlanningStore implements PlanCardAccess {
   private pending = new Map<string, Promise<void>>();
   private stopped = false;
   private writing?: Promise<void>;
+  private journal = new RecoveryJournal(this.plugin.app);
   private failedMoves = new Map<string, LocationUpdate[]>();
   retrying = false;
   private locationUpdate = Promise.resolve();
@@ -83,6 +80,16 @@ export class PlanningStore implements PlanCardAccess {
     const result = this.locationUpdate.then(() => operation(folder));
     this.locationUpdate = result.catch(() => {});
     return result;
+  }
+
+  private checkpoint(folder: string, updates: LocationUpdate[]) {
+    try {
+      this.journal.save(folder, updates);
+    } catch {
+      new Notice(
+        t('Recovery storage is unavailable. Check planning links before closing Obsidian.')
+      );
+    }
   }
 
   get pendingMoves() {
@@ -114,13 +121,20 @@ export class PlanningStore implements PlanCardAccess {
       const next = this.applyPending(latest);
       if (next !== latest) {
         for (const update of this.pendingMoves) {
+          if (
+            update.owner &&
+            (!update.file || vault.getFileByPath(update.file.path) !== update.file)
+          ) {
+            new Notice(t('Cannot verify the board. Check the files before retrying.'));
+            return;
+          }
           if ('moves' in update) continue;
           const reused = [update.oldPath, update.path].some((name) => {
             const occupant = vault.getFileByPath(name);
             return occupant && occupant !== update.file;
           });
-          if (reused) {
-            new Notice(t('Another file uses a board path. Check the links before retrying.'));
+          if (reused || !update.file) {
+            new Notice(t('Cannot verify the board. Check the files before retrying.'));
             return;
           }
         }
@@ -129,7 +143,8 @@ export class PlanningStore implements PlanCardAccess {
         this.source = source;
         this.data = latest;
       }
-      this.failedMoves.delete(folder);
+      this.checkpoint(folder, []);
+      this.failedMoves.set(folder, []);
       await this.hydrate();
     } catch {
       new Notice(t('Cannot read the planning note. Check its format.'));
@@ -172,22 +187,28 @@ export class PlanningStore implements PlanCardAccess {
       from: { board: source, blockId: from },
       to: { board: destination, blockId: to },
     }));
-    await this.persistLocation(folder, { moves, week: this.start, day: this.today });
+    await this.persistLocation(folder, {
+      moves,
+      week: this.start,
+      day: this.today,
+      file: this.plugin.app.vault.getFileByPath(destination) ?? undefined,
+    });
   }
 
   private async persistLocation(folder: string, update: LocationUpdate) {
     const base = this.applyPending(this.data);
     const next = applyLocation(base, update);
     if (next === base) return;
+    const batches = [...this.pendingMoves, update];
+    this.checkpoint(folder, batches);
     if (!this.pendingMoves.length && (await this.save(next))) {
+      this.checkpoint(folder, []);
       await this.hydrate();
       return;
     }
-    const batches = this.failedMoves.get(folder) ?? [];
-    batches.push(update);
     this.failedMoves.set(folder, batches);
     this.notify();
-    new Notice(t('Open Planning to retry the links before closing Obsidian.'));
+    new Notice(t('Open Planning to review and retry the links.'));
   }
   boardRemoved(path: string) {
     const manager = this.boards.get(path);
@@ -302,6 +323,16 @@ export class PlanningStore implements PlanCardAccess {
         ...this.plugin.settings,
         'planning-folder': folder,
       });
+    if (!this.failedMoves.has(folder)) {
+      try {
+        this.failedMoves.set(folder, this.journal.load(folder));
+      } catch {
+        this.failedMoves.set(folder, []);
+        new Notice(
+          t('Recovery storage is unavailable. Check planning links before closing Obsidian.')
+        );
+      }
+    }
     this.folder = folder;
     this.data = data;
     this.source = source;

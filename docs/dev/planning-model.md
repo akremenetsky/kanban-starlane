@@ -114,7 +114,23 @@ solely because its planning update failed.
 
 A board rename follows the same file across all weeks, daily snapshots, events
 and both ends of location mappings. After a conflict, the plugin queues renames
-and transfers together in memory per planning folder. Explicit retry rereads the
+and transfers together per planning folder. Explicit retry rereads the
 note, applies the operations in order and checks its revision again before writing.
 Removed references stay removed. A different file occupying a rename path blocks
-the retry. Closing the plugin clears the queue.
+the retry.
+
+### Local planning recovery
+
+Before attempting the planning write, store the ordered updates with Obsidian's
+vault-specific local storage API under `kanban-starlane:planning-recovery:<folder>`.
+Version 1 contains an `updates` array. A transfer records the original and destination
+card references, week and day. A rename records the old and new paths. When available,
+the destination file path and creation time help detect replacement across restarts.
+These are hints, not stable file IDs. No board content or planning prose is copied.
+
+On startup, validate the record and offer explicit retry. Clear it after the plan
+write succeeds or a reread shows no outstanding references. If the stored version is
+unknown or the record has changed, preserve it and show a warning. A failed checkpoint
+still permits an in-memory retry. The queue is local to one device and does not lock
+other writers. This covers interruption during the planning write. It cannot guarantee
+recovery before the board operations have completed or before local storage is flushed.
