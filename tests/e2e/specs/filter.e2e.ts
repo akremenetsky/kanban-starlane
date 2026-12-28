@@ -100,6 +100,7 @@ describe('filter', function () {
 
     await filterButton().click();
     await browser.$(cls('filter-input-boards')).click();
+    await expect(browser.$(cls('filter-input-boards'))).toBeFocused();
     await pickSuggestion('Work');
 
     await expectEventually(() => cardTitles(0), ['D2_A_0', 'D2_A_1']);

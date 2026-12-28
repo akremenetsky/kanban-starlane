@@ -1,5 +1,5 @@
 import { AbstractInputSuggest, App } from 'obsidian';
-import { useEffect, useRef } from 'preact/compat';
+import { useLayoutEffect, useRef } from 'preact/compat';
 import { t } from 'src/lang/helpers';
 import { BoardFilter, TagCount, addFilterTag, isFilterActive } from 'src/state/boardFilter';
 
@@ -80,7 +80,8 @@ function FilterInput({
   optionsRef.current = options;
   onPickRef.current = onPick;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    // Install listeners before the first click. A delayed tag focus can steal board input.
     const suggest = new FilterSuggest(
       app,
       inputRef.current,
@@ -90,7 +91,7 @@ function FilterInput({
     return () => suggest.close();
   }, [app]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!focusKey) return;
     const input = inputRef.current;
     input?.focus();
