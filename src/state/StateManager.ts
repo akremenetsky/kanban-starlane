@@ -37,6 +37,8 @@ export class StateManager {
   data: string;
   /** Users that need the board while no view has it open (e.g. linked lanes of other boards). */
   backgroundUsers = 0;
+  /** Report unambiguous old and new block IDs after both board writes. */
+  onTransfer?: (destination: string, ids: Map<string, string>) => Promise<void>;
   /** Set by the plugin: other boards may show this lane (linked lanes). */
   onLaneRenamed?: (from: string, to: string) => void;
   /** Settles once the board has a state, whether a view or a background load parsed it. */
@@ -313,7 +315,7 @@ export class StateManager {
     const [state, setState] = useState(this.state);
 
     useEffect(() => {
-      this.stateReceivers.push((state) => setState(state));
+      this.stateReceivers.push(setState);
       setState(this.state);
       return () => {
         this.stateReceivers.remove(setState);

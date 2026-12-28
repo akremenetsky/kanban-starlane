@@ -128,8 +128,29 @@ export async function transferBetweenBoards(
       source.hasError()
     )
       return interrupted();
+    const ids = new Map<string, string>();
+    if (source.onTransfer) {
+      const sent = entity.type === DataTypes.Lane ? entity.children : [entity];
+      const arrivedCards = new Map(
+        destination.state.children.flatMap((l) =>
+          l.children.map((i) => [i.id, i.data.blockId] as const)
+        )
+      );
+      // A duplicate ID, including one in the archive, cannot identify the owner.
+      const originals = [...before.children.flatMap((l) => l.children), ...before.data.archive];
+      const unique = new Map<string, string>();
+      for (const { id, data } of originals) {
+        if (data.blockId) unique.set(data.blockId, unique.has(data.blockId) ? null : id);
+      }
+      const sentIds = new Set(sent.map((item) => item.id));
+      for (const [old, id] of unique) {
+        const next = arrivedCards.get(id);
+        if (id && next && sentIds.has(id)) ids.set(old, next);
+      }
+    }
     source.setState(remove);
     if (source.state === before || !(await source.confirmSaved())) return interrupted();
+    if (ids.size) await source.onTransfer(destination.file.path, ids);
     return true;
   } catch {
     return interrupted();

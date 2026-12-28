@@ -80,3 +80,27 @@ changes against each day's original baseline. Group totals count daily commitmen
 a carried card can appear on multiple days. Multiple tags can include the same card.
 The daily totals always count a given card only once. A missing snapshot represents
 unknown coverage, including dates still ahead in the selected period.
+
+## Card locations after a board transfer
+
+A version 1 day may include `locations`, a list of pairs. Each `from` is a card reference
+in the morning snapshot or an add event. Each `to` is its current owning board and block ID.
+An absent mapping means the original address is still current. The codec rejects unknown
+originals, duplicate mappings and two original cards resolving to the same current address.
+
+```json
+{"locations":[{"from":{"board":"A.md","blockId":"plan1"},"to":{"board":"B.md","blockId":"new2"}}]}
+```
+
+A confirmed UI transfer updates direct goal links and the current and future weeks.
+Today and the most recent previous plan used for carry-over can follow the live card.
+Multiple moves update the destination of the same mapping. A return to the original
+address clears that mapping. Day events continue to refer to the original snapshot,
+so a report still attributes the commitment to the original board and list.
+
+The plugin uses the actual destination ID after collision resolution. It skips
+ambiguous source IDs. Only confirmed operations in this plugin emit these mappings.
+Moving Markdown manually does not produce a transfer event. Board files and the
+planning note are separate writes. If the planning note changed concurrently, reload
+and inspect both boards and the plan before repairing a link. Never retry a transfer
+solely because its planning update failed.

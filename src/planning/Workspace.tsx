@@ -9,6 +9,7 @@ import {
   type DayChange,
   type PlannedCard,
   cardKey,
+  liveCard,
   period,
   reserve,
   reviewDay,
@@ -215,7 +216,7 @@ function Day({ store }: { store: PlanningStore }) {
         <h3>{t('Morning plan')}</h3>
         {baseline.map((item) => (
           <div key={cardKey(item.card)} className={c('planning-row')}>
-            <Task store={store} card={item.card} title={item.title} />
+            <Task store={store} card={liveCard(day, item.card)} title={item.title} />
             {item.carryOver && <small>{t('Carried over')}</small>}
             {!day ? (
               <button
@@ -244,7 +245,7 @@ function Day({ store }: { store: PlanningStore }) {
             <h3>{t('Added later')}</h3>
             {added.map((item) => (
               <div key={cardKey(item.card)} className={c('planning-row')}>
-                <Task store={store} card={item.card} title={item.title} />
+                <Task store={store} card={liveCard(day, item.card)} title={item.title} />
                 {item.carryOver && <small>{t('Carried over')}</small>}
                 {withdrawal(item.card)}
               </div>
@@ -256,7 +257,11 @@ function Day({ store }: { store: PlanningStore }) {
           onClick={() =>
             store.pick((card) => {
               const value = entry(card);
-              if (!value || visible.some((i) => same(i.card, card))) return;
+              if (
+                !value ||
+                visible.some((i) => same(i.card, card) || same(liveCard(day, i.card), card))
+              )
+                return;
               if (day) void update({ type: 'add', item: value });
               else setSelected((prev) => [...prev, card]);
             })

@@ -133,6 +133,24 @@ function validate(data: PlanningData) {
         reference(change.card);
       }
     }
+    if (day.locations !== undefined) {
+      requireList(day.locations);
+      const refs = [
+        ...day.cards,
+        ...day.changes.flatMap((ch) => (ch.type === 'add' ? [ch.item] : [])),
+      ];
+      const live = new Map(refs.map((i) => [cardKey(i.card), cardKey(i.card)]));
+      const seen = new Set<string>();
+      for (const pair of day.locations) {
+        reference(pair.from);
+        reference(pair.to);
+        const key = cardKey(pair.from);
+        requireValid(live.has(key) && !seen.has(key));
+        seen.add(key);
+        live.set(key, cardKey(pair.to));
+      }
+      requireValid(new Set(live.values()).size === live.size);
+    }
     reviewDay(day, day.changes);
   }
   for (const r of data.reviews) {
