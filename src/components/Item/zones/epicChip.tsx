@@ -272,15 +272,18 @@ export const useEpicChips: ChipSource = (item, stateManager) => {
         label: goal,
         tooltip: description,
         popover: (close) => (
-          <button
-            type="button"
-            onClick={() => {
-              close();
-              void planAction('assign', stateManager, boardModifiers, item);
-            }}
-          >
-            {t('Choose a goal')}
-          </button>
+          <div className={c('epic')}>
+            <div className={c('epic-summary')}>{description}</div>
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                void planAction('assign', stateManager, boardModifiers, item);
+              }}
+            >
+              {t('Choose a goal')}
+            </button>
+          </div>
         ),
       },
     ];

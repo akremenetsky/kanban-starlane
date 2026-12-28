@@ -15,6 +15,8 @@ export function collapsedChipIds(
   gap: number,
   more: number
 ): string[] {
+  // A lone goal can ellipsize in place, even with fractional width rounding.
+  if (ids.length === 1 && ids[0] === 'goal') return [];
   let total = widths.reduce((sum, w) => sum + w, 0) + gap * (ids.length - 1);
   if (total <= available) return [];
   const order = ids

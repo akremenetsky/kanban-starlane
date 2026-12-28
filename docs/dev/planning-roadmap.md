@@ -40,9 +40,10 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Shared status decisions | Merged #49, 95cbbdc, 442 Vitest and eight Node tests. Core statusTransition and statusEvent used by both hosts. UI and standalone fixture agree through reopening | Custom Tasks execution remains host-only. No live CLI writer support |
 | Period reviews | Merged #50, 58e03e6, feature/planning-reports. 443 Vitest, eight Node tests, 21 pinned specs, expanded two-board review spec on both versions and docs build passed | Markdown preview and clipboard export with day and group totals. Historical metrics, lead times and stalled work remain open |
 | Daily reconciliation | Merged #51, a0ffc80, fix/day-reconciliation. 445 Vitest, eight Node tests, 42 Obsidian specs and docs build passed locally. Reconcile current day at load, suggest previous open work and count carry-over. No invented historical events | Test delayed indexing and multi-device edits separately |
-| Planning labels and filter focus | fix/planning-labels. 445 Vitest, eight Node tests, 42 Obsidian specs and focused filter checks on both versions. Russian sample planning and board smoke checks passed in the isolated vault | Confirm final CI status before merging |
+| Planning labels and filter focus | Merged #52, cdaa5c1. 445 Vitest, eight Node tests, 42 Obsidian specs and focused filter checks on both versions. Russian sample planning and board smoke checks passed in the isolated vault | CI passed |
+| Goal labels and late boards | fix/goal-chip. 446 Vitest and eight Node tests. Focused planning tests on both versions. Russian sample board verified. A lone goal shows an ellipsis and opens its full text. A late synced board reconciles completion and reopening exactly once | Check CI and verify changes across devices |
 
-**Next engineering action:** check the status of `fix/planning-labels`, then
+**Next engineering action:** check the status of `fix/goal-chip`, then
 continue section 1 from the latest merged main. #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
 
@@ -60,7 +61,7 @@ Do not replay the separate UI worktrees. The combined code is in Git.
   and `tests/core/commands.test.mjs`. See [standalone limits](standalone.md).
 - Planning lives in `src/planning/` and `packages/core/src/planning/`. The UI stores
   snapshots in one note. It reconciles today's final observed status on load. It cannot
-  recover unseen intermediate transitions. Verify delayed indexing, transfers and renames
+  recover unseen intermediate transitions. Verify transfers and renames
   before marking identity handling complete. Reports still need historical metric changes,
   lead time and inactivity where history is available.
 - The installation kit, wizard and recommendations are local. Real delivery, scheduling,
