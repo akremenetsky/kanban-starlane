@@ -28,6 +28,62 @@ async function historyLines(): Promise<string[]> {
   return browser.$$(cls('card-history-text')).map((el) => el.getText());
 }
 
+async function withOfflineBoard<T>(
+  test: (tools: {
+    run: (request: object) => { revision: string; outcome?: string };
+    agent: (action: string, args: object) => { revision: string; outcome?: string };
+    read: () => Promise<string>;
+  }) => Promise<T>
+) {
+  const dir = await mkdtemp(join(tmpdir(), 'starlane-offline-'));
+  const board = 'Agent.md';
+  const path = join(dir, board);
+  const policy = join(dir, 'policy.json');
+  const source = (await readDisk('tests/fixtures/boards/card-history.md', 'utf8')).replace(
+    '"kanban-starlane":"board"',
+    '"kanban-starlane":"board","show-checkboxes":true'
+  );
+  const run = (request: object) =>
+    JSON.parse(
+      execFileSync(
+        process.execPath,
+        ['packages/cli/dist/index.js', policy, JSON.stringify({ board, ...request })],
+        { encoding: 'utf8' }
+      )
+    );
+  const agent = (action: string, args: object) => {
+    const response = JSON.parse(
+      execFileSync(process.execPath, ['packages/mcp/dist/index.js', policy], {
+        encoding: 'utf8',
+        input:
+          JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'tools/call',
+            params: { name: action, arguments: { board, ...args } },
+          }) + '\n',
+      })
+    );
+    expect(response.result.isError).not.toBe(true);
+    return JSON.parse(response.result.content[0].text);
+  };
+  try {
+    await writeFile(path, source);
+    await writeFile(
+      policy,
+      JSON.stringify({
+        vault: dir,
+        boards: [board],
+        actor: 'Test secretary',
+        profile: 'autonomous',
+      })
+    );
+    return await test({ run, agent, read: () => readDisk(path, 'utf8') });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
 describe('card history', function () {
   beforeEach(async function () {
     await resetWorkspace();
@@ -39,77 +95,33 @@ describe('card history', function () {
   });
 
   it('agrees on completion, replay and reopening across CLI, MCP and Obsidian', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'starlane-offline-'));
     const board = 'Agent.md';
-    const path = join(dir, board);
-    const policy = join(dir, 'policy.json');
-    const source = (await readDisk('tests/fixtures/boards/card-history.md', 'utf8')).replace(
-      '"kanban-starlane":"board"',
-      '"kanban-starlane":"board","show-checkboxes":true'
-    );
-    const run = (request: object) =>
-      JSON.parse(
-        execFileSync(
-          process.execPath,
-          ['packages/cli/dist/index.js', policy, JSON.stringify({ board, ...request })],
-          { encoding: 'utf8' }
-        )
-      );
-    const agent = (action: string, args: object) => {
-      const response = JSON.parse(
-        execFileSync(process.execPath, ['packages/mcp/dist/index.js', policy], {
-          encoding: 'utf8',
-          input:
-            JSON.stringify({
-              jsonrpc: '2.0',
-              id: 1,
-              method: 'tools/call',
-              params: { name: action, arguments: { board, ...args } },
-            }) + '\n',
-        })
-      );
-      expect(response.result.isError).not.toBe(true);
-      return JSON.parse(response.result.content[0].text);
-    };
-    let completed: string;
-    let reopened: string;
-    try {
-      await writeFile(path, source);
-      await writeFile(
-        policy,
-        JSON.stringify({
-          vault: dir,
-          boards: [board],
-          actor: 'Test secretary',
-          profile: 'autonomous',
-        })
-      );
+    const { completed, reopened } = await withOfflineBoard(async ({ run, agent, read }) => {
       const { revision } = run({ action: 'list' });
       const edit = { action: 'complete', revision, blockId: 'k3f9a2', operationId: 'offline-1' };
       const applied = run(edit);
       expect(applied.outcome).toBe('applied');
-      completed = await readDisk(path, 'utf8');
+      const completed = await read();
       const args = { revision, blockId: edit.blockId, operationId: edit.operationId };
       expect(agent('complete', args)).toEqual({
         changed: false,
         outcome: 'replayed',
         revision: applied.revision,
       });
-      expect(await readDisk(path, 'utf8')).toBe(completed);
+      expect(await read()).toBe(completed);
       const undo = { revision: applied.revision, blockId: edit.blockId, operationId: 'offline-2' };
       const result = agent('reopen', undo);
       expect(result.outcome).toBe('applied');
-      reopened = await readDisk(path, 'utf8');
+      const reopened = await read();
       expect(run({ ...undo, action: 'reopen' })).toEqual({
         changed: false,
         outcome: 'replayed',
         revision: result.revision,
       });
       expect(run(edit).outcome).toBe('replayed');
-      expect(await readDisk(path, 'utf8')).toBe(reopened);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+      expect(await read()).toBe(reopened);
+      return { completed, reopened };
+    });
     // Only the persisted result crosses into the running Obsidian test vault.
     await browser.executeObsidian(
       async ({ app }, path, md) => {
@@ -145,6 +157,49 @@ describe('card history', function () {
     expect((await historyLines()).slice(0, 2)).toEqual([
       'Marked as not done',
       'Marked as done · Test secretary',
+    ]);
+  });
+
+  it('opens a CLI move replayed through MCP and keeps its attribution after a desktop edit', async () => {
+    const moved = await withOfflineBoard(async ({ run, agent, read }) => {
+      const { revision } = run({ action: 'list' });
+      const request = {
+        revision,
+        operationId: 'move-offline',
+        blockId: 'k3f9a2',
+        destination: 'Doing',
+      };
+      const result = run({ action: 'move', ...request });
+      expect(result.outcome).toBe('applied');
+      const saved = await read();
+      expect(agent('move', request)).toEqual({
+        changed: false,
+        outcome: 'replayed',
+        revision: result.revision,
+      });
+      expect(await read()).toBe(saved);
+      return saved;
+    });
+    const board = 'Moved.md';
+    await browser.executeObsidian(
+      async ({ app }, file, md) => {
+        await app.vault.create(file, md);
+      },
+      board,
+      moved
+    );
+    await openBoard(board);
+    await expectEventually(() => cardTitles(0), ['No history yet']);
+    await expectEventually(() => cardTitles(1), ['Write report']);
+    await (await card(1, 'Write report')).$('input[type=checkbox]').click();
+    const saved = await waitForFile(board, (md) => md.includes('[x] Write report ^k3f9a2'));
+    expect(saved.match(/"operationId":"move-offline"/g)).toHaveLength(1);
+    await resetWorkspace();
+    await openBoard(board);
+    await openHistory(1, 'Write report');
+    expect((await historyLines()).slice(0, 2)).toEqual([
+      'Marked as done',
+      'Moved: «Todo» → «Doing» · Test secretary',
     ]);
   });
 

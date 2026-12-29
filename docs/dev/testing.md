@@ -95,6 +95,22 @@ Only linked lanes use it so far; tree operations are unit-tested in
 Set `OBSIDIAN_PLUGIN_DIR=/path/to/vault/.obsidian/plugins/kanban-starlane` to also install
 into another vault.
 
+## Desktop upgrade rehearsal
+
+Build tag `0.4.0` in a separate checkout with `OBSIDIAN_PLUGIN_DIR` unset. Point
+`E2E_PREVIOUS_DIST` at its local build. Use only trusted builds, as Obsidian executes them.
+
+```sh
+unset OBSIDIAN_PLUGIN_DIR
+E2E_VERSIONS=all E2E_PREVIOUS_DIST=/path/to/0.4.0/dist \
+  npm run test:e2e -- --spec tests/e2e/integrations/upgrade.e2e.ts
+```
+
+In a disposable vault the earlier build saves a global lane width and a card event.
+The test replaces only the three plugin artifacts, verifies unchanged board bytes
+and settings, then checks the next edit retains the original ID and event.
+This covers desktop behavior independently of release signing and mobile testing.
+
 ## Optional Tasks integration
 
 Use a clean installation of Obsidian Tasks with default settings in the project
