@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { duplicateEntry, insertCards } from '../../packages/core/dist/index.js';
+
+const card = { id: 'source', data: { blockId: 'original', checkChar: '/', titleRaw: 'Same' } };
+const lanes = [
+  { id: 'todo', children: [card] },
+  { id: 'empty', children: [] },
+];
+
+test('create in order without taking a reserved or repeated block ID', () => {
+  const first = { ...card, id: '1' },
+    second = { id: '2', data: { blockId: 'available' } },
+    third = { ...second, id: '3' };
+  const reserved = new Set(['original']);
+  const allocate = (used) => 'fresh' + used.size;
+  const result = insertCards(lanes, 0, 0, [first, second, third], reserved, allocate);
+  assert.deepEqual(
+    result[0].children.map((i) => i.data.blockId),
+    ['fresh2', 'available', 'fresh3', 'original']
+  );
+  assert.equal(result[1], lanes[1]);
+  assert.equal(first.data.blockId, 'original');
+  assert.equal(reserved.size, 1);
+  assert.equal(insertCards(lanes, 1, 1, [first], reserved, allocate), lanes);
+  assert.equal(insertCards(lanes, 0, 1, [first], reserved, allocate)[0].children[0], card);
+});
+
+test('copy cards and lists before their source with independent IDs', () => {
+  let id = 0;
+  const allocate = () => String(++id);
+  const copy = duplicateEntry(lanes, [0, 0], allocate);
+  assert.equal(copy[0].children[1], card);
+  assert.deepEqual(copy[0].children[0], { id: '1', data: { checkChar: '/', titleRaw: 'Same' } });
+  const batch = duplicateEntry(lanes, [0], allocate);
+  assert.equal(batch[1], lanes[0]);
+  assert.notEqual(batch[0].id, lanes[0].id);
+  assert.notEqual(batch[0].children[0].id, card.id);
+  assert.equal(batch[0].children[0].data.blockId, undefined);
+  assert.equal(duplicateEntry(lanes, [0, 1], allocate), lanes);
+  assert.equal(card.data.blockId, 'original');
+});

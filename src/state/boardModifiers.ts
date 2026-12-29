@@ -4,7 +4,6 @@ import {
   appendEntities,
   getEntityFromPath,
   insertEntity,
-  prependEntities,
   removeEntity,
   updateParentEntity,
 } from 'src/dnd/util/data';
@@ -15,10 +14,11 @@ import { generateInstanceId } from 'src/shared/ids';
 import { KanbanView } from 'src/view/KanbanView';
 
 import { statusTransition } from '../../packages/core/src/cards';
+import { duplicateEntry, insertCards } from '../../packages/core/src/creation';
 import { StateManager } from './StateManager';
 import { archiveSelection } from './archive';
 import { addToEpic, markEpic, removeFromEpic, setEpicColor, unmarkEpic } from './cardEpics';
-import { withBlockIds } from './cardHistory';
+import { newBlockId, reservedBlockIds, withBlockIds } from './cardHistory';
 import { moveBoardCard } from './cardMovement';
 import { RelationKind, addRelation, removeRelation } from './cardRelations';
 import { setCardTimer } from './cardTimer';
@@ -59,6 +59,22 @@ export interface BoardModifiers {
 }
 
 export function getBoardModifiers(view: KanbanView, stateManager: StateManager): BoardModifiers {
+  function createCards(lane: number, position: 'first' | 'last' | number, items: Item[]) {
+    stateManager.setState((board) => {
+      const slot =
+        position === 'first'
+          ? 0
+          : position === 'last'
+            ? board.children[lane]?.children.length
+            : position;
+      const reserved = items.some((item) => item.data.blockId)
+        ? reservedBlockIds(board)
+        : new Set<string>();
+      const children = insertCards(board.children, lane, slot, items, reserved, newBlockId);
+      return children === board.children ? board : { ...board, children };
+    });
+  }
+
   function afterEdit(board: Board, path: Path, replacements: Item[]) {
     const original = getEntityFromPath<Item>(board, path);
     const edited = insertEntity(removeEntity(board, path), path, replacements);
@@ -118,17 +134,9 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
       if (board !== current) stateManager.setState(board);
       return ids[0];
     },
-    appendItems: (path: Path, items: Item[]) => {
-      stateManager.setState((boardData) => appendEntities(boardData, path, items));
-    },
-
-    prependItems: (path: Path, items: Item[]) => {
-      stateManager.setState((boardData) => prependEntities(boardData, path, items));
-    },
-
-    insertItems: (path: Path, items: Item[]) => {
-      stateManager.setState((boardData) => insertEntity(boardData, path, items));
-    },
+    appendItems: ([lane], items) => createCards(lane, 'last', items),
+    prependItems: ([lane], items) => createCards(lane, 'first', items),
+    insertItems: ([lane, slot], items) => createCards(lane, slot, items),
 
     replaceItem: (path: Path, items: Item[]) => {
       stateManager.setState((boardData) => afterEdit(boardData, path, items));
@@ -299,19 +307,10 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
 
     duplicateEntity: (path: Path) => {
       stateManager.setState((boardData) => {
-        const entity = getEntityFromPath(boardData, path);
-        // Copies get new ids; a block id must stay unique, so they do not get the original's.
-        const copyItem = (item: Item) =>
-          update(item, { id: { $set: generateInstanceId() }, data: { $unset: ['blockId'] } });
-        const entityWithNewID =
-          entity.type === DataTypes.Item
-            ? copyItem(entity as Item)
-            : update(entity, {
-                id: { $set: generateInstanceId() },
-                children: { $set: (entity as Lane).children.map(copyItem) },
-              });
-
-        if (entity.type === DataTypes.Lane) {
+        const children = duplicateEntry(boardData.children, path, generateInstanceId);
+        if (children === boardData.children) return boardData;
+        const next = { ...boardData, children };
+        if (path.length === 1) {
           const collapseState = view.getViewState('list-collapse');
           const op = (collapseState: boolean[]) => {
             const newState = [...collapseState];
@@ -320,12 +319,12 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
           };
           view.setViewState('list-collapse', undefined, op);
 
-          return update<Board>(insertEntity(boardData, path, [entityWithNewID]), {
+          return update<Board>(next, {
             data: { settings: { 'list-collapse': { $set: op(collapseState) } } },
           });
         }
 
-        return insertEntity(boardData, path, [entityWithNewID]);
+        return next;
       });
     },
   };

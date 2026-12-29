@@ -72,3 +72,8 @@ quick action could move a second card. See `moveActions.e2e.ts` in specs and int
 Two deliveries before the next render could archive a neighbor at the same position.
 Archive actions now check the captured item or lane ID before saving. The linked case
 in `archiveTargets.e2e.ts` also checks the viewing file stays unchanged.
+
+## Resolved duplicate IDs on insertion
+
+With history off, pasted cards could reuse an active or archived ID. The insertion test
+in `cardHistory.test.ts` checks collisions within a batch and after reloading.
