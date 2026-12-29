@@ -141,7 +141,7 @@ describe('card history', () => {
     editCard(stateManager, 0, 0, 'one edited');
     const originalId = stateManager.state.children[0].children[0].data.blockId;
 
-    modifiers(stateManager).duplicateEntity([0, 0]);
+    modifiers(stateManager).duplicateEntity([0, 0], stateManager.state.children[0].children[0].id);
 
     const [copy, original] = stateManager.state.children[0].children;
     expect(original.data.blockId).toBe(originalId);
@@ -159,7 +159,7 @@ describe('card history', () => {
     getBoardModifiers(
       { getViewState: (): boolean[] => [], setViewState: () => {} } as any,
       stateManager
-    ).duplicateEntity([0]);
+    ).duplicateEntity([0], stateManager.state.children[0].id);
     modifiers(stateManager).moveItemToTop([2, 0]);
 
     const [copy, original] = stateManager.state.children;
@@ -394,4 +394,18 @@ it('keeps pasted IDs unique with history disabled, including archived cards', as
   const saved = host.toMarkdown();
   expect(saved).not.toContain('kanban-starlane:history');
   expect((await loadBoard(saved)).toMarkdown()).toBe(saved);
+});
+
+it('anchors creation to the selected card and rejects stale menu positions', async () => {
+  const { stateManager: m } = await loadBoard(md);
+  const mods = modifiers(m);
+  const original = m.state.children[0].children[0];
+  mods.insertAdjacent([0, 0], original.id, 'before');
+  const afterInsert = m.state;
+  mods.insertAdjacent([0, 0], original.id, 'after');
+  mods.duplicateEntity([0, 0], original.id);
+  expect(m.state).toBe(afterInsert);
+  mods.insertAdjacent([0, 1], original.id, 'after');
+  expect(m.state.children[0].children.map((i) => i.data.titleRaw)).toEqual(['', 'one', '', 'two']);
+  expect(m.state.children[0].children[1].id).toBe(original.id);
 });

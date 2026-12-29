@@ -30,7 +30,7 @@ export interface BoardModifiers {
   ensureCardId: (item: Item) => string | undefined;
   appendItems: (path: Path, items: Item[]) => void;
   prependItems: (path: Path, items: Item[]) => void;
-  insertItems: (path: Path, items: Item[]) => void;
+  insertAdjacent: (path: Path, id: string, side: 'before' | 'after') => void;
   replaceItem: (path: Path, items: Item[]) => void;
   splitItem: (path: Path, items: Item[]) => void;
   moveItemToLane: (item: Item, path: Path, lane: Lane, edge: 'top' | 'bottom') => void;
@@ -44,7 +44,7 @@ export interface BoardModifiers {
   deleteEntity: (path: Path) => void;
   updateItem: (path: Path, item: Item) => void;
   archiveItem: (path: Path, id: string) => void;
-  duplicateEntity: (path: Path) => void;
+  duplicateEntity: (path: Path, id: string) => void;
   /** Relates `from` to `to` as `kind` (seen from `from`). */
   addRelation: (from: Item, kind: RelationKind, to: Item) => void;
   /** Removes a stored relation; `owner` is the block id of the card that stores it. */
@@ -136,7 +136,12 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
     },
     appendItems: ([lane], items) => createCards(lane, 'last', items),
     prependItems: ([lane], items) => createCards(lane, 'first', items),
-    insertItems: ([lane, slot], items) => createCards(lane, slot, items),
+    insertAdjacent: ([lane, index], id, side) => {
+      if (stateManager.state.children[lane]?.children[index]?.id !== id) return;
+      createCards(lane, side === 'before' ? index : index + 1, [
+        stateManager.getNewItem('', ' ', true),
+      ]);
+    },
 
     replaceItem: (path: Path, items: Item[]) => {
       stateManager.setState((boardData) => afterEdit(boardData, path, items));
@@ -305,7 +310,10 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
       stateManager.setState((boardData) => setEpicColor(boardData, epic, color));
     },
 
-    duplicateEntity: (path: Path) => {
+    duplicateEntity: (path, id) => {
+      const lane = stateManager.state.children[path[0]];
+      const current = path.length === 1 ? lane : lane?.children[path[1]];
+      if (current?.id !== id) return;
       stateManager.setState((boardData) => {
         const children = duplicateEntry(boardData.children, path, generateInstanceId);
         if (children === boardData.children) return boardData;

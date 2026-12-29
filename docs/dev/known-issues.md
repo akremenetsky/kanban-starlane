@@ -77,3 +77,8 @@ in `archiveTargets.e2e.ts` also checks the viewing file stays unchanged.
 
 With history off, pasted cards could reuse an active or archived ID. The insertion test
 in `cardHistory.test.ts` checks collisions within a batch and after reloading.
+
+## Resolved duplicate quick action delivery
+
+The new copy takes the original position. A repeated handler could immediately duplicate
+that copy. Check the captured ID before copying or inserting next to a selected card.
