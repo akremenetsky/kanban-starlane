@@ -22,6 +22,16 @@ dragging and archiving cards still work without a plan.
    for next week. A missing snapshot is a gap in the data. Card counts and estimates do
    not measure hours worked.
 
+## Reuse an area and choose dates
+
+Choose **New area** to give a group of goals a name, icon and color. Select that
+area again for related outcomes. Each goal keeps its own status and dates.
+
+Set **Default goal period** in plugin settings. New goals start with that choice
+(quarter by default). Change the reference date or period to preview the exact
+dates before saving. **Custom dates** includes both endpoints. **Open ended**
+has no end date. Saved goals keep their dates when the default changes.
+
 ## Keep the week beside a board
 
 Choose **Pin week** from the command palette or from Planning. The star tab in
