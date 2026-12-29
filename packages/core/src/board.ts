@@ -17,6 +17,17 @@ const archiveHeadings = new Set([
   '归档',
 ]);
 
+const completeMarkers = new Set([
+  'Complete',
+  'Fertiggestellt',
+  'Completato',
+  '完了',
+  '완료됨',
+  'Concluído',
+  'Выполнено',
+  '完成',
+]);
+
 interface Event {
   from?: string;
   to?: string;
@@ -67,6 +78,7 @@ export function readBoard(source: string) {
   const cards: SourceCard[] = [];
   const lanes: { title: string; shouldMarkItemsComplete?: boolean; insert?: number }[] = [];
   let lane = '',
+    beforeList = false,
     archived = false,
     footer = source.length;
   const nodes = fromMarkdown(body).children;
@@ -85,6 +97,7 @@ export function readBoard(source: string) {
       continue;
     }
     if (node.type === 'heading') {
+      beforeList = true;
       const heading = toString(node, { includeImageAlt: false });
       archived = nodes[index - 1]?.type === 'thematicBreak' && archiveHeadings.has(heading);
       lane = archived
@@ -94,10 +107,14 @@ export function readBoard(source: string) {
           : '';
       if (lane && !archived) lanes.push({ title: lane });
     }
-    if (lane && !archived && node.type === 'paragraph' && line === '**Complete**') {
+    if (node.type === 'list') beforeList = false;
+    if (lane && !archived && beforeList) {
       const target = lanes[lanes.length - 1];
-      target.shouldMarkItemsComplete = true;
-      target.insert = start + node.position!.end.offset!;
+      if (node.type === 'paragraph' && completeMarkers.has(toString(node))) {
+        target.shouldMarkItemsComplete = true;
+      }
+      // A description can follow the marker. Insert after the entire lane preamble.
+      if (target.shouldMarkItemsComplete) target.insert = start + node.position!.end.offset!;
     }
     if (node.type !== 'list' || !lane) continue;
     for (const entry of node.children) {
@@ -189,11 +206,7 @@ export function changeStatus(
     const end = begin + card.text.length;
     const eol = source.startsWith('\r\n', end) ? '\r\n' : '\n';
     const insert = target.insert!;
-    if (
-      !source.startsWith(eol, end) ||
-      !source.startsWith(eol, insert) ||
-      !source.slice(0, insert).endsWith('**Complete**')
-    )
+    if (!source.startsWith(eol, end) || !source.startsWith(eol, insert))
       throw Error('Requires host integration');
     const row = changed.slice(begin, end) + eol;
     const without = changed.slice(0, begin) + changed.slice(end + eol.length);
