@@ -88,9 +88,10 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Clean planning cycle | Merged #89, c42c1cd. freshPlanning.e2e.ts uses the full tour, goal, two new boards, timer, goal link, pinned week, daily baseline, completion, reopening, later addition, withdrawal and written review. English and Russian ran on both desktop versions. The report is read after an application restart. | Desktop only. No CLI, secretary or agent. |
 | Recommendation lifetime | Merged #90, a374a4c. recommendations.e2e.ts reproduced stale ISO ordinal dates on an open board. Use the parsed instant for scheduling and rendering. Check missing, invalid, deleted and restored notes without touching the original on expiry. | Both desktop versions passed. |
 | Offline recommendations | Merged #91, e6e735a. With Chromium offline on both desktop versions, create a goal, generate each provider prompt, replace the local advice at a shared timestamp and dismiss it. Compare the plan byte for byte after each provider. | Local fixtures only. External jobs and permissions are unverified. |
-| Archive marker parity | fix/core-archive-markers. Compare all bundled archive translations, formatted headings and separator adjacency with the plugin. A CLI test refuses an archived write on a disposable copy. | Check translated completion markers next. |
+| Archive marker parity | #92, c696406. Compare all bundled archive translations, formatted headings and separator adjacency with the plugin. A CLI test refuses an archived write on a disposable copy. | All bundled locales passed. |
+| Completion marker parity | fix/core-completion-markers on #92. Move a multiline card under all translated markers. Check nested lists, epics, history order, retry, descriptions and CRLF with the plugin. | Check conflicting block IDs on multiline cards. |
 
-**Next engineering action:** compare completing lanes and multiline cards in both adapters.
+**Next engineering action:** compare conflicting multiline IDs and unsupported Tasks statuses.
 Real delivery and scheduled job checks remain separate and require explicit authorization.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
 #48 already contains #44 and #47.

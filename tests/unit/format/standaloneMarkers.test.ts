@@ -45,3 +45,55 @@ describe('standalone archive boundaries', () => {
     expect(changeStatus(source, command, () => new Date(0))).toContain('[x] Old spike');
   });
 });
+
+describe('standalone completion markers', () => {
+  const complete = { ...command, blockId: 'k3f9a2', operationId: 'complete' };
+  for (const marker of [
+    ...Array.from(allTranslations('Complete'), (text) => '**' + text + '**'),
+    '*Выполнено*',
+    'Complete',
+  ]) {
+    it('moves a multiline card once under ' + marker, async () => {
+      const source = fixture
+        .replace('**Complete**', marker)
+        .replace(' ^k3f9a2', ' ^k3f9a2\n    detail\n    - nested');
+      const { board } = await loadBoard(source);
+      expect(board.children[1].data.shouldMarkItemsComplete).toBe(true);
+      expect(readBoard(source).lanes[1].shouldMarkItemsComplete).toBe(true);
+      const changed = changeStatus(source, complete, () => new Date(0));
+      expect(changed).toContain(
+        marker + '\n- [x] Parse CSV #size/M ^k3f9a2\n    detail\n    - nested\n- [x] Design'
+      );
+      const { board: next } = await loadBoard(changed);
+      expect(next.children[1].children[0].data.blockId).toBe(complete.blockId);
+      expect(next.data.history[complete.blockId].map((event) => event.type)).toEqual([
+        'moved',
+        'checked',
+      ]);
+      expect(next.data.epics).toEqual(board.data.epics);
+      expect(changeStatus(changed, complete, () => new Date(1), false)).toBe(changed);
+    });
+  }
+  it('keeps a description following a translated marker outside the moved card', async () => {
+    const source = fixture
+      .replace('**Complete**', '**Выполнено**\n\nKeep this description')
+      .replace(/\n/g, '\r\n');
+    const changed = changeStatus(source, complete, () => new Date(0));
+    expect(changed).toContain('**Выполнено**\r\n\r\nKeep this description\r\n- [x] Parse');
+    const { board } = await loadBoard(changed);
+    expect(board.children[1].data.description).toBe('Keep this description');
+    expect(board.children[1].children[0].data.blockId).toBe(complete.blockId);
+  });
+  it.each([
+    '**Complete**\nMore description',
+    'Ordinary description\n\n- [ ] Other\n\n**Complete**',
+  ])('ignores non-marker text %s', async (paragraph) => {
+    const source = fixture.replace('**Complete**', paragraph);
+    const { board } = await loadBoard(source);
+    expect(board.children[1].data.shouldMarkItemsComplete).toBe(false);
+    expect(readBoard(source).lanes[1].shouldMarkItemsComplete).toBeFalsy();
+    expect(changeStatus(source, complete, () => new Date(0))).toContain(
+      '[x] Parse CSV #size/M ^k3f9a2\n- [ ] Map fields'
+    );
+  });
+});
