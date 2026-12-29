@@ -82,3 +82,9 @@ in `cardHistory.test.ts` checks collisions within a batch and after reloading.
 
 The new copy takes the original position. A repeated handler could immediately duplicate
 that copy. Check the captured ID before copying or inserting next to a selected card.
+
+## Resolved lost references after splitting a card
+
+Splitting formerly replaced every item and dropped the original identity.
+See `cardCreation.e2e.ts`, `cardHistory.test.ts` and `completionRules.test.ts` for the
+saved ID, custom status, history and epic and relation checks.

@@ -243,6 +243,13 @@ Automatic routing passes the already resolved card. Linked display order stays w
 Both adapters use `cardEvents` for matched snapshots. The plugin matches identities and
 coalesces edits. Standalone attaches the actor and stores the retry ID on the status event.
 
+### Creation, duplication and splitting
+
+Core `insertCards` reserves IDs across a batch. The adapter supplies IDs in use on the
+board and parses the card text. `duplicateEntry` copies a card or list before the original
+and clears copied block IDs. `splitCard` edits the first line through the host parser,
+then inserts the remaining lines as open cards. History observes one edit and new cards.
+
 ### Archiving and restoration
 
 Core `archiveCards` appends individual and completed cards and prepends whole lists.

@@ -108,9 +108,11 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Archive targets | #109, 7801fc0. Guard card and lane actions by rendered ID. archiveTargets.e2e.ts delivered two clicks for one linked card and reproduced two archived cards before the fix. | Only the owner writes the archive. |
 | Restore operation | Merged #110, fdd7301. Restore only a uniquely identified card to a specific slot of the owning board. Test replay, collisions, history off, epic totals and relation persistence through a reload. | Core only by owner request. No new interface or command. Keep any archive date in the title. |
 | Creation and copies | #111, ce865c2. Share insertion order and duplication in core. Check pasted block IDs against live, archived and reserved identities even with history off. | Obsidian parses new content and provides instance IDs. |
-| Creation actions | fix/card-creation-targets on #111. Check the live ID before duplicating or inserting next to a rendered card. cardCreation.e2e.ts reproduced three cards from a repeated action. | Copy placement stays before the original. |
+| Creation actions | #112, 4ce2d7a. Check the live ID before duplicating or inserting next to a rendered card. cardCreation.e2e.ts reproduced three cards from a repeated action. | Copy placement stays before the original. |
+| Split identity | fix/card-split-identity on #112. The first line edits the live card. Additional lines create open cards. Verify custom marks, history, relations and epic membership after a reload, with and without history. | No new standalone command. |
 
-**Next engineering action:** preserve identity and links when splitting cards.
+**Next engineering action:** reconcile #111 onward. Continue section 1 with deletion and
+cleanup of card references. Preserve the distinction between plugin edits and external Markdown edits.
 Keep standalone multi-file changes disabled.
 Real delivery and scheduled job checks remain separate and require explicit authorization.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.

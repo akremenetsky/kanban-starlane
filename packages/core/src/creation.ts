@@ -73,3 +73,38 @@ export function duplicateEntry<L extends Lane>(
   } else return lanes;
   return next;
 }
+
+interface TextCard extends Card {
+  data: Card['data'] & { titleRaw: string; checkChar: string };
+}
+
+/** The first part edits the original in place. Only the remaining lines create new work. */
+export function splitCard<T extends TextCard, L extends { id: string; children: T[] }>(
+  lanes: L[],
+  path: readonly number[],
+  id: string,
+  host: {
+    edit: (original: T, text: string) => T;
+    create: (text: string, mark: string) => T;
+    reserved: ReadonlySet<string>;
+    allocate: (used: Set<string>) => string;
+  }
+): L[] {
+  const [lane, index] = path;
+  const source = lanes[lane]?.children[index];
+  if (path.length !== 2 || !source || source.id !== id) return lanes;
+  const [first, ...rest] = source.data.titleRaw.split(/[\r\n]+/).map((line) => line.trim());
+  if (!rest.length) return lanes;
+  const children = lanes[lane].children.slice();
+  children[index] = host.edit(source, first);
+  const next = lanes.slice();
+  next[lane] = { ...lanes[lane], children };
+  return insertCards(
+    next,
+    lane,
+    index + 1,
+    rest.map((text) => host.create(text, ' ')),
+    host.reserved,
+    host.allocate
+  );
+}

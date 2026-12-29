@@ -409,3 +409,29 @@ it('anchors creation to the selected card and rejects stale menu positions', asy
   expect(m.state.children[0].children.map((i) => i.data.titleRaw)).toEqual(['', 'one', '', 'two']);
   expect(m.state.children[0].children[1].id).toBe(original.id);
 });
+
+it('splits the live text once and keeps prior history and custom status on the first card', async () => {
+  const host = await loadBoard(
+    board('kanban-starlane: board', '## Todo\n\n- [/] Start ^abc123\n    Detail\n- [ ] Neighbor')
+  );
+  const m = host.stateManager;
+  const item = m.state.children[0].children[0];
+  editCard(m, 0, 0, 'Updated\nDetail\nLast');
+  minutes(4);
+  const mods = modifiers(m);
+  mods.splitItem([0, 0], item.id);
+  const saved = host.toMarkdown();
+  mods.splitItem([0, 0], item.id);
+  mods.splitItem([0, 1], item.id);
+  expect(host.toMarkdown()).toBe(saved);
+  expect(m.state.children[0].children[0].id).toBe(item.id);
+  const next = await loadBoard(saved);
+  const [first, second, third] = next.board.children[0].children;
+  expect(first.data).toMatchObject({ titleRaw: 'Updated', checkChar: '/', blockId: 'abc123' });
+  expect(second.data).toMatchObject({ titleRaw: 'Detail', checkChar: ' ' });
+  expect(third.data).toMatchObject({ titleRaw: 'Last', checkChar: ' ' });
+  expect(new Set([first, second, third].map((i) => i.data.blockId)).size).toBe(3);
+  expect(eventsOf(next.board, 0, 0).map((e) => e.type)).toEqual(['edited', 'edited']);
+  expect(eventsOf(next.board, 0, 1)).toEqual([{ type: 'created', lane: 'Todo' }]);
+  expect(next.toMarkdown()).toBe(saved);
+});

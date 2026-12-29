@@ -14,7 +14,7 @@ import { generateInstanceId } from 'src/shared/ids';
 import { KanbanView } from 'src/view/KanbanView';
 
 import { statusTransition } from '../../packages/core/src/cards';
-import { duplicateEntry, insertCards } from '../../packages/core/src/creation';
+import { duplicateEntry, insertCards, splitCard } from '../../packages/core/src/creation';
 import { StateManager } from './StateManager';
 import { archiveSelection } from './archive';
 import { addToEpic, markEpic, removeFromEpic, setEpicColor, unmarkEpic } from './cardEpics';
@@ -32,7 +32,7 @@ export interface BoardModifiers {
   prependItems: (path: Path, items: Item[]) => void;
   insertAdjacent: (path: Path, id: string, side: 'before' | 'after') => void;
   replaceItem: (path: Path, items: Item[]) => void;
-  splitItem: (path: Path, items: Item[]) => void;
+  splitItem: (path: Path, id: string) => void;
   moveItemToLane: (item: Item, path: Path, lane: Lane, edge: 'top' | 'bottom') => void;
   moveItemToTop: (path: Path) => void;
   moveItemToBottom: (path: Path) => void;
@@ -147,10 +147,15 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
       stateManager.setState((boardData) => afterEdit(boardData, path, items));
     },
 
-    splitItem: (path: Path, items: Item[]) => {
-      stateManager.setState((boardData) => {
-        return insertEntity(removeEntity(boardData, path), path, items);
+    splitItem: (path, id) => {
+      const board = stateManager.state;
+      const children = splitCard<Item, Lane>(board.children, path, id, {
+        edit: (item, text) => stateManager.updateItemContent(item, text),
+        create: (text, mark) => stateManager.getNewItem(text, mark),
+        reserved: reservedBlockIds(board),
+        allocate: newBlockId,
       });
+      if (children !== board.children) stateManager.setState({ ...board, children });
     },
 
     moveItemToLane: (item, path, lane, edge) => {

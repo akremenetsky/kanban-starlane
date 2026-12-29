@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { duplicateEntry, insertCards } from '../../packages/core/dist/index.js';
+import { duplicateEntry, insertCards, splitCard } from '../../packages/core/dist/index.js';
 
 const card = { id: 'source', data: { blockId: 'original', checkChar: '/', titleRaw: 'Same' } };
 const lanes = [
@@ -40,4 +40,27 @@ test('copy cards and lists before their source with independent IDs', () => {
   assert.equal(batch[0].children[0].data.blockId, undefined);
   assert.equal(duplicateEntry(lanes, [0, 1], allocate), lanes);
   assert.equal(card.data.blockId, 'original');
+});
+
+test('split reads current text once and gives the remaining lines independent identities', () => {
+  const original = { ...card, data: { ...card.data, titleRaw: 'One\r\n Two \n\nThree' } };
+  const source = [{ ...lanes[0], children: [original] }];
+  const host = {
+    edit: (item, titleRaw) => ({ ...item, data: { ...item.data, titleRaw } }),
+    create: (titleRaw, checkChar) => ({ id: titleRaw, data: { titleRaw, checkChar } }),
+    reserved: new Set(['original']),
+    allocate: () => assert.fail(),
+  };
+  const next = splitCard(source, [0, 0], original.id, host);
+  assert.deepEqual(
+    next[0].children.map((i) => [i.id, i.data.blockId, i.data.checkChar, i.data.titleRaw]),
+    [
+      ['source', 'original', '/', 'One'],
+      ['Two', undefined, ' ', 'Two'],
+      ['Three', undefined, ' ', 'Three'],
+    ]
+  );
+  assert.equal(splitCard(next, [0, 0], original.id, host), next);
+  assert.equal(splitCard(source, [0, 0], 'missing', host), source);
+  assert.equal(source[0].children.length, 1);
 });
