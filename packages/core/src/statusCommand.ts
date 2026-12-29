@@ -1,5 +1,5 @@
-import { type StatusEdit, prepareStatusEdit } from './board.js';
-import { type Policy, type StatusCommand, authorize } from './policy.js';
+import { type StatusEdit, prepareBoardEdit } from './board.js';
+import { type Policy, type StatusCommand, type WriteCommand, authorize } from './policy.js';
 
 export interface BoardSnapshot {
   board: string;
@@ -14,19 +14,42 @@ export function prepareStatusCommand(
   policy: Policy,
   clock: () => Date
 ): StatusEdit {
-  authorize(policy, command);
   if (command.action !== 'complete' && command.action !== 'reopen')
     throw Error('Unsupported action');
+  return prepareWriteCommand(snapshot, command, policy, clock);
+}
+
+/** Never copy fields from an untrusted request into an edit of another kind. */
+export function prepareWriteCommand(
+  snapshot: BoardSnapshot,
+  command: WriteCommand,
+  policy: Policy,
+  clock: () => Date
+): StatusEdit {
+  authorize(policy, command);
   if (snapshot.board !== command.board) throw Error('Wrong board');
-  return prepareStatusEdit(
-    snapshot.source,
-    {
-      actor: policy.actor,
-      blockId: command.blockId,
-      operationId: command.operationId,
-      done: command.action === 'complete',
-    },
-    clock,
-    command.revision === snapshot.revision
-  );
+  const target = {
+    actor: policy.actor,
+    blockId: command.blockId,
+    operationId: command.operationId,
+  };
+  switch (command.action) {
+    case 'complete':
+    case 'reopen':
+      return prepareBoardEdit(
+        snapshot.source,
+        { ...target, done: command.action === 'complete' },
+        clock,
+        command.revision === snapshot.revision
+      );
+    case 'move':
+      return prepareBoardEdit(
+        snapshot.source,
+        { ...target, destination: command.destination },
+        clock,
+        command.revision === snapshot.revision
+      );
+    default:
+      throw Error('Unsupported action');
+  }
 }

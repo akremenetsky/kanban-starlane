@@ -22,7 +22,7 @@ function checkOwner(record: ReturnType<typeof journal>, board: string, actor: st
     typeof record.token !== 'string' ||
     !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(record.token) ||
     record.request?.board !== board ||
-    !['complete', 'reopen'].includes(record.request.action) ||
+    !['complete', 'reopen', 'move'].includes(record.request.action) ||
     !hex.test(record.request.revision) ||
     typeof record.after !== 'string' ||
     !hex.test(record.after) ||
@@ -72,6 +72,7 @@ async function inspect(config: string, board: string) {
     board,
     token: record.token,
     action: record.request.action,
+    ...(record.request.action === 'move' ? { destination: record.request.destination } : {}),
     operationId: record.request.operationId,
     blockId: record.request.blockId,
     revision: current,

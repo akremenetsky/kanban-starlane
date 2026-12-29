@@ -3,6 +3,15 @@
 Short records of decisions that shape the project. Newest first. Add an entry when a
 decision is not obvious from the code (format changes, dependencies, trade-offs).
 
+## 2026-12-30 — Bind standalone moves to one destination
+
+A move grant covers moving the original card to the top of a named list on its own board.
+Refuse operations that also need to change completion or update linked ordering. Use the
+existing moved event's `to` value to distinguish retries from conflicting destinations.
+Only the primary event carries the operation ID, so automatic completion routing still
+has exactly one receipt. The adapter re-parses the changed body against the expected
+card order before saving.
+
 ## 2026-12-29 — Retain the original on split
 
 Replacing every line with a fresh item used to discard references to the original.

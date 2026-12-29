@@ -1,12 +1,12 @@
 # Local commands (experimental)
 
 Run `npm run build:tools` from the repository. The ordinary Obsidian plugin needs none of
-these tools. The standalone adapter currently supports listing top-level cards and completing
-or reopening an ordinary card with a unique block ID. Use an isolated copy of the board with
+these tools. The standalone adapter currently supports listing top-level cards and lists, completing,
+reopening and moving an ordinary card with a unique block ID. Use an isolated copy of the board with
 Obsidian closed. A board using custom Tasks behavior requires the host. Do not enable the
 adapter on such boards. For ordinary tasks it honors a board's optional completion destination.
 It can move the card to the top of a uniquely named completing list on the same board.
-Reopening leaves it there. Arbitrary moves, linked transfers and global Obsidian
+Reopening leaves it there. Linked transfers, arbitrary reordering and global Obsidian
 preferences remain unsupported.
 
 ## What the adapter can change
@@ -36,7 +36,7 @@ node packages/mcp/dist/index.js policy.json
 ~~~
 
 The MCP process accepts one JSON-RPC message per line on stdio. Tool names are `list`,
-`complete` and `reopen`. Only the CLI needs the action in the JSON object. A write needs
+`complete`, `reopen` and `move`. Only the CLI needs the action in the JSON object. A write needs
 the returned revision, a unique operation ID, owning board and block ID. For a confirmed
 operation the user must put the exact request under `approval` in the protected policy:
 
@@ -46,23 +46,42 @@ operation the user must put the exact request under `approval` in the protected 
 
 The adapter treats every write as proactive because a model cannot attest to direct user
 intent. Advisor and Assistant require confirmation. Autonomous permits ordinary status
-changes. Optional `overrides` keys are `list`, `complete` and `reopen`. Each value must be
+changes and same-board moves. Optional `overrides` keys are `list`, `complete`, `reopen`
+and `move`. Each value must be
 `allow`, `deny` or `confirm`. Only `allow` permits listing. A malformed override or unknown
 action key invalidates the policy. A grant on a linked view never grants access to
 a source board. Remove a board to revoke
 access. A policy file is not a sandbox. Do not give the agent unrestricted shell access,
 raw write access or control over the process arguments. Use a dedicated OS boundary.
 
-## Status command results
+## Move one card
 
-CLI and MCP status replies include `changed`, the current board `revision` and an `outcome`.
+`list` includes a `lanes` array with titles and completion flags, including empty lists.
+Use the exact title without the WIP limit. For example, copy
+`tests/fixtures/boards/card-history.md` to `Example.md` in a disposable vault, list the
+board, substitute its revision below and approve the complete request including `destination`.
+
+~~~json
+{"action":"move","board":"Example.md","revision":"<from list>","blockId":"k3f9a2","operationId":"move-1","destination":"Doing"}
+~~~
+
+The card goes first in the destination list, below its description. A card already in that
+list stays in place. Use ordinary boards with unique source and destination titles, standard
+`##` headings and a single card list per lane. Linked-lane settings, ambiguous layouts,
+archived cards, custom marks and repeating tasks require Obsidian. A move cannot change a
+checkbox. If entering or leaving a completing list would change the mark, use Obsidian.
+Each write permission is independent. A grant to complete a task cannot authorize a move.
+
+## Write command results
+
+CLI and MCP write replies include `changed`, the current board `revision` and an `outcome`.
 
 - `applied` means the adapter persisted a transition. Only this result has `changed: true`.
-- `unchanged` means the requested status already held at the supplied revision.
+- `unchanged` means the requested status or placement already held at the supplied revision.
   There is no write or new history record.
 - `replayed` means the trusted actor's operation was already recorded for this card and
-  action. A later edit may have changed its status again. Read the current board before
-  proposing another operation. Conflicting or repeated history identities fail closed.
+  action, including the destination of a move. A later edit may have changed the card again.
+  Read the current board before proposing another operation. Conflicting or repeated history identities fail closed.
 
 Commands lock the file among cooperating CLI and MCP writers, validate the source revision,
 sync a temporary file, recheck the grant and source and replace the original by rename.
@@ -92,7 +111,7 @@ changing files. It requires list access and authorization for the original reque
 node packages/cli/dist/recover.js policy.json Example.md
 ~~~
 
-Compare the board, action, block ID, operation ID and revision with your records.
+Compare the board, action, destination (for moves), block ID, operation ID and revision with your records.
 A `pending` result means the board still has the original bytes. A `committed` result
 means it has the intended new bytes. If these match your expectations, replace
 `TOKEN_FROM_INSPECTION` with the returned token to release this operation.

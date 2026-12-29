@@ -248,8 +248,9 @@ The plugin still reads existing cards as before. No IDs are assigned or repaired
 ### Optional standalone status event metadata
 
 The [experimental standalone adapter](standalone.md) adds `actor` and `operationId` to
-new checked and unchecked history events. Both are strings. An accompanying move has the
-same timestamp and actor. The history dialog shows the recorded actor beside the action.
+new checked, unchecked and explicitly requested moved events. Both fields are strings.
+For automatic completion routing, the move carries the same timestamp and actor,
+and only the status event carries the operation ID. The history dialog shows the recorded actor beside the action.
 This is attribution supplied by the local policy and editable in Markdown. It does not
 authenticate a user. Old events remain unchanged.
 A repeated operation from the same actor on this board must refer to the same card and

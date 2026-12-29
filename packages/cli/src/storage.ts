@@ -1,4 +1,4 @@
-import type { StatusCommand } from '@starlane/core';
+import type { WriteCommand } from '@starlane/core';
 
 const { createHash } = process.getBuiltinModule('node:crypto');
 const { open, lstat, readFile, unlink } = process.getBuiltinModule('node:fs/promises');
@@ -15,7 +15,7 @@ export async function read(file: string) {
 }
 
 export function journal(
-  request: StatusCommand,
+  request: WriteCommand,
   actor: string,
   token: string,
   guarded: boolean,
@@ -29,7 +29,13 @@ export function journal(
     host: hostname(),
     pid: process.pid,
     actor,
-    request: { board, action, operationId, blockId, revision: before },
+    request: {
+      board,
+      operationId,
+      blockId,
+      revision: before,
+      ...(action === 'move' ? { action, destination: request.destination } : { action }),
+    },
     after: revision(next),
   };
 }

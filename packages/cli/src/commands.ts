@@ -1,4 +1,4 @@
-import { type Request, WRITER_FILE, prepareStatusCommand, readBoard } from '@starlane/core';
+import { type Request, WRITER_FILE, prepareWriteCommand, readBoard } from '@starlane/core';
 
 import { load, resolveBoard, sessionDirectory } from './access.js';
 import { exclusive, journal, read, revision, syncParent } from './storage.js';
@@ -39,7 +39,15 @@ export async function command(config: string, input: unknown) {
   const file = await resolveBoard(policy, req);
   if (req.action === 'list') {
     const source = await read(file);
-    return { revision: revision(source), cards: readBoard(source).cards };
+    const { cards, lanes } = readBoard(source);
+    return {
+      revision: revision(source),
+      cards,
+      lanes: lanes.map(({ title, shouldMarkItemsComplete }) => ({
+        title,
+        shouldMarkItemsComplete: !!shouldMarkItemsComplete,
+      })),
+    };
   }
   const lock = file + '.starlane-lock';
   const token = randomUUID();
@@ -49,7 +57,7 @@ export async function command(config: string, input: unknown) {
     session = await reserveSession(policy.vault, policy.guarded, token);
     const source = await read(file);
     const snapshot = { board: req.board, source, revision: revision(source) };
-    const { source: next, outcome } = prepareStatusCommand(snapshot, req, policy, () => new Date());
+    const { source: next, outcome } = prepareWriteCommand(snapshot, req, policy, () => new Date());
     if (outcome !== 'applied') return { changed: false, outcome, revision: snapshot.revision };
     const record = journal(req, policy.actor, token, !!session, next);
     await reservation.write(JSON.stringify(record));
