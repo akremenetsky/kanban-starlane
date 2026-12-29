@@ -5,23 +5,18 @@ export interface Policy {
   boards: string[];
   profile: 'advisor' | 'assistant' | 'autonomous';
   overrides?: Partial<Record<Action, Access>>;
-  approval?: {
-    action: Action;
-    board: string;
-    blockId: string;
-    revision: string;
-    operationId: string;
-  };
+  approval?: StatusCommand;
 }
-export type Request =
-  | { board: string; action: 'list' }
-  | {
-      board: string;
-      action: 'complete' | 'reopen';
-      blockId: string;
-      revision: string;
-      operationId: string;
-    };
+
+export interface StatusCommand {
+  action: 'complete' | 'reopen';
+  board: string;
+  blockId: string;
+  revision: string;
+  operationId: string;
+}
+
+export type Request = { board: string; action: 'list' } | StatusCommand;
 
 /** Only use policy supplied by the trusted local adapter. An agent cannot assert user intent. */
 export function authorize(policy: Policy, request: Request) {

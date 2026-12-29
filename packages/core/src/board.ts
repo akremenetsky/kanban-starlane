@@ -157,12 +157,29 @@ export interface StatusRequest {
   actor: string;
   operationId: string;
 }
+export type StatusOutcome = 'applied' | 'unchanged' | 'replayed';
+export interface StatusEdit {
+  source: string;
+  outcome: StatusOutcome;
+}
+
+/** Compatibility entry point for callers that only need the resulting Markdown. */
 export function changeStatus(
   source: string,
   cmd: StatusRequest,
   clock: () => Date,
   revisionMatches = true
 ) {
+  return prepareStatusEdit(source, cmd, clock, revisionMatches).source;
+}
+
+/** Prepare the edit in memory. Only the storage adapter can confirm persistence. */
+export function prepareStatusEdit(
+  source: string,
+  cmd: StatusRequest,
+  clock: () => Date,
+  revisionMatches: boolean
+): StatusEdit {
   const { cards, footer, lanes } = readBoard(source);
   const matches = cards.filter((t) => t.id === cmd.blockId);
   if (
@@ -194,13 +211,16 @@ export function changeStatus(
     throw Error('Cannot verify history');
   const history: History = { ...value };
   const type = cmd.done ? 'checked' : 'unchecked';
+  let recorded = false;
   for (const [id, events] of Object.entries(history)) {
-    const previous = events.find((e) => e.operationId === cmd.operationId && e.actor === cmd.actor);
-    if (previous) {
-      if (id !== cmd.blockId || previous.type !== type) throw Error('Operation ID was reused');
-      return source;
+    for (const event of events) {
+      if (event.operationId !== cmd.operationId || event.actor !== cmd.actor) continue;
+      if (recorded || id !== cmd.blockId || event.type !== type)
+        throw Error('Operation ID was reused');
+      recorded = true;
     }
   }
+  if (recorded) return { source, outcome: 'replayed' };
   // Only a recorded retry can succeed against an older revision.
   if (!revisionMatches) throw Error('Stale revision');
   const destination =
@@ -212,7 +232,7 @@ export function changeStatus(
     lanes,
     destination: typeof destination === 'string' ? destination : undefined,
   });
-  if (!transition.changed) return source;
+  if (!transition.changed) return { source, outcome: 'unchanged' };
   const { mark } = transition;
   let changed = source.slice(0, card.offset) + mark + source.slice(card.offset + 1);
   const target = lanes[transition.destination];
@@ -229,7 +249,8 @@ export function changeStatus(
     const at = insert + eol.length - (insert > begin ? row.length : 0);
     changed = without.slice(0, at) + row + without.slice(at);
   }
-  if ('card-history' in options && options['card-history'] === false) return changed;
+  if ('card-history' in options && options['card-history'] === false)
+    return { source: changed, outcome: 'applied' };
   const at = clock()
     .toISOString()
     .replace(/\.\d{3}Z$/, '+00:00');
@@ -241,5 +262,8 @@ export function changeStatus(
   const eol = source.includes('\r\n') ? '\r\n' : '\n';
   const block = historyCodec.toCodeblock(history, undefined).slice(2).split('\n').join(eol);
   const stripped = historyCodec.strip(tail);
-  return changed.slice(0, footer) + block + (value ? '' : eol + eol) + stripped;
+  return {
+    source: changed.slice(0, footer) + block + (value ? '' : eol + eol) + stripped,
+    outcome: 'applied',
+  };
 }

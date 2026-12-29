@@ -6,7 +6,7 @@ import process from 'node:process';
 import { test } from 'node:test';
 
 import { command } from '../../packages/cli/dist/commands.js';
-import { changeStatus } from '../../packages/core/dist/index.js';
+import { changeStatus, prepareStatusCommand } from '../../packages/core/dist/index.js';
 
 const source = await readFile('tests/fixtures/boards/card-history.md', 'utf8');
 const request = { blockId: 'k3f9a2', operationId: 'r1', actor: 'test', done: true };
@@ -189,4 +189,94 @@ test('CLI refuses archived status changes on a localized board without writing',
     /Requires host integration/
   );
   assert.equal(await readFile(file, 'utf8'), original);
+});
+
+test('CLI distinguishes a persisted transition, a no-op and an old retry after reopening', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'sl-outcome-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const board = 'Board.md';
+  const file = join(dir, board);
+  const config = join(dir, 'policy.json');
+  await writeFile(file, source);
+  await writeFile(
+    config,
+    JSON.stringify({ vault: dir, boards: [board], actor: 'local', profile: 'autonomous' })
+  );
+  const list = () => command(config, { action: 'list', board });
+  const edit = {
+    action: 'complete',
+    board,
+    revision: (await list()).revision,
+    blockId: request.blockId,
+    operationId: 'first',
+  };
+  const first = await command(config, edit);
+  assert.equal(first.outcome, 'applied');
+  assert.equal(first.changed, true);
+  assert.equal(first.revision, (await list()).revision);
+  const completed = await readFile(file, 'utf8');
+  assert.deepEqual(
+    await command(config, { ...edit, revision: first.revision, operationId: 'second' }),
+    { changed: false, outcome: 'unchanged', revision: first.revision }
+  );
+  assert.equal(await readFile(file, 'utf8'), completed);
+  const reopen = { ...edit, revision: first.revision, operationId: 'third', action: 'reopen' };
+  const last = await command(config, reopen);
+  assert.equal(last.outcome, 'applied');
+  const reopened = await readFile(file, 'utf8');
+  for (const retry of [edit, reopen]) {
+    assert.deepEqual(await command(config, retry), {
+      changed: false,
+      outcome: 'replayed',
+      revision: last.revision,
+    });
+  }
+  await assert.rejects(command(config, { ...edit, operationId: 'fresh' }), /Stale revision/);
+  assert.equal(await readFile(file, 'utf8'), reopened);
+});
+
+test('rejects conflicting recorded identities even when the first event matches', () => {
+  const completed = changeStatus(source, request, clock);
+  const conflict = completed.replace(
+    '"m1x2c3":[{',
+    '"m1x2c3":[{"operationId":"r1","actor":"test",'
+  );
+  assert.throws(() => changeStatus(conflict, request, clock, false), /Operation ID was reused/);
+});
+
+test('binds a command to its board, policy actor and clock and never treats list as reopen', () => {
+  const policy = { boards: ['A.md', 'B.md'], actor: 'owner', profile: 'autonomous' };
+  const snapshot = { board: 'A.md', source, revision: 'before' };
+  const edit = {
+    board: 'A.md',
+    revision: 'before',
+    action: 'complete',
+    blockId: request.blockId,
+    operationId: 'c1',
+    actor: 'spoof',
+  };
+  let ticks = 0;
+  const apply = (cmd, board = snapshot) =>
+    prepareStatusCommand(board, cmd, policy, () => new Date(++ticks * 1000));
+  assert.throws(() => apply({ ...edit, board: 'B.md' }), /Wrong board/);
+  assert.throws(() => apply({ ...edit, action: 'list' }), /Unsupported action/);
+  const result = apply(edit);
+  assert.match(
+    result.source,
+    /"at":"1970-01-01T00:00:01\+00:00","type":"checked","mark":"x","actor":"owner","operationId":"c1"/
+  );
+  const after = { ...snapshot, source: result.source, revision: 'after' };
+  assert.equal(apply(edit, after).outcome, 'replayed');
+  assert.equal(ticks, 1);
+  const disabled = {
+    ...snapshot,
+    source: source.replace(
+      '"kanban-starlane":"board"',
+      '"kanban-starlane":"board","card-history":false'
+    ),
+  };
+  const changed = apply(edit, disabled);
+  assert.equal(changed.source, disabled.source.replace('[ ] Write', '[x] Write'));
+  assert.throws(() => apply(edit, { ...after, source: changed.source }), /Stale revision/);
+  assert.equal(ticks, 1);
 });
