@@ -3,6 +3,17 @@
 The TypeScript entry point is `packages/core/src/planning/index.ts`. These pure functions
 do not read files, access the DOM, use the host clock or depend on Obsidian.
 
+## Measured time
+
+`reviewCards` selects distinct live identities from the filtered snapshots.
+Resolve their current owner and read enabled history. `timerState` pairs
+explicit start and stop events independently of the creation event required
+for lead time. `reviewTimers` clips the intervals to local midnight through
+the next midnight after the cutoff and unions them across all selected cards.
+The adapter supplies absolute boundaries, including timezone offset changes.
+An explicit zero-length pair counts as evidence. Missing evidence yields no
+duration. Unmatched starts and malformed timer histories are flagged separately.
+
 ## Weekly decisions
 
 `carryOutcome` keeps the source result and optional goal. It merges by exact

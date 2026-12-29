@@ -553,6 +553,13 @@ export class PlanningStore implements PlanCardAccess {
       ]);
   }
 
+  timerEvents(card: CardRef) {
+    const manager = this.locate(card)?.manager;
+    if (!manager || manager.getSetting('card-history') === false) return;
+    const events = manager.state.data.history?.[card.blockId];
+    return Array.isArray(events) ? events : undefined;
+  }
+
   timing(card: CardRef): TimingHistory | undefined {
     const found = this.locate(card);
     if (!found) return;

@@ -242,6 +242,19 @@ Daily totals count each original card once per day. A carried card can appear on
 days and a tagged card in several groups. Days without a snapshot include future dates.
 The report counts planned and added cards. It does not estimate hours.
 
+### Tracked time
+
+**Tracked time** uses [card timers](cards-and-lists.md#card-timers) from the
+selected boards. It includes cards in daily plans and later additions for the
+period, even if a card was planned more than once. Cards outside those plans
+are excluded. Only the portion inside the selected calendar dates counts.
+
+If two cards ran from 10 to 12 and from 11 to 13, the total is **03:00:00**.
+Hours can exceed 24. Running timers are listed separately until stopped.
+A dash means no finished interval was found. Disabled history, unavailable
+cards and missing intervals leave gaps. Estimates, card sizes and time spent
+in lists never contribute to the total.
+
 ## Start the next day
 
 Before starting a day, expand **Reconsider unfinished work** to select tasks from the

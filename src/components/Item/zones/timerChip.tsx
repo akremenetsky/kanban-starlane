@@ -2,7 +2,7 @@ import { useContext, useEffect, useState } from 'preact/compat';
 import { KanbanContext } from 'src/components/context';
 import { t } from 'src/lang/helpers';
 
-import { timerState, trackedMinutes } from '../../../../packages/core/src/planning';
+import { elapsedClock, timerState, trackedMinutes } from '../../../../packages/core/src/planning';
 import type { ChipSource } from './chips';
 import { useBoardSelector } from './useBoardSelector';
 
@@ -15,15 +15,8 @@ function Clock({ elapsed, start }: { elapsed: number; start?: number }) {
     const id = win.setInterval(() => setNow(Date.now()), 1000);
     return () => win.clearInterval(id);
   }, [start, view]);
-  const seconds = Math.floor(
-    (elapsed + (start === undefined ? 0 : Math.max(0, now - start))) / 1000
-  );
   return (
-    <span>
-      {[Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
-        .map((v) => String(v).padStart(2, '0'))
-        .join(':')}
-    </span>
+    <span>{elapsedClock(elapsed + (start === undefined ? 0 : Math.max(0, now - start)))}</span>
   );
 }
 
