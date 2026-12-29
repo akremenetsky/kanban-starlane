@@ -166,6 +166,34 @@ describe('tag dates', function () {
     await waitForFile(BOARD, (md) => md.includes(`- [ ] Call #${expected}-09-30-00`));
   });
 
+  for (const [extra, remaining] of [
+    ['00', ''],
+    ['notes', 'notes'],
+  ]) {
+    it(`accepts a time suggestion while "${extra}" is still pending`, async function () {
+      await createBoard(boardMd('- [ ] Existing'));
+      await openBoard(BOARD);
+      await expectEventually(async () => (await cardTitles(0)).length, 1);
+      await startNewCard('Ping @@00:');
+      await visible('.suggestion-container .suggestion-item');
+      // Type and accept in one turn, before Obsidian refreshes the suggest context.
+      await browser.waitUntil(() =>
+        browser.executeObsidian(({ app }, extra) => {
+          const suggest = app.workspace.editorSuggest.suggests.find(
+            (s) => s.context?.query === '00:'
+          );
+          if (!suggest) return false;
+          suggest.context.editor.replaceSelection(extra);
+          suggest.selectSuggestion('00:00', new KeyboardEvent('keydown', { key: 'Enter' }));
+          suggest.close();
+          return true;
+        }, extra)
+      );
+      const expected = await today('YY-MM-DD');
+      await expectEventually(editorText, `Ping #${expected}-00-00-00 ${remaining}`);
+    });
+  }
+
   it('adds today with the time when the card has no date', async function () {
     await createBoard(boardMd('- [ ] Existing'));
     await openBoard(BOARD);

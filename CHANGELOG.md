@@ -41,6 +41,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 ### Fixed
 - Splitting a card keeps its status, history, block ID, relations and epic membership on the first part.
 - Repeated clicks on Duplicate no longer copy the new card before the board refreshes.
+- Accepting a time suggestion immediately after typing no longer leaves duplicate digits on the card.
 - Pasting cards into a list keeps existing block IDs unique even with card history disabled.
 - Repeating an archive action before the board refreshes leaves neighboring cards and lists in place.
 - Moving a card from the menu, quick actions or table now respects list completion rules. A repeated quick action leaves the next card in place.

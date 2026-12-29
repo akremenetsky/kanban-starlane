@@ -83,6 +83,12 @@ in `cardHistory.test.ts` checks collisions within a batch and after reloading.
 The new copy takes the original position. A repeated handler could immediately duplicate
 that copy. Check the captured ID before copying or inserting next to a selected card.
 
+## Resolved trailing digits after accepting a time
+
+Obsidian can deliver Enter before updating the suggestion range. The editor now
+includes newly typed characters when they continue the selected time. Unrelated
+text stays in the card. See the pending input cases in `tagDates.e2e.ts`.
+
 ## Resolved lost references after splitting a card
 
 Splitting formerly replaced every item and dropped the original identity.

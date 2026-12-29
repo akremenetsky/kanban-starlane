@@ -158,6 +158,10 @@ export class DateSuggest extends EditorSuggest<[]> {
   }
 }
 
+function matchesTime(value: string, query: string) {
+  return value.startsWith(query) || value.startsWith('0' + query);
+}
+
 export class TimeSuggest extends EditorSuggest<string> {
   plugin: KanbanPlugin;
   times: string[];
@@ -192,9 +196,7 @@ export class TimeSuggest extends EditorSuggest<string> {
     const stateManager = this.plugin.getStateManager(context.file);
     if (!stateManager) return [];
 
-    return this.times.filter((t) => {
-      return t.startsWith(context.query) || t.startsWith('0' + context.query);
-    });
+    return this.times.filter((t) => matchesTime(t, context.query));
   }
 
   renderSuggestion(value: string, el: HTMLElement): void {
@@ -206,9 +208,17 @@ export class TimeSuggest extends EditorSuggest<string> {
   }
 
   selectSuggestion(value: string): void {
-    const { context, plugin } = this;
-    const stateManager = plugin.getStateManager(context.file);
+    const { context: initial, plugin } = this;
+    const stateManager = plugin.getStateManager(initial.file);
     if (!stateManager) return;
+
+    // Enter can arrive before Obsidian refreshes the query after the last keystroke.
+    const cursor = initial.editor.getCursor();
+    let context = initial;
+    if (cursor.line === initial.end.line && cursor.ch > initial.end.ch) {
+      const query = initial.query + initial.editor.getRange(initial.end, cursor);
+      if (matchesTime(value, query)) context = { ...initial, end: cursor, query };
+    }
 
     if (stateManager.getSetting('date-syntax') === 'tag') {
       const time = moment(value, stateManager.getSetting('time-format'));
