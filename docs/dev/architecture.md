@@ -150,10 +150,9 @@ The row measures its intrinsic chip widths and the +N button with a ResizeObserv
 
 ## Card relations
 
-Logic in `state/cardRelations.ts` (add, remove, resolve both sides, `pruneRelations`), format
+Logic in `state/cardRelations.ts` (add, remove, resolve both sides), format
 in `parsers/relations.ts` (shares `parsers/helpers/jsonBlock.ts` with the history block).
-`StateManager.setState` calls `pruneRelations` for saved changes, after `recordCardHistory`:
-relations of block ids that were on the previous board and are gone are dropped.
+[Deletion cleanup](#deletion-and-reference-cleanup) covers both sides of a relation.
 `resolveRelations` reads from an index built once per board state (a `WeakMap` cache).
 UI: `zones/relationsChip.tsx`. A card's chips depend on other cards (a blocker checked, a
 relation added from the other side), so the chip source subscribes to the board's state
@@ -162,9 +161,9 @@ has `data-card-id` (its instance id), used to scroll to a related card.
 
 ## Epics
 
-Logic in `state/cardEpics.ts` (mark/unmark, add/remove members, colour, progress,
-`pruneEpics`), format in `parsers/epics.ts` (on `parsers/helpers/jsonBlock.ts`).
-`StateManager.setState` calls `pruneEpics` after `pruneRelations`. The epic index (epic by
+Logic in `state/cardEpics.ts` (mark/unmark, add/remove members, colour, progress),
+format in `parsers/epics.ts` (on `parsers/helpers/jsonBlock.ts`).
+[Deletion cleanup](#deletion-and-reference-cleanup) covers epic cards and members. The epic index (epic by
 id, member → epic) is built once per board state. UI: `zones/epicChip.tsx` (member chip
 `epic`, epic card chips `epic-card` and `epic-progress`), menu items in
 `components/Item/epicActions.ts`; the card picker shared with relations is
@@ -249,6 +248,16 @@ Core `insertCards` reserves IDs across a batch. The adapter supplies IDs in use 
 board and parses the card text. `duplicateEntry` copies a card or list before the original
 and clears copied block IDs. `splitCard` edits the first line through the host parser,
 then inserts the remaining lines as open cards. History observes one edit and new cards.
+
+### Deletion and reference cleanup
+
+Core `deleteEntry` removes a card or a list by position and instance ID. The plugin
+updates the collapse order. For every saved plugin edit, including a transfer,
+`StateManager.prepareEdit` calls `pruneCardReferences` after assigning IDs and recording
+events. The core removes references only to block IDs that disappeared during the edit.
+It counts archived cards as present and retains references already missing after external
+Markdown edits. Unreadable blocks are protected independently. Disabling history keeps
+existing history intact while relation and epic cleanup continue.
 
 ### Archiving and restoration
 

@@ -14,7 +14,7 @@ import {
 } from 'src/model/types';
 
 import { countsAsDone } from '../../packages/core/src/cards';
-import { Placement, placements, usedBlockIds, withBlockIds } from './cardHistory';
+import { Placement, placements, withBlockIds } from './cardHistory';
 
 /** A relation as seen from one card: `outgoing` when this card is the active side. */
 export interface RelationKind {
@@ -178,32 +178,4 @@ export function removeRelation(board: Board, owner: string, relation: CardRelati
   else delete relations[owner];
 
   return update(board, { data: { relations: { $set: relations } } });
-}
-
-/**
- * Drops relations of cards that left the board between `prev` and `next` (deleted, moved to
- * another board). Only block ids that were on `prev` count, so relations to cards the plugin
- * never saw (a hand-edited file) are kept. Returns `next` itself when nothing changed.
- */
-export function pruneRelations(prev: Board, next: Board): Board {
-  const relations = next.data.relations;
-  if (!relations || next.data.relationsRaw !== undefined) return next;
-
-  const present = usedBlockIds(next);
-  const gone = new Set([...usedBlockIds(prev)].filter((id) => !present.has(id)));
-  if (!gone.size) return next;
-
-  let changed = false;
-  const result: CardRelations = {};
-  for (const [owner, list] of Object.entries(relations)) {
-    if (gone.has(owner)) {
-      changed = true;
-      continue;
-    }
-    const kept = list.filter((r) => !gone.has(r.card));
-    if (kept.length !== list.length) changed = true;
-    if (kept.length) result[owner] = kept;
-  }
-
-  return changed ? update(next, { data: { relations: { $set: result } } }) : next;
 }

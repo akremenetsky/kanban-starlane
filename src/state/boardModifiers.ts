@@ -8,13 +8,14 @@ import {
   updateParentEntity,
 } from 'src/dnd/util/data';
 import { getTaskStatusDone } from 'src/integrations/tasks';
-import { Board, CardRelation, DataTypes, EpicColor, Item, Lane } from 'src/model/types';
+import { Board, CardRelation, EpicColor, Item, Lane } from 'src/model/types';
 import { setCardSize } from 'src/parsers/cardSize';
 import { generateInstanceId } from 'src/shared/ids';
 import { KanbanView } from 'src/view/KanbanView';
 
 import { statusTransition } from '../../packages/core/src/cards';
 import { duplicateEntry, insertCards, splitCard } from '../../packages/core/src/creation';
+import { deleteEntry } from '../../packages/core/src/deletion';
 import { StateManager } from './StateManager';
 import { archiveSelection } from './archive';
 import { addToEpic, markEpic, removeFromEpic, setEpicColor, unmarkEpic } from './cardEpics';
@@ -103,16 +104,20 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
         remove,
       });
       if (!remove || next === board) return next;
-      const collapse = view.getViewState('list-collapse');
-      const withoutLane = (values: boolean[]) => {
-        const result = [...values];
-        result.splice(index, 1);
-        return result;
-      };
-      view.setViewState('list-collapse', undefined, withoutLane);
-      return update<Board>(next, {
-        data: { settings: { 'list-collapse': { $set: withoutLane(collapse) } } },
-      });
+      return removeLaneCollapse(next, index);
+    });
+  }
+
+  function removeLaneCollapse(next: Board, index: number) {
+    const collapse = view.getViewState('list-collapse');
+    const withoutLane = (values: boolean[]) => {
+      const result = [...values];
+      result.splice(index, 1);
+      return result;
+    };
+    view.setViewState('list-collapse', undefined, withoutLane);
+    return update<Board>(next, {
+      data: { settings: { 'list-collapse': { $set: withoutLane(collapse) } } },
     });
   }
 
@@ -239,24 +244,15 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
     archiveLaneItems: (path, id) => archiveList(path, id, false),
 
     deleteEntity: (path: Path) => {
-      stateManager.setState((boardData) => {
-        const entity = getEntityFromPath(boardData, path);
-
-        if (entity.type === DataTypes.Lane) {
-          const collapseState = view.getViewState('list-collapse');
-          const op = (collapseState: boolean[]) => {
-            const newState = [...collapseState];
-            newState.splice(path.last(), 1);
-            return newState;
-          };
-          view.setViewState('list-collapse', undefined, op);
-
-          return update<Board>(removeEntity(boardData, path), {
-            data: { settings: { 'list-collapse': { $set: op(collapseState) } } },
-          });
-        }
-
-        return removeEntity(boardData, path);
+      const board = stateManager.state;
+      const lane = board.children[path[0]];
+      const target = path.length === 1 ? lane : lane?.children[path[1]];
+      if (!target) return;
+      const children = deleteEntry(board.children, path, target.id);
+      if (children === board.children) return;
+      stateManager.setState(() => {
+        const next = { ...board, children };
+        return path.length === 1 ? removeLaneCollapse(next, path[0]) : next;
       });
     },
 

@@ -168,7 +168,6 @@ export function recordCardHistory(prev: Board, next: Board, at = historyTimestam
   const prevHistory = prev.data.history ?? {};
   const history: CardHistory = { ...(next.data.history ?? {}) };
   const blockIds = reservedBlockIds(next);
-  const seenBlockIds = new Set<string>();
   let board = next;
   let changed = false;
 
@@ -199,15 +198,6 @@ export function recordCardHistory(prev: Board, next: Board, at = historyTimestam
 
     if (blockId !== p.item.data.blockId) {
       board = withBlockId(board, p, blockId);
-      changed = true;
-    }
-    if (blockId) seenBlockIds.add(blockId);
-  }
-
-  // Deleted cards take their history with them.
-  for (const id of Object.keys(history)) {
-    if (!seenBlockIds.has(id) && prevHistory[id]) {
-      delete history[id];
       changed = true;
     }
   }

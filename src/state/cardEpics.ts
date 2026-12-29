@@ -15,7 +15,7 @@ import {
 } from 'src/model/types';
 
 import { countsAsDone } from '../../packages/core/src/cards';
-import { placements, usedBlockIds, withBlockIds } from './cardHistory';
+import { placements, withBlockIds } from './cardHistory';
 
 export function isEpicColor(color: unknown): color is EpicColor {
   return (EPIC_COLORS as readonly unknown[]).includes(color);
@@ -280,32 +280,4 @@ export function setEpicColor(board: Board, epicCard: Item, color: EpicColor): Bo
   const epic = id ? board.data.epics?.[id] : undefined;
   if (!canEdit(board) || !id || !epic || epic.color === color) return board;
   return setEpics(board, { ...board.data.epics, [id]: { ...epic, color } });
-}
-
-/**
- * Drops epics and members that left the board between `prev` and `next` (deleted, moved to
- * another board). Only block ids that were on `prev` count, so ids of cards the plugin never
- * saw (a hand-edited file) are kept. Returns `next` itself when nothing changed.
- */
-export function pruneEpics(prev: Board, next: Board): Board {
-  const epics = next.data.epics;
-  if (!epics || !canEdit(next)) return next;
-
-  const present = usedBlockIds(next);
-  const gone = new Set([...usedBlockIds(prev)].filter((id) => !present.has(id)));
-  if (!gone.size) return next;
-
-  let changed = false;
-  const result: Record<string, CardEpic> = {};
-  for (const [id, epic] of Object.entries(epics)) {
-    if (gone.has(id)) {
-      changed = true;
-      continue;
-    }
-    const cards = epic.cards.filter((card) => !gone.has(card));
-    if (cards.length !== epic.cards.length) changed = true;
-    result[id] = cards.length === epic.cards.length ? epic : { ...epic, cards };
-  }
-
-  return changed ? setEpics(next, result) : next;
 }
