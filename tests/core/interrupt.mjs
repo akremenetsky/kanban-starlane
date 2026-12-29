@@ -24,6 +24,10 @@ fs.open = async (path, ...args) => {
   return handle;
 };
 fs.rename = async (from, to) => {
+  if (to === board && fault === 'pause') {
+    process.send('staged');
+    await new Promise((resolve) => process.once('message', resolve));
+  }
   if (to === board && fault === 'before') process.kill(process.pid, 'SIGKILL');
   await rename(from, to);
   if (to === board && fault === 'after') process.kill(process.pid, 'SIGKILL');
