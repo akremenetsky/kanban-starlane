@@ -3,6 +3,18 @@
 The TypeScript entry point is `packages/core/src/planning/index.ts`. These pure functions
 do not read files, access the DOM, use the host clock or depend on Obsidian.
 
+## Weekly decisions
+
+`carryOutcome` keeps the source result and optional goal. It merges by exact
+result and goal, deduplicating original cards by board and block ID across the
+destination week. The host offers only live unfinished cards from the most recent
+earlier plan. No new card links or past plan edits are implied.
+
+`weekGaps` separates action coverage from seven-day measurement gaps.
+`inactiveSince` uses the same timeline validation as Review. The Obsidian host
+checks boards referenced by goal links, current and preceding weekly plans,
+today and earlier open work. It skips unresolved members and disabled histories.
+
 ## Dates and goals
 
 - Supply ISO calendar days (YYYY-MM-DD). Use `localDay(timestampMs, timeZone)` to convert

@@ -53,6 +53,20 @@ earlier plan. Choose one card or **Carry unfinished cards** for that outcome.
 Completed, archived, unavailable and already planned cards are skipped.
 Matching outcome names and goals share a group. The earlier plan stays intact.
 
+## Check this week
+
+Expand **Check this week** in Week or the sidebar's week editor. It appears
+when at least one list has entries.
+
+- **Goals without weekly cards** covers current active and maintenance goals.
+  An available, unarchived card counts for its outcome goal and its own direct
+  or inherited goal. An empty outcome does not count.
+- **No measurement for 7 days or more** covers numeric and range goals.
+  The clock starts at the beginning of the goal period until the first reading.
+- **Epics without recorded activity for 7 days or more** shows open epics on
+  boards referenced by planning. The date is the latest recorded event across
+  the epic and its members. Missing or inconsistent histories are skipped.
+
 ## Keep the week beside a board
 
 Choose **Pin week** from the command palette or from Planning. The star tab in

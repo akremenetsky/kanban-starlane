@@ -5,6 +5,10 @@ Open **Goals** and record a feedback score of 5, then 2.5. Check the range
 indicator after each edit. Edit the milestone review and verify that the
 original completion date stays February 10, 2025.
 
+Open Check this week before adding a feedback measurement. The feedback
+goal appears both without a weekly action and without a recent reading.
+Set it as the outcome goal after carrying the cards to clear the first warning.
+
 In Week, expand Reconsider last week. Carry the release outcome and check
 that the cards from Epics and Marketing appear together in Pin week.
 

@@ -2,7 +2,7 @@ import { useState } from 'preact/compat';
 import { c } from 'src/components/helpers';
 import { t } from 'src/lang/helpers';
 
-import { type CardRef, cardKey, carryOutcome } from '../../packages/core/src/planning';
+import { type CardRef, cardKey, carryOutcome, weekGaps } from '../../packages/core/src/planning';
 import { Progress } from './Progress';
 import { type PlanningStore, same } from './store';
 
@@ -33,6 +33,60 @@ export function Task({
     </label>
   );
 }
+function Attention({ store }: { store: PlanningStore }) {
+  const { unplanned, stale } = weekGaps(
+    store.data.goals,
+    store.week.outcomes,
+    store.today,
+    (card) => {
+      const live = store.describe(card);
+      return live?.archived ? undefined : live?.entry;
+    }
+  );
+  const epics = store.inactiveEpics();
+  if (!unplanned.length && !stale.length && !epics.length) return null;
+  return (
+    <details className={c('week-attention')}>
+      <summary>{t('Check this week')}</summary>
+      {unplanned.length > 0 && (
+        <section>
+          <h4>{t('Goals without weekly cards')}</h4>
+          <ul>
+            {unplanned.map((goal) => (
+              <li key={goal.id}>{goal.outcome}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {stale.length > 0 && (
+        <section>
+          <h4>{t('No measurement for 7 days or more')}</h4>
+          <ul>
+            {stale.map(({ goal, last }) => (
+              <li key={goal.id}>
+                {goal.outcome} · {last ?? t('No measurement yet')}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {epics.length > 0 && (
+        <section>
+          <h4>{t('Epics without recorded activity for 7 days or more')}</h4>
+          <ul>
+            {epics.map(({ board, title, last }, i) => (
+              <li key={i}>
+                {title} · {last}
+                <small>{board}</small>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </details>
+  );
+}
+
 export function Week({ store }: { store: PlanningStore }) {
   const { week } = store;
   const list = week.outcomes.flatMap((o) => o.cards);
@@ -151,6 +205,7 @@ export function Week({ store }: { store: PlanningStore }) {
       >
         {t('Choose card')}
       </button>
+      <Attention store={store} />
       {carry.length > 0 && (
         <details className={c('week-rollover')}>
           <summary>

@@ -84,3 +84,20 @@ export function reviewTiming(
     : undefined;
   return { completed, missing, median, inactive };
 }
+
+/** Report a quiet open epic only with consistent evidence for the whole group. */
+export function inactiveSince(
+  today: string,
+  epic: TimingHistory | undefined,
+  members: readonly (TimingHistory | undefined)[]
+) {
+  if (!epic || epic.done || epic.archived) return;
+  let last = timeline(epic, today, today)?.last;
+  if (!last) return;
+  for (const member of members) {
+    const row = member && timeline(member, today, today);
+    if (!row) return;
+    if (row.last > last) last = row.last;
+  }
+  return ordinal(today) - ordinal(last) >= 7 ? last : undefined;
+}

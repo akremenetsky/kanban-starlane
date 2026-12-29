@@ -8,7 +8,7 @@ import type KanbanPlugin from 'src/plugin/KanbanPlugin';
 import { moment } from 'src/shared/moment';
 import { StateManager } from 'src/state/StateManager';
 import { getBoardModifiers } from 'src/state/boardModifiers';
-import { epicOfMember } from 'src/state/cardEpics';
+import { boardEpics, epicOfMember } from 'src/state/cardEpics';
 import { placements, withBlockIds } from 'src/state/cardHistory';
 import type { TransferContext } from 'src/state/transferRecovery';
 
@@ -22,6 +22,7 @@ import {
   emptyPlanning,
   followRename,
   followTransfers,
+  inactiveSince,
   liveCard,
   period,
   readPlanning,
@@ -574,6 +575,26 @@ export class PlanningStore implements PlanCardAccess {
       done: doneMarks.includes(item.data.checkChar),
       archived: laneIndex < 0,
     };
+  }
+
+  inactiveEpics() {
+    const rows: { board: string; title: string; last: string }[] = [];
+    const today = this.today;
+    for (const board of this.referencedBoards()) {
+      const manager = this.boards.get(board);
+      if (!manager || manager.getSetting('card-history') === false) continue;
+      for (const epic of boardEpics(manager.state)) {
+        const ids = manager.state.data.epics[epic.id].cards;
+        if (epic.archived || ids.length !== epic.members.length) continue;
+        const last = inactiveSince(
+          today,
+          this.timing({ board, blockId: epic.id }),
+          ids.map((blockId) => this.timing({ board, blockId }))
+        );
+        if (last) rows.push({ board, title: epic.item.data.titleRaw, last });
+      }
+    }
+    return rows.sort((a, b) => a.last.localeCompare(b.last));
   }
 
   activities(): Activity[] {

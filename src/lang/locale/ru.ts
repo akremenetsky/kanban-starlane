@@ -200,6 +200,12 @@ const lang: Partial<Lang> = {
   'Outcome goal': 'Цель результата',
   'Carry unfinished cards': 'Перенести незавершённые карточки',
   'Start with one to three outcomes.': 'Начните с одного–трёх результатов.',
+  'Check this week': 'Проверить на этой неделе',
+  'Goals without weekly cards': 'Цели без карточек на неделю',
+  'No measurement for 7 days or more': 'Нет замеров 7 дней и дольше',
+  'Epics without recorded activity for 7 days or more':
+    'Эпики без зарегистрированной активности 7 дней и дольше',
+  'No measurement yet': 'Замеров пока нет',
   'Reconsider last week': 'Пересмотреть прошлую неделю',
   'Reference date': 'Опорная дата',
   'Remove direct link': 'Убрать прямую связь',

@@ -197,6 +197,12 @@ const en = {
   'Outcome goal': 'Outcome goal',
   'Carry unfinished cards': 'Carry unfinished cards',
   'Start with one to three outcomes.': 'Start with one to three outcomes.',
+  'Check this week': 'Check this week',
+  'Goals without weekly cards': 'Goals without weekly cards',
+  'No measurement for 7 days or more': 'No measurement for 7 days or more',
+  'Epics without recorded activity for 7 days or more':
+    'Epics without recorded activity for 7 days or more',
+  'No measurement yet': 'No measurement yet',
   'Reconsider last week': 'Reconsider last week',
   'Reference date': 'Reference date',
   'Remove direct link': 'Remove direct link',
