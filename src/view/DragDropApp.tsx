@@ -9,18 +9,13 @@ import { FRONTMATTER_KEY } from 'src/constants';
 import { DndContext } from 'src/dnd/components/DndContext';
 import { DragOverlay } from 'src/dnd/components/DragOverlay';
 import { Entity, Nestable } from 'src/dnd/types';
-import {
-  getEntityFromPath,
-  insertEntity,
-  moveEntity,
-  removeEntity,
-  updateEntity,
-} from 'src/dnd/util/data';
+import { getEntityFromPath, insertEntity, moveEntity, removeEntity } from 'src/dnd/util/data';
 import { getTaskStatusDone, getTaskStatusPreDone, toggleTask } from 'src/integrations/tasks';
 import { Board, DataTypes, Item, Lane } from 'src/model/types';
 import KanbanPlugin from 'src/plugin/KanbanPlugin';
 import { getBoardModifiers } from 'src/state/boardModifiers';
 import { carryCardHistory, withFreeBlockId } from 'src/state/cardHistory';
+import { moveBoardCard } from 'src/state/cardMovement';
 import { maybeCompleteForMove } from 'src/state/completion';
 import { transferBetweenBoards } from 'src/state/linkedMove';
 
@@ -128,41 +123,9 @@ export function DragDropApp({ win, plugin }: { win: Window; plugin: KanbanPlugin
 
         return stateManager.setState((board) => {
           const entity = getEntityFromPath(board, dragPath);
-          const newBoard: Board = moveEntity(
-            board,
-            dragPath,
-            dropPath,
-            (entity) => {
-              if (entity.type === DataTypes.Item) {
-                const { next } = maybeCompleteForMove(
-                  stateManager,
-                  board,
-                  dragPath,
-                  stateManager,
-                  board,
-                  dropPath,
-                  entity as Item
-                );
-                return next;
-              }
-              return entity;
-            },
-            (entity) => {
-              if (entity.type === DataTypes.Item) {
-                const { replacement } = maybeCompleteForMove(
-                  stateManager,
-                  board,
-                  dragPath,
-                  stateManager,
-                  board,
-                  dropPath,
-                  entity as Item
-                );
-                return replacement;
-              }
-            }
-          );
-
+          if (entity.type === DataTypes.Item)
+            return moveBoardCard(board, dragPath, dropPath, stateManager);
+          const newBoard: Board = moveEntity(board, dragPath, dropPath);
           if (entity.type === DataTypes.Lane) {
             const from = dragPath.last();
             let to = dropPath.last();
@@ -180,18 +143,6 @@ export function DragDropApp({ win, plugin }: { win: Window; plugin: KanbanPlugin
 
             return update<Board>(newBoard, {
               data: { settings: { 'list-collapse': { $set: op(collapsedState) } } },
-            });
-          }
-
-          // Remove sorting in the destination lane
-          const destinationParentPath = dropPath.slice(0, -1);
-          const destinationParent = getEntityFromPath<Lane>(board, destinationParentPath);
-
-          if (destinationParent?.data?.sorted !== undefined) {
-            return updateEntity<Board, Lane>(newBoard, destinationParentPath, {
-              data: {
-                $unset: ['sorted'],
-              },
             });
           }
 

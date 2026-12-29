@@ -235,6 +235,14 @@ lossless JSON block codec are shared. Obsidian resolves Tasks statuses and suppl
 `npm run test:core` builds and runs the package in plain Node without the Vitest host shims.
 It runs as part of `npm run check`. See the [remaining extraction work](planning-roadmap.md).
 
+### Card moves and history
+
+Core `moveCard` takes positions before removal. Reordering keeps status intact. On a lane change,
+the owning manager resolves Tasks once and supplies both the moved card and any successor.
+Automatic routing passes the already resolved card. Linked display order stays with the host.
+Both adapters use `cardEvents` for matched snapshots. The plugin matches identities and
+coalesces edits. Standalone attaches the actor and stores the retry ID on the status event.
+
 ### Complete and reopen
 
 An ordinary status edit uses `statusMark`, `statusTransition` and `statusEvent` in the core.
