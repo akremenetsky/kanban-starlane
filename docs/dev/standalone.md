@@ -9,6 +9,20 @@ It can move the card to the top of a uniquely named completing list on the same 
 Reopening leaves it there. Arbitrary moves, linked transfers and global Obsidian
 preferences remain unsupported.
 
+## What the adapter can change
+
+- Migrate original obsidian-kanban identifiers in the plugin first. Translated archive
+  and completion markers are recognized after migration. Archived cards are read-only.
+- Use a unique first-line block ID. The adapter omits ambiguous IDs from its listing.
+  Resolve conflicts in the board before trying again.
+- A linked lane exposes only the local cards stored in this file. A remote ID in its
+  ordering metadata does not grant access to the source board.
+- A normal status edit preserves relations, epics and linked ordering, including unreadable
+  relation or epic payloads. Unreadable history blocks the edit because the adapter
+  cannot verify retries. Custom task marks and recurrence require the host.
+
+## Configure access
+
 Create a policy outside the agent's writable files and launch the adapter with a fixed
 configuration path. Grant only the listed boards. In a trusted terminal, for example:
 
