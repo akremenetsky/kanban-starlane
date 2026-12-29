@@ -2591,6 +2591,13 @@ body:not(.native-scrollbars) .kanban-starlane__scroll-container::-webkit-scrollb
   }
   button {margin: var(--size-2-1)}
   textarea {min-height: 6em}
+  .kanban-starlane__week-rollover button {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    height: auto;
+    min-height: var(--input-height);
+  }
   .kanban-starlane__planning-task {
     display:flex;
     align-items:flex-start;

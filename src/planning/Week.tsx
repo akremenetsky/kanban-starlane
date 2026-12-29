@@ -2,7 +2,7 @@ import { useState } from 'preact/compat';
 import { c } from 'src/components/helpers';
 import { t } from 'src/lang/helpers';
 
-import { type CardRef, cardKey } from '../../packages/core/src/planning';
+import { type CardRef, cardKey, carryOutcome } from '../../packages/core/src/planning';
 import { Progress } from './Progress';
 import { type PlanningStore, same } from './store';
 
@@ -38,20 +38,23 @@ export function Week({ store }: { store: PlanningStore }) {
   const list = week.outcomes.flatMap((o) => o.cards);
   const entries = list.map((card) => store.describe(card)?.entry).filter(Boolean);
   const earlier = store.precedingWeek;
-  const carry =
-    earlier?.outcomes
-      .flatMap((o) => o.cards)
-      .filter(
-        (item) =>
-          !list.some((card) => same(card, item)) &&
-          store.describe(item)?.done === false &&
-          !store.describe(item)?.archived
-      ) ?? [];
+  const planned = new Set(list.map(cardKey));
+  const carry = (earlier?.outcomes ?? [])
+    .map((group) => ({
+      ...group,
+      cards: group.cards.filter((card) => {
+        if (planned.has(cardKey(card))) return false;
+        const live = store.describe(card);
+        return live && !live.done && !live.archived;
+      }),
+    }))
+    .filter((group) => group.cards.length);
   return (
     <>
       <h3>
         {t('Weekly focus')} · {week.start}
       </h3>
+      {!week.outcomes.length && <p>{t('Start with one to three outcomes.')}</p>}
       <Progress entries={entries} />
       <div className={c('planning-grid')}>
         {week.outcomes.map((group, i) => (
@@ -67,6 +70,28 @@ export function Week({ store }: { store: PlanningStore }) {
                   );
               }}
             />
+            {store.data.goals.length > 0 && (
+              <label>
+                {t('Outcome goal')}
+                <select
+                  className={c('week-goal')}
+                  value={group.goalId ?? ''}
+                  onChange={(e) => {
+                    const goalId = e.currentTarget.value || undefined;
+                    void store.setWeek(
+                      week.outcomes.map((o) => (o === group ? { ...o, goalId } : o))
+                    );
+                  }}
+                >
+                  <option value="">{t('None')}</option>
+                  {store.data.goals.map((goal) => (
+                    <option key={goal.id} value={goal.id}>
+                      {goal.outcome}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {group.cards.map((card) => (
               <div key={cardKey(card)} className={c('planning-row')}>
                 <Task store={store} card={card} />
@@ -127,12 +152,29 @@ export function Week({ store }: { store: PlanningStore }) {
         {t('Choose card')}
       </button>
       {carry.length > 0 && (
-        <details>
-          <summary>{t('Reconsider last week')}</summary>
-          {carry.map((item) => (
-            <button key={cardKey(item)} onClick={() => void store.toggle(item.board, item.blockId)}>
-              ＋ {store.describe(item)?.entry.title ?? item.board + ' ^' + item.blockId}
-            </button>
+        <details className={c('week-rollover')}>
+          <summary>
+            {t('Reconsider last week')} · {earlier.start}
+          </summary>
+          {carry.map((group, i) => (
+            <article key={i}>
+              <h4>{group.result}</h4>
+              <button onClick={() => void store.setWeek(carryOutcome(week.outcomes, group))}>
+                {t('Carry unfinished cards')}
+              </button>
+              {group.cards.map((card, j) => (
+                <div className={c('planning-row')} key={j}>
+                  <button
+                    onClick={() =>
+                      void store.setWeek(carryOutcome(week.outcomes, { ...group, cards: [card] }))
+                    }
+                  >
+                    ＋ {store.describe(card)?.entry.title}
+                  </button>
+                  <small>{card.board}</small>
+                </div>
+              ))}
+            </article>
           ))}
         </details>
       )}
@@ -168,6 +210,12 @@ export function WeeklyPane({ store }: { store: PlanningStore }) {
             return (
               <article key={i}>
                 <h4>{group.result}</h4>
+                {group.goalId && (
+                  <small>
+                    {store.data.goals.find((g) => g.id === group.goalId)?.outcome ??
+                      t('Unavailable')}
+                  </small>
+                )}
                 {group.cards.length ? (
                   <div className={c('week-count')}>
                     <progress aria-label={group.result} value={done} max={group.cards.length} />

@@ -42,6 +42,17 @@ Progress stays independent, even when two targets use the same unit.
 Choose **None** to detach a goal. Moving it keeps its children attached.
 The parent picker excludes the goal and all its descendants to prevent loops.
 
+## Reconsider previous work
+
+Start with one to three outcomes in **Week**. You can add more. Set an optional
+**Outcome goal** for context without changing any card links. Choose cards from
+different boards for the same result.
+
+Expand **Reconsider last week** and check the start date of the most recent
+earlier plan. Choose one card or **Carry unfinished cards** for that outcome.
+Completed, archived, unavailable and already planned cards are skipped.
+Matching outcome names and goals share a group. The earlier plan stays intact.
+
 ## Keep the week beside a board
 
 Choose **Pin week** from the command palette or from Planning. The star tab in

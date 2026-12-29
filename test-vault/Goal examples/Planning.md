@@ -5,6 +5,9 @@ Open **Goals** and record a feedback score of 5, then 2.5. Check the range
 indicator after each edit. Edit the milestone review and verify that the
 original completion date stays February 10, 2025.
 
+In Week, expand Reconsider last week. Carry the release outcome and check
+that the cards from Epics and Marketing appear together in Pin week.
+
 Look for the blue Product marker on each goal. Create another Product goal,
 select Month and change the reference date to preview the calendar boundaries.
 
@@ -89,7 +92,20 @@ shows 120% and a full bar.
       ]
     }
   ],
-  "weeks": [],
+  "weeks": [
+    {
+      "start": "2025-01-20",
+      "outcomes": [
+        {
+          "result": "Prepare release materials",
+          "cards": [
+            { "board": "Boards/Epics.md", "blockId": "mapcol" },
+            { "board": "Boards/Marketing.md", "blockId": "mktready2" }
+          ]
+        }
+      ]
+    }
+  ],
   "days": [],
   "reviews": []
 }

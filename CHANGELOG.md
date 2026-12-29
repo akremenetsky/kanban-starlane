@@ -6,6 +6,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 ## Unreleased
 
 ### Added
+- Carry individual cards or an unfinished weekly outcome across boards. Choose an optional goal for each outcome.
 - See child goals and their statuses separately. The parent picker excludes all descendants.
 - Preview goal dates before saving and identify shared areas by color, icon and name.
 - List goal measurements newest first with units and explain when the target equals the baseline.

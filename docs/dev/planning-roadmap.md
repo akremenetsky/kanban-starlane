@@ -79,10 +79,10 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Dated readings | #80, d9c77ae, feature/goal-readings on #79. Six focused runs passed. goalReadings.e2e.ts checks equal target feedback, same-day corrections, units and unchanged storage order. | Sorting is display-only. |
 | Goal review | Merged #81, e3ba3c7, 84 desktop runs passed. fix/goal-review-scores on #80. goalReview.e2e.ts reproduced silently discarded scores and a status change resetting confidence, target and outcome. Both desktop versions preserve a zero score, reason, area and period on a dropped goal and show the saved values on reopen. Fourteen focused runs passed on the final change. | Scores are optional. A score requires a reason. |
 | Areas and periods | #82, ef87642, feature/goal-areas on merged #79–81. goalPeriods.e2e.ts checks the half-year default, a leap month override and a shared Product area on both desktop versions. | The note stores inclusive dates, not a preset. |
-| Goal hierarchy | feature/goal-hierarchy on #82. goalHierarchy.e2e.ts exercises three levels, moving a subtree and independent child measurements. Core tests cover note order and cycle rejection. | No metric aggregation. |
+| Goal hierarchy | Merged #83, 0fb3d91. 88 desktop runs passed. feature/goal-hierarchy on #82. goalHierarchy.e2e.ts exercises three levels, moving a subtree and independent child measurements. Core tests cover note order and cycle rejection. | No metric aggregation. |
+| Weekly rollover | feature/weekly-rollover on merged #82–83. weeklyRollover.e2e.ts covers two owners sharing a title and block ID, completion filtering, an unchanged previous plan and optional outcome goals in the pinned pane. | Merge only matching result and goal. Never copy card links. |
 
-**Next engineering action:** reconcile the area and hierarchy PRs starting at #82.
-Continue section 5 with weekly outcomes across boards, manual rollover and inactive work.
+**Next engineering action:** reconcile weekly rollover and complete the section 5 inactivity indicators.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
 #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
