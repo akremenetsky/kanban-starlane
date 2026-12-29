@@ -6,6 +6,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 ## Unreleased
 
 ### Added
+- See numeric goal progress beyond 100% or below zero, with text and theme colors for linear pace.
 - Show the minimum, maximum and missing measurements for range goals, and the recorded achievement date for milestones.
 - See weekly outcomes and card counts in a compact sidebar. Check off original cards or switch to the week editor in place.
 - Explain where to find linked cards in table view and what stays active when planning controls are hidden.

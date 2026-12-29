@@ -5,6 +5,9 @@ Open **Goals** and record a feedback score of 5, then 2.5. Check the range
 indicator after each edit. Edit the milestone review and verify that the
 original completion date stays February 10, 2025.
 
+Review the defects goal. Zero defects beats the target of two, so the goal
+shows 120% and a full bar.
+
 ```starlane-planning
 {
   "version": 1,
@@ -49,6 +52,34 @@ original completion date stays February 10, 2025.
       "review": {
         "reason": "Published the first edition."
       }
+    },
+    {
+      "id": "defects",
+      "areaId": "product",
+      "outcome": "Reduce defects before release",
+      "status": "active",
+      "confidence": "high",
+      "period": {
+        "start": "2025-01-01",
+        "end": "2025-01-31"
+      },
+      "metric": {
+        "kind": "numeric",
+        "start": 12,
+        "target": 2,
+        "unit": "defects",
+        "linear": true
+      },
+      "measurements": [
+        {
+          "day": "2025-01-10",
+          "value": 4
+        },
+        {
+          "day": "2025-01-25",
+          "value": 0
+        }
+      ]
     }
   ],
   "weeks": [],
