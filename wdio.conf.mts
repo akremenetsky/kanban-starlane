@@ -12,7 +12,7 @@ const cacheDir = path.resolve('.obsidian-cache');
 
 // Pinned so that a new Obsidian release cannot fail unrelated pull requests. The scheduled
 // "E2E on latest Obsidian" workflow tells when to bump it (see docs/dev/testing.md).
-const PINNED_OBSIDIAN = '1.14.4';
+const PINNED_OBSIDIAN = '1.16.2';
 const current = process.env.E2E_OBSIDIAN || PINNED_OBSIDIAN;
 
 // Installer 'latest' = the newest installer not newer than the app; app-only releases have

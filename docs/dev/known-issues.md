@@ -50,3 +50,9 @@ Covered by `recommendation.test.ts` and `recommendations.e2e.ts`.
 Two clicks before the next render could replace the neighboring card after a completion
 move. The handler checks the live card identity and mark before invoking Tasks and uses
 the current text. Covered by `quickActions.e2e.ts` and `completionRules.test.ts`.
+
+## Resolved header conflict in Obsidian 1.16.2
+
+The host view now has a `headerButtons` property that shadowed the plugin method.
+The plugin uses a distinct method to build its actions. The settings suite verifies
+that all seven enabled actions appear once and follow the current board across navigation.

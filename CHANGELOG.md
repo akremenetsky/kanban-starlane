@@ -36,6 +36,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ### Fixed
+- Restore the board header buttons in Obsidian 1.16.2, including search, filtering and adding lists.
 - Reject malformed CLI and MCP permission overrides instead of inheriting default access.
 - Ignore a repeated checkbox or quick action after a card moves so the next card stays intact.
 - Refuse standalone edits when a multiline card has conflicting block IDs or duplicates another card’s ID.
