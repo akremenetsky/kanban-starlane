@@ -63,6 +63,18 @@ to the compact checklist. Closing the tab leaves the plan intact.
   If a concurrent change prevents saving, reopen the current note and check it before retrying.
   Avoid simultaneous edits from another device or a standalone tool.
 
+## Numeric progress and pace
+
+A goal to cut defects from 12 to 2 is 80% complete at 4 defects. At zero defects
+it shows 120%. At 14 defects it shows −20%. The bar stops at either end while
+the number keeps showing the actual result.
+
+Select **Show linear pace** for a goal with an end date if you expect steady
+progress. Starlane compares progress with the share of calendar days elapsed,
+including today. Halfway through, 50% or more is **On track**, 35% to just
+under 50% is **Slightly behind**, and anything lower is **Behind**.
+Open-ended goals have no pace comparison.
+
 ## How completed cards count
 
 Two interviews with the same title can both count if you link each card as an event.

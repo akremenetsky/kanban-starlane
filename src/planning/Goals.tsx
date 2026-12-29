@@ -23,6 +23,7 @@ export const periods = () => ({
   custom: t('Custom dates'),
   open: t('Open ended'),
 });
+const percent = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 1 });
 const kinds = () => ({
   numeric: t('Number'),
   maintenance: t('Maintain a range'),
@@ -342,6 +343,7 @@ export function Goals({ store }: { store: PlanningStore }) {
               {(m.kind === 'numeric' || m.kind === 'maintenance') && p.value !== undefined && (
                 <b>
                   {p.value} {m.unit}
+                  {m.kind === 'numeric' && ' · ' + percent.format(p.progress)}
                 </b>
               )}
               {m.kind === 'numeric' && (
@@ -362,14 +364,14 @@ export function Goals({ store }: { store: PlanningStore }) {
                   {t('Achieved on')} · {m.achievedOn}
                 </p>
               )}
-              {p.bar !== undefined && <progress max={1} value={p.bar} />}
+              {p.bar !== undefined && <progress aria-label={goal.outcome} max={1} value={p.bar} />}
               {p.thisWeek !== undefined && m.kind === 'weekly' && (
                 <p>
                   {t('This week')} · {p.thisWeek} / {m.threshold}
                 </p>
               )}
               {p.pace && (
-                <p>
+                <p className={c('goal-pace')} data-pace={p.pace}>
                   {
                     { 'on-track': t('On track'), near: t('Slightly behind'), behind: t('Behind') }[
                       p.pace

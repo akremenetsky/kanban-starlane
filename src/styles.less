@@ -2584,6 +2584,11 @@ body:not(.native-scrollbars) .kanban-starlane__scroll-container::-webkit-scrollb
     margin-block:var(--size-4-2);
   }
   progress {accent-color:var(--interactive-accent)}
+  .kanban-starlane__goal-pace {
+    &[data-pace='on-track'] { color: var(--color-green); }
+    &[data-pace='near'] { color: var(--color-orange); }
+    &[data-pace='behind'] { color: var(--text-error); }
+  }
   button {margin: var(--size-2-1)}
   textarea {min-height: 6em}
   .kanban-starlane__planning-task {
