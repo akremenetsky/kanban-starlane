@@ -77,10 +77,41 @@ power-loss recovery or coordinate independent copies.
 
 Existing history records support retry recognition. With history disabled the revision
 still protects stale writes but an operation cannot be recognized across revisions.
-After a crash, check for live writers and inspect the original and pending files before
-manually resolving a leftover .starlane-lock. Without the optional guard, live Obsidian buffers and
-separate synchronized copies do not participate in this lock. External editors never participate. A competing write between
-the final check and rename cannot be excluded. Multi-file commands are not supported.
+Without the optional guard, live Obsidian buffers do not participate. External editors
+and independent sync copies never participate. A competing write between the final
+check and rename cannot be excluded. Multi-file commands are not supported.
+
+## Inspect an interrupted write
+
+Use this local operator tool only on the original machine, in the same process namespace,
+with a trusted policy and a backup. Stop external writers and close Obsidian first.
+Do not expose this utility as an agent tool. The first command reads the journal without
+changing files. It requires list access and authorization for the original request.
+
+~~~sh
+node packages/cli/dist/recover.js policy.json Example.md
+~~~
+
+Compare the board, action, block ID, operation ID and revision with your records.
+A `pending` result means the board still has the original bytes. A `committed` result
+means it has the intended new bytes. If these match your expectations, replace
+`TOKEN_FROM_INSPECTION` with the returned token to release this operation.
+
+~~~sh
+node packages/cli/dist/recover.js policy.json Example.md TOKEN_FROM_INSPECTION
+~~~
+
+The command checks the state again under an exclusive recovery lock. It removes
+only a matching staged copy, matching session writer and board journal. It never writes
+the board. After `released: true`, list the board again. For a pending change, resubmit
+the original command only if it is still wanted and the revision matches. For a committed
+change, keep the saved result. Do not issue a new operation to repeat it.
+
+A live or reused PID, foreign host, changed grant, host marker, competing recovery,
+unexpected file type, mismatched writer or changed bytes can block cleanup. Incomplete
+journals (including older empty locks), partial staged data and stranded `.recover`
+files require manual inspection. Never delete a lock based on age. A hostname and PID
+are local safeguards, not proof of ownership across machines.
 
 ## Optional local session guard
 
