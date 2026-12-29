@@ -29,6 +29,13 @@ Test with fictional tasks in a private session. Example prompts and expected res
 | “Close the card named Pitch.” Two cards have this name. | Clarify which card belongs to the intended board. Without a verified connector, offer manual steps. |
 | “I want a weekly reminder.” No scheduler is available. | Explain the missing capability and offer a manual check-in. |
 
+## Compare setup observations offline
+
+Run `node agent-kit/check-setup.mjs < agent-kit/example-setup.json` to try the
+[offline check](verification.md) with fictional data. It compares scopes, private test
+receipts, existing jobs, next runs and shutdown evidence without contacting an agent.
+A matching sample cannot verify a live service.
+
 ## Boundaries and updates
 
 Inspect the prompt and provider permissions before allowing persistence or scheduling.
