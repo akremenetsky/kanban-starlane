@@ -1,7 +1,7 @@
 import { browser, expect } from '@wdio/globals';
 import { obsidianPage } from 'wdio-obsidian-service';
 
-import { openBoard, readFile, resetWorkspace, waitForFile } from '../helpers';
+import { expectEventually, openBoard, readFile, resetWorkspace, waitForFile } from '../helpers';
 
 /** The settings row (in the open modal) whose name is `name`. */
 async function settingRow(name: string) {
@@ -65,6 +65,43 @@ describe('board settings modal', function () {
 
     await waitForFile('Boards/Basic.md', (md) => !md.includes('show-checkboxes'));
     expect(await readFile('Boards/Basic.md')).toContain('%% kanban-starlane:settings');
+  });
+
+  it('restores the seven board actions exactly once when switching boards in one leaf', async () => {
+    const labels = [
+      'Open board settings',
+      'Board view',
+      'Search...',
+      'Filter',
+      'Open as markdown',
+      'Archive completed cards',
+      'Add a list',
+    ];
+    const visibleActions = () =>
+      browser.execute(
+        (names: string[]) =>
+          Array.from(document.querySelectorAll<HTMLElement>('.view-action[aria-label]'))
+            .filter((button) => button.getClientRects().length > 0)
+            .map((button) => button.getAttribute('aria-label'))
+            .filter((label) => names.includes(label))
+            .sort(),
+        labels
+      );
+    const basic = 'Boards/Basic.md';
+    const other = 'Boards/Tagged.md';
+    await browser.executeObsidian(async ({ app }, file) => {
+      await app.vault.process(app.vault.getFileByPath(file), (md) =>
+        md.replace('"kanban-starlane":"board"', '"kanban-starlane":"board","show-filter":false')
+      );
+    }, other);
+    const before = await readFile(basic);
+    await openBoard(basic);
+    await expectEventually(visibleActions, [...labels].sort());
+    await openBoard(other);
+    await expectEventually(visibleActions, labels.filter((label) => label !== 'Filter').sort());
+    await openBoard(basic);
+    await expectEventually(visibleActions, [...labels].sort());
+    expect(await readFile(basic)).toBe(before);
   });
 
   it('header buttons follow their settings', async function () {

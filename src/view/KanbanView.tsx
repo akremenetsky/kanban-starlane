@@ -386,8 +386,9 @@ export class KanbanView extends TextFileView implements HoverParent {
 
   initHeaderButtons = debounce(() => this._initHeaderButtons(), 10, true);
 
+  // Obsidian 1.16.2 owns a headerButtons property on the view. Keep our method distinct.
   /** Header buttons, each shown when its `show-*` setting is on. Order = display order. */
-  headerButtons(): HeaderButton[] {
+  private kanbanHeaderActions(): HeaderButton[] {
     return [
       {
         setting: 'show-board-settings',
@@ -479,7 +480,7 @@ export class KanbanView extends TextFileView implements HoverParent {
 
     if (!stateManager) return;
 
-    for (const button of this.headerButtons()) {
+    for (const button of this.kanbanHeaderActions()) {
       const shown = !!stateManager.getSetting(button.setting);
       const existing = this.actionButtons[button.setting];
 
