@@ -3,6 +3,13 @@
 Short records of decisions that shape the project. Newest first. Add an entry when a
 decision is not obvious from the code (format changes, dependencies, trade-offs).
 
+## 2026-12-29 — Preserve localized markers in standalone edits
+
+Keep legacy marker spellings in the independent core. Test them against every
+translation loaded by the plugin so a new locale cannot silently diverge.
+Use the same Markdown text extraction for marker matching without loading
+Obsidian in Node. Patch the source directly and leave the plugin serializer unchanged.
+
 ## 2026-12-29 — Card timers use history
 
 An explicit start persists immediately, including across restarts. A stop closes

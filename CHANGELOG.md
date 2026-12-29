@@ -35,6 +35,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ### Fixed
+- Protect archived cards on localized boards from standalone status changes.
 - Show advice from another source even if you dismissed a recommendation with the same timestamp.
 - Hide expired recommendations in open views even when the note uses ISO week or ordinal dates.
 - Open a blank goal form even when an existing goal has the ID `new`.

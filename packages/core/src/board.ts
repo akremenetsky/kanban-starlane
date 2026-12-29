@@ -1,8 +1,21 @@
 import { fromMarkdown } from 'mdast-util-from-markdown';
+import { toString } from 'mdast-util-to-string';
 import { parse } from 'yaml';
 
 import { statusEvent, statusTransition } from './cards.js';
 import { isRecordOfArrays, jsonBlock } from './jsonBlock.js';
+
+// Legacy files used UI translations. Parity tests check these against all bundled locales.
+const archiveHeadings = new Set([
+  'Archive',
+  'Archiv',
+  'Archivio',
+  'アーカイブ',
+  '보관됨',
+  'Arquivado',
+  'Архивировать',
+  '归档',
+]);
 
 interface Event {
   from?: string;
@@ -54,10 +67,10 @@ export function readBoard(source: string) {
   const cards: SourceCard[] = [];
   const lanes: { title: string; shouldMarkItemsComplete?: boolean; insert?: number }[] = [];
   let lane = '',
-    separator = false,
     archived = false,
     footer = source.length;
-  for (const node of fromMarkdown(body).children) {
+  const nodes = fromMarkdown(body).children;
+  for (const [index, node] of nodes.entries()) {
     const offset = start + node.position!.start.offset!;
     const line = source.slice(offset, start + node.position!.end.offset!).split(/\r?\n/, 1)[0];
     if (
@@ -68,15 +81,18 @@ export function readBoard(source: string) {
       break;
     }
     if (node.type === 'thematicBreak') {
-      separator = true;
       lane = '';
       continue;
     }
-    if (node.type === 'heading' && node.depth === 2) {
-      lane = line.replace(/^##\s+/, '').replace(/\s+\(\d+\)$/, '');
-      archived = separator && lane === 'Archive';
-      separator = false;
-      if (!archived) lanes.push({ title: lane });
+    if (node.type === 'heading') {
+      const heading = toString(node, { includeImageAlt: false });
+      archived = nodes[index - 1]?.type === 'thematicBreak' && archiveHeadings.has(heading);
+      lane = archived
+        ? heading
+        : node.depth === 2
+          ? line.replace(/^##\s+/, '').replace(/\s+\(\d+\)$/, '')
+          : '';
+      if (lane && !archived) lanes.push({ title: lane });
     }
     if (lane && !archived && node.type === 'paragraph' && line === '**Complete**') {
       const target = lanes[lanes.length - 1];

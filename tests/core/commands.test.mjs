@@ -161,3 +161,32 @@ test('guarded commands fail closed on missing or busy sessions and resume after 
   assert.equal((await command(config, edit)).changed, true);
   assert.deepEqual(await readdir(session), []);
 });
+
+test('CLI refuses archived status changes on a localized board without writing', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'sl-archive-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const board = 'Board.md';
+  const file = join(dir, board);
+  const config = join(dir, 'policy.json');
+  const original = (await readFile('tests/fixtures/boards/completion-rules.md', 'utf8')).replace(
+    '## Archive',
+    '## Архивировать'
+  );
+  await writeFile(file, original);
+  await writeFile(
+    config,
+    JSON.stringify({ vault: dir, boards: [board], actor: 'test', profile: 'autonomous' })
+  );
+  const { revision } = await command(config, { action: 'list', board });
+  await assert.rejects(
+    command(config, {
+      action: 'complete',
+      board,
+      revision,
+      blockId: 's9p1ke',
+      operationId: 'archived',
+    }),
+    /Requires host integration/
+  );
+  assert.equal(await readFile(file, 'utf8'), original);
+});
