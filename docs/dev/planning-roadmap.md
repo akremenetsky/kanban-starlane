@@ -76,10 +76,13 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Event targets | #77, c7dab76, feature/goal-event-targets on #76. weeklyGoals.e2e.ts distinguishes weeks meeting target from events this week. eventTargets.e2e.ts verifies positive integer targets and fractional numeric values. Six focused runs passed across both versions. | Existing metric schema and core validation. |
 | Ranges and milestones | Merged #78, 7eb843f, feature/goal-range-milestones on #77. goalOutcomes.e2e.ts verifies missing data, 5 at the upper limit, 2.5 below the minimum, an omitted unit and a milestone review retaining the original date on both versions. First-run setup opened test-vault/Goal examples/Planning.md unchanged on both versions. 504 Vitest and ten Node tests and the docs build passed. | The stored achievement date and the goal lifecycle remain separate from period credit. |
 | Numeric progress | #79, f43dc3b, 80 desktop runs passed. feature/numeric-goal-progress on main. numericProgress.e2e.ts on both versions verifies decreasing targets, 120% and −20% with bounded bars, the inclusive 15-point pace gap, distinct colors and no pace for open periods. | Display percentages round to one decimal place. The core keeps full precision. |
-| Dated readings | feature/goal-readings on #79. Six focused runs passed. goalReadings.e2e.ts checks equal target feedback, same-day corrections, units and unchanged storage order. | Sorting is display-only. |
+| Dated readings | #80, d9c77ae, feature/goal-readings on #79. Six focused runs passed. goalReadings.e2e.ts checks equal target feedback, same-day corrections, units and unchanged storage order. | Sorting is display-only. |
+| Goal review | fix/goal-review-scores on #80. goalReview.e2e.ts reproduced silently discarded scores and a status change resetting confidence, target and outcome. Both desktop versions preserve a zero score, reason, area and period on a dropped goal and show the saved values on reopen. Fourteen focused runs passed on the final change. | Scores are optional. A score requires a reason. |
 
-**Next engineering action:** #71–78 merged in order through 7d90407. Continue section 4
-with confidence and goal reviews.
+**Next engineering action:** reconcile the numeric goal PRs starting at #79.
+Continue section 4 with reusable areas, period defaults, parent and child goal display
+and cycle checks in the workspace. Keep child measurements separate. The existing
+planning schema and core validation already support parent links.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
 #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
@@ -184,7 +187,7 @@ fails explicitly without a partial write.
 
 - [ ] Agree and document the additive Markdown schema and sample files. Implement folder
       selection, reusable areas, period defaults and overrides, parent links and cycle checks.
-- [ ] Deliver numeric goals, dated measurements, confidence, progress, applicable pace and
+- [x] Deliver numeric goals, dated measurements, confidence, progress, applicable pace and
       manual review. Test negative direction, zero denominator, overshoot, custom boundaries,
       open-ended periods and goals spanning different horizons.
 - [x] Prefer direct links over epic inheritance and count qualifying activity once per owning

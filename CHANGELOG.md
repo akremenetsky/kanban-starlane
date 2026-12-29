@@ -29,6 +29,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ### Fixed
+- Preserve unsaved goal edits when changing status. Keep unset confidence blank and ask for a reason before saving a score, including zero.
 - Keep range goals without a unit when editing a measurement or review.
 - Label weekly progress in weeks meeting the target. Require positive whole numbers for weekly and cumulative event targets in the goal form.
 - Keep the original first day of the week when editing a weekly goal after changing planning defaults.

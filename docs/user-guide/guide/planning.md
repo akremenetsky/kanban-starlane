@@ -84,6 +84,17 @@ a correction for the same day, both entries remain visible. The last entry
 for that day takes precedence. Readings after today or outside the goal period
 stay in the history and do not affect the current result.
 
+### Review a goal
+
+When **Review overdue** appears, open **Edit goal**. Write what happened
+and choose a status. **Achieved** and **Dropped** require an explanation.
+If you add a score from 0 to 1, explain the score even if the goal stays
+active. A score of zero is a recorded assessment. Leave the field blank
+to skip scoring. The review keeps the area and period unless you change them.
+
+**Confidence** describes your outlook. Choose **None** to leave it unset.
+It does not change the measured result or final score.
+
 ## How completed cards count
 
 Two interviews with the same title can both count if you link each card as an event.

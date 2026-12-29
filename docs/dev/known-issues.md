@@ -12,6 +12,7 @@ what users expect. Each item is a candidate task; fixing one means updating its 
 | Drag & drop | Real pointer drags are only covered by `linkedLanes.e2e.ts`; other drags are verified by hand. The edge auto-scroll loop is unit-tested on `ScrollManager` with a fake scroll box. | `scrollManager.test.ts` |
 | Drag & drop | Auto-scroll near a board edge is fast (up to 8 px a frame), so on wide boards it is hard to stop one or two lists over. Inherited (upstream #1110, #1166). | — |
 | Offline board renames | A rename back to a missing path can omit a metadata change notification. Planning now checks the indexed destination on rename. Another file reusing the path and ID remains indistinguishable from a restore. | `goalOffline.e2e.ts` |
+| Goal review | A change of status could reset the draft to saved values. A score without a reason was silently discarded. Keep draft fields intact, validate the reason and display a zero score explicitly. | `goalReview.e2e.ts` |
 | Range goals | The editor filled an absent unit with a translated placeholder. Saving a range without a unit now keeps it absent. | `goalOutcomes.e2e.ts` |
 | Weekly goals | Editing a goal could silently replace its week start with the current default. Existing goals now keep their own weeks, including Sunday (0). | `weeklyGoals.e2e.ts` |
 | Goal activity | Disabled card history used to contribute old events. Re-enabling history restores the saved evidence without filling gaps. | `goalHistory.e2e.ts` |
