@@ -216,6 +216,7 @@ const lang: Partial<Lang> = {
   'Start day': 'Начать день',
   Status: 'Состояние',
   'Suggested reserve': 'Рекомендуемый резерв',
+  'Target must differ from baseline.': 'Целевое значение должно отличаться от начального.',
   Target: 'Плановое значение',
   'Weeks meeting target': 'Недель с выполненной нормой',
   'This week': 'На этой неделе',
