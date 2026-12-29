@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import {
   authorize,
+  cardEvents,
   completionChange,
   jsonBlock,
   parseSizeTag,
@@ -107,4 +108,24 @@ test('malformed overrides or blank operation IDs never fall back to autonomous w
   }
   for (const field of ['blockId', 'operationId', 'revision'])
     assert.throws(() => authorize(policy, { ...edit, [field]: '   ' }));
+});
+
+test('history distinguishes lane identity from title and keeps Tasks changes together', () => {
+  const at = '2026-01-01T00:00:00Z';
+  const card = { laneId: '1', laneTitle: 'A', text: 'Task', mark: ' ' };
+  assert.deepEqual(cardEvents(undefined, card, at), [{ at, type: 'created', lane: 'A' }]);
+  assert.deepEqual(cardEvents(undefined, card, at, true), []);
+  assert.deepEqual(cardEvents(card, { ...card, laneTitle: 'B' }, at), []);
+  assert.deepEqual(
+    cardEvents(card, { ...card, laneId: '2', mark: '/', text: 'Task with date' }, at),
+    [
+      { at, type: 'moved', from: 'A', to: 'A' },
+      { at, type: 'checked', mark: '/' },
+    ]
+  );
+  const archived = { text: 'dated', mark: ' ' };
+  assert.deepEqual(cardEvents(card, archived, at), [{ at, type: 'archived', lane: 'A' }]);
+  assert.deepEqual(cardEvents(archived, { ...card, text: 'dated' }, at), [
+    { at, type: 'restored', lane: 'A' },
+  ]);
 });

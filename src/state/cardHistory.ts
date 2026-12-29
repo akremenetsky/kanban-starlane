@@ -9,7 +9,11 @@ import { Board, CardEvent, CardHistory, Item } from 'src/model/types';
 import { generateInstanceId } from 'src/shared/ids';
 import { moment } from 'src/shared/moment';
 
-import { statusEvent } from '../../packages/core/src/cards';
+import { cardEvents } from '../../packages/core/src/history';
+
+function snapshot({ laneId, laneTitle, item }: Placement) {
+  return { laneId, laneTitle, mark: item.data.checkChar, text: item.data.titleRaw };
+}
 
 /** Edits closer together than this are one `edited` event. */
 export const EDIT_MERGE_MS = 2 * 60 * 1000;
@@ -180,35 +184,12 @@ export function recordCardHistory(prev: Board, next: Board, at = historyTimestam
 
   for (const p of after) {
     const old = matched.get(p);
-    const events: CardEvent[] = [];
     let blockId = blockIdOf(p);
     if (blockId && owners.get(blockId) !== p) blockId = undefined;
 
-    if (!old) {
-      // A card carried over from another board brings its history (see carryCardHistory).
-      const arrived = blockId && history[blockId] && !prevHistory[blockId];
-      if (!arrived && p.laneIndex >= 0) events.push({ at, type: 'created', lane: p.laneTitle });
-    } else {
-      const archived = old.laneIndex >= 0 && p.laneIndex < 0;
-      const restored = old.laneIndex < 0 && p.laneIndex >= 0;
-      const statusChanged = old.item.data.checkChar !== p.item.data.checkChar;
-
-      if (archived) events.push({ at, type: 'archived', lane: old.laneTitle });
-      else if (restored) events.push({ at, type: 'restored', lane: p.laneTitle });
-      else if (p.laneIndex >= 0 && old.laneId !== p.laneId) {
-        events.push({ at, type: 'moved', from: old.laneTitle, to: p.laneTitle });
-      }
-
-      if (statusChanged) {
-        const mark = p.item.data.checkChar;
-        events.push(statusEvent(at, mark));
-      }
-
-      // Archiving may prefix a date and checking may add a done date (Tasks): not edits.
-      if (!archived && !statusChanged && old.item.data.titleRaw !== p.item.data.titleRaw) {
-        events.push({ at, type: 'edited' });
-      }
-    }
+    // Cross-board transfers bring their existing history.
+    const arrived = Boolean(blockId && history[blockId] && !prevHistory[blockId]);
+    const events = cardEvents(old && snapshot(old), snapshot(p), at, arrived);
 
     if (events.length) {
       if (!blockId) blockId = newBlockId(blockIds);
