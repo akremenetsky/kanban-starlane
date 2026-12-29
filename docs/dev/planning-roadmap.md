@@ -102,7 +102,8 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Concurrent standalone processes | Merged #103. Hold a real MCP child at rename. Reject a live recovery and CLI writes to both the locked board and a second guarded board. After exit recover and retry once. With history disabled a committed write is recognized by revision and stale retries fail. Six targeted desktop spec runs passed on 1.8.7 and 1.16.2. | Local cooperating processes only. See [limits](standalone.md). |
 | Shared card events | #104, ec8bc4e. Both hosts derive placement and status events in core. Test same-title lanes, archive dates and transfers. | Identity matching, edit coalescing and persistence remain host responsibilities. |
 | Same-board movement | #105, 8861d62. Apply insertion slots in core and resolve Tasks once on a lane change. Normal and linked drops use the owning manager. cardMovement.e2e.ts reproduced a successor from the second call. | Cross-board transfer and combined linked ordering stay in the plugin. |
-| Manual move actions | fix/move-actions-completion on #105. Use the owning board and check current identity before Tasks. Verify the menu, double delivery, table append and reopen, and recurring Tasks on both desktops. | No new standalone commands. |
+| Manual move actions | #106, fca2845. Use the owning board and check current identity before Tasks. Verify the menu, double delivery, table append and reopen, and recurring Tasks on both desktops. | No new standalone commands. |
+| Weekly pane regression test | fix/weekly-pane-live-summary after #106. Two runs of #104 lost the node after editing on 1.8.7. Resolve the live summary and measure overflow in one browser call. | Test only. Keep the one-pixel tolerance and 44px touch target. |
 
 **Next engineering action:** reconcile #104 onward. Continue section 1 with archive and restore.
 Preserve completion marks, history identity, archive prefixes and linked ownership.

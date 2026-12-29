@@ -81,15 +81,15 @@ it('keeps weekly focus visible without shrinking lanes and fits a narrow drawer'
   expect(await browser.$$('.workspace-leaf-content[data-type="kanban-starlane-week"]').length).toBe(
     1
   );
-  const summary = pane.$(cls('week-summary'));
-  await summary.waitForDisplayed({ timeout: 3000 });
-  expect(await summary.getText()).toContain('Release the first version');
-  expect(await summary.getText()).toContain('0 / 1');
+  const summary = () => pane.$(cls('week-summary'));
+  await summary().waitForDisplayed({ timeout: 3000 });
+  expect(await summary().getText()).toContain('Release the first version');
+  expect(await summary().getText()).toContain('0 / 1');
   const edit = pane.$(cls('week-edit'));
   await edit.click();
   await pane.$('input[aria-label="Outcome"]').waitForDisplayed();
   await browser.keys('Enter');
-  await summary.waitForDisplayed();
+  await summary().waitForDisplayed();
   expect(await readFile('Pinned/Planning.md')).toBe(plan);
   await browser.execute(
     (el) => {
@@ -98,11 +98,21 @@ it('keeps weekly focus visible without shrinking lanes and fits a narrow drawer'
     },
     await pane.getElement()
   );
-  expect(
-    await browser.execute((el) => el.scrollWidth <= el.clientWidth + 1, await summary.getElement())
-  ).toBe(true);
-  expect(await summary.$(cls('planning-task')).getSize('height')).toBeGreaterThanOrEqual(44);
-  await summary.$('input[type=checkbox]').click();
+  // Saving the editor replaces the summary. Measure the current node in one browser turn.
+  await expectEventually(
+    async () =>
+      browser.execute(
+        (root, selector) => {
+          const live = root.querySelector(selector);
+          return !!live && live.clientWidth > 0 && live.scrollWidth <= live.clientWidth + 1;
+        },
+        await pane.getElement(),
+        cls('week-summary')
+      ),
+    true
+  );
+  expect(await summary().$(cls('planning-task')).getSize('height')).toBeGreaterThanOrEqual(44);
+  await summary().$('input[type=checkbox]').click();
   await waitForFile(path, (md) => md.includes('[x] Launch ^launch'));
-  await expectEventually(async () => (await summary.getText()).includes('1 / 1'), true);
+  await expectEventually(async () => (await summary().getText()).includes('1 / 1'), true);
 });
