@@ -73,10 +73,13 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Transferred goal events | #74, 3f5312f, feature/goal-transfer-counts on #73. goalTransfer.e2e.ts verifies two same-title qualifying cards sharing an ID on different boards, an unrelated namesake and preparation. Both desktop versions showed 2/5 before and after the linked move, 1/5 after reopening, then 2/5 after completion and archive. | Confirmed UI transfers only. |
 | Offline goal links | #75, f4c22d4, fix/offline-goal-activity on #74. goalOffline.e2e.ts unloads the plugin, renames a board and reloads Obsidian. A replacement with the same title and leftover history gives no activity. Renaming the original back restores 1/5 with unchanged board and plan bytes. Twelve focused runs passed across both desktop versions. | A different board with both the same path and ID remains indistinguishable. No automatic search by title. |
 | Weekly calendar | #76, e293c5f, fix/weekly-goal-calendar on #75. Editing a Sunday goal under a Monday default previously rewrote weekStart to 1. weeklyGoals.e2e.ts on both versions keeps six sessions in one of two weeks and none in the next. Unit tests cover partial weeks, the year boundary and open periods. | Legacy weekly goals without a stored week start use Monday. |
-| Event targets | feature/goal-event-targets on #76. weeklyGoals.e2e.ts distinguishes weeks meeting target from events this week. eventTargets.e2e.ts verifies positive integer targets and fractional numeric values. Six focused runs passed across both versions. | Existing metric schema and core validation. |
+| Event targets | #77, c7dab76, feature/goal-event-targets on #76. weeklyGoals.e2e.ts distinguishes weeks meeting target from events this week. eventTargets.e2e.ts verifies positive integer targets and fractional numeric values. Six focused runs passed across both versions. | Existing metric schema and core validation. |
+| Ranges and milestones | feature/goal-range-milestones on #77. goalOutcomes.e2e.ts verifies missing data, 5 at the upper limit, 2.5 below the minimum, an omitted unit and a milestone review retaining the original date on both versions. First-run setup opened test-vault/Goal examples/Planning.md unchanged on both versions. 504 Vitest and ten Node tests and the docs build passed. | The stored achievement date and the goal lifecycle remain separate from period credit. |
 
-**Next engineering action:** #71 through #75 are open with green CI. The local suite
-on #75 passed 72/72. Keep the PR bases in sequence. Continue section 4 by verifying maintenance ranges and milestones in the workspace.
+**Next engineering action:** check CI and the bases of the stacked PRs through
+feature/goal-range-milestones. #71 through #75 passed CI. Continue section 4 with
+numeric goals, dated measurements and final review in the workspace. Verify decreasing
+targets, overshoot, zero denominators and open-ended goals together with the existing core tests.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
 #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
@@ -194,7 +197,7 @@ fails explicitly without a partial write.
       pending change survives and the final owner path is used.
 - [x] Verify cross-board goal activity totals after transfers and with unrelated tasks
       sharing a title. Cover offline renames separately.
-- [ ] Add recurring and cumulative goals, maintenance ranges and milestones. Verify that
+- [x] Add recurring and cumulative goals, maintenance ranges and milestones. Verify that
       a preparation task, repeated completion and archival cannot inflate event counts.
       Test six sessions in one week followed by none.
 

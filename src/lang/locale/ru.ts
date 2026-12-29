@@ -120,6 +120,7 @@ const lang: Partial<Lang> = {
   'Next step': 'Далее',
   'Check the time zone and reminder times.': 'Проверь часовой пояс и время напоминаний.',
   // Planning
+  'Achieved on': 'Дата достижения',
   Achieved: 'Достигнута',
   Active: 'Активна',
   'Add measurement': 'Добавить измерение',

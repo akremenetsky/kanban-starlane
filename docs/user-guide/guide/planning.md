@@ -83,6 +83,18 @@ A weekly goal keeps the first day of the week it had when you created it.
 Changing the planning default applies to new goals. A partial week at either
 end of a period has the same target as a full week.
 
+## Ranges and milestones
+
+Choose **Maintain a range** when a value needs to stay between two limits.
+For a feedback score from 3 to 5, both 3 and 5 are in range. You can leave
+the unit blank. The goal shows the latest reading within its dates through
+today. Without a reading it shows **No measurement in this period**.
+
+Choose **Milestone** for a single outcome such as publishing an edition.
+Set its status to **Achieved** and write a review. The goal shows the date
+you marked it achieved. Editing the review later keeps that date. A milestone
+earns credit only when its achievement date falls within the goal period.
+
 ## Repair links after moving a card
 
 If a card moved or a board was renamed but the plan could not update, open **Planning** on the same

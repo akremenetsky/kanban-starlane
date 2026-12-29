@@ -118,6 +118,7 @@ const en = {
   'Next step': 'Next step',
   'Check the time zone and reminder times.': 'Check the time zone and reminder times.',
   // Planning
+  'Achieved on': 'Achieved on',
   Achieved: 'Achieved',
   Active: 'Active',
   'Add measurement': 'Add measurement',
