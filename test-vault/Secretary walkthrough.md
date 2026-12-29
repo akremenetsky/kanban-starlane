@@ -12,3 +12,11 @@ Open Planning and create a numeric goal for this week with 12 defects as the
 baseline, 2 as the target and 4 as the current value. Open Review. Check that
 Goal measurements shows a change of −8 in the weekly review and Markdown report
 even if you have never saved a morning plan.
+
+## Keep the week in sight
+
+Open [[Boards/Project]]. Set up Planning if needed. Add an outcome called
+“Prepare the demo” and choose two cards from this board. Run **Pin week**,
+return to the board and drag the sidebar edge. Scroll to the last list.
+Check a card in the sidebar and look for the same change on the board.
+Use **Edit week** and **Show summary** to switch modes.

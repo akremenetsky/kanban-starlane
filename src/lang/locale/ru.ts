@@ -182,6 +182,11 @@ const lang: Partial<Lang> = {
   Paused: 'Приостановлена',
   Period: 'Период',
   Personal: 'Личное',
+  'Edit week': 'Изменить неделю',
+  'Show summary': 'К обзору',
+  'No cards yet': 'Пока нет карточек',
+  'Add your first outcome in Edit week.':
+    'Нажмите «Изменить неделю», чтобы добавить первый результат.',
   'Pin week': 'Закрепить неделю',
   Planning: 'Планирование',
   'Planning is unavailable. Retry after refreshing.':

@@ -7,158 +7,18 @@ import { t } from 'src/lang/helpers';
 import {
   type CardRef,
   type DayChange,
-  type PlannedCard,
   cardKey,
   liveCard,
   period,
   reserve,
   reviewDay,
   startDay,
-  workload,
 } from '../../packages/core/src/planning';
 import { Goals, periods } from './Goals';
+import { Progress } from './Progress';
 import { Report } from './Report';
+import { Task, Week, WeeklyPane } from './Week';
 import { PlanningStore, same } from './store';
-
-function Progress({ entries }: { entries: PlannedCard[] }) {
-  const summary = workload(entries);
-  const points = summary.totals.filter((q) => q.unit === 'points');
-  const minutes = summary.totals.find((q) => q.unit === 'minutes');
-  const parts = [
-    t('Cards') + ' · ' + summary.cards,
-    ...(points.length
-      ? [t('Points by scale') + ' · ' + points.map((q) => q.amount).join(' / ')]
-      : []),
-    ...(minutes ? [t('Estimated minutes') + ' · ' + minutes.amount] : []),
-    t('Unestimated') + ' · ' + summary.missing,
-  ];
-  return <small>{parts.join('  •  ')}</small>;
-}
-function Task({ store, card, title }: { store: PlanningStore; card: CardRef; title?: string }) {
-  const live = store.describe(card);
-  return (
-    <label className={c('planning-task')}>
-      <input
-        type="checkbox"
-        checked={live?.done ?? false}
-        disabled={!live || live.archived}
-        onChange={() => store.complete(card)}
-      />
-      <span>
-        {live?.entry.title ?? title ?? card.blockId}
-        <small>
-          {card.board} {live?.archived ? t('Archive') : live ? '' : t('Unavailable')}
-        </small>
-      </span>
-    </label>
-  );
-}
-function Week({ store }: { store: PlanningStore }) {
-  const { week } = store;
-  const list = week.outcomes.flatMap((o) => o.cards);
-  const entries = list.map((card) => store.describe(card)?.entry).filter(Boolean);
-  const earlier = store.precedingWeek;
-  const carry =
-    earlier?.outcomes
-      .flatMap((o) => o.cards)
-      .filter(
-        (item) =>
-          !list.some((card) => same(card, item)) &&
-          store.describe(item)?.done === false &&
-          !store.describe(item)?.archived
-      ) ?? [];
-  return (
-    <>
-      <h3>
-        {t('Weekly focus')} · {week.start}
-      </h3>
-      <Progress entries={entries} />
-      <div className={c('planning-grid')}>
-        {week.outcomes.map((group, i) => (
-          <article key={week.start + i}>
-            <input
-              aria-label={t('Outcome')}
-              value={group.result}
-              onChange={(e) => {
-                const result = e.currentTarget.value.trim();
-                if (result)
-                  void store.setWeek(
-                    week.outcomes.map((o) => (o === group ? { ...o, result } : o))
-                  );
-              }}
-            />
-            {group.cards.map((card) => (
-              <div key={cardKey(card)} className={c('planning-row')}>
-                <Task store={store} card={card} />
-                <button
-                  title={t('Remove from week')}
-                  onClick={() =>
-                    void store.setWeek(
-                      week.outcomes.map((o) =>
-                        o === group ? { ...o, cards: o.cards.filter((x) => !same(x, card)) } : o
-                      )
-                    )
-                  }
-                >
-                  ×
-                </button>
-              </div>
-            ))}
-            <button
-              onClick={() =>
-                store.pick((card) => {
-                  const current = store.week;
-                  if (current.start !== week.start || !current.outcomes.includes(group)) return;
-                  void store.setWeek(
-                    current.outcomes.map((o) => ({
-                      ...o,
-                      cards: [
-                        ...o.cards.filter((x) => !same(x, card)),
-                        ...(group === o ? [card] : []),
-                      ],
-                    }))
-                  );
-                })
-              }
-            >
-              {t('Choose card')}
-            </button>
-            {!group.cards.length && (
-              <button onClick={() => void store.setWeek(week.outcomes.filter((o) => o !== group))}>
-                {t('Remove')}
-              </button>
-            )}
-          </article>
-        ))}
-      </div>
-      <button
-        onClick={() => void store.setWeek([...week.outcomes, { result: t('Outcome'), cards: [] }])}
-      >
-        {t('Add outcome')}
-      </button>
-      <button
-        onClick={() =>
-          store.pick((card) => {
-            if (!store.get(card.board, card.blockId).focus)
-              void store.toggle(card.board, card.blockId);
-          })
-        }
-      >
-        {t('Choose card')}
-      </button>
-      {carry.length > 0 && (
-        <details>
-          <summary>{t('Reconsider last week')}</summary>
-          {carry.map((item) => (
-            <button key={cardKey(item)} onClick={() => void store.toggle(item.board, item.blockId)}>
-              ＋ {store.describe(item)?.entry.title ?? item.board + ' ^' + item.blockId}
-            </button>
-          ))}
-        </details>
-      )}
-    </>
-  );
-}
 
 function Day({ store }: { store: PlanningStore }) {
   const { data, today, week } = store;
@@ -479,7 +339,9 @@ export function Workspace({ store, pinned }: { store: PlanningStore; pinned: boo
         </article>
       )}
       {!pinned && <Recommendation app={store.plugin.app} scope="planning" root={store.folder} />}
-      {tab === 'goals' ? (
+      {pinned ? (
+        <WeeklyPane store={store} />
+      ) : tab === 'goals' ? (
         <Goals store={store} />
       ) : tab === 'day' ? (
         <Day store={store} />

@@ -1,0 +1,191 @@
+import { useState } from 'preact/compat';
+import { c } from 'src/components/helpers';
+import { t } from 'src/lang/helpers';
+
+import { type CardRef, cardKey } from '../../packages/core/src/planning';
+import { Progress } from './Progress';
+import { type PlanningStore, same } from './store';
+
+export function Task({
+  store,
+  card,
+  title,
+}: {
+  store: PlanningStore;
+  card: CardRef;
+  title?: string;
+}) {
+  const live = store.describe(card);
+  return (
+    <label className={c('planning-task')}>
+      <input
+        type="checkbox"
+        checked={live?.done ?? false}
+        disabled={!live || live.archived}
+        onChange={() => store.complete(card)}
+      />
+      <span>
+        {live?.entry.title ?? title ?? card.blockId}
+        <small>
+          {card.board} {live?.archived ? t('Archive') : live ? '' : t('Unavailable')}
+        </small>
+      </span>
+    </label>
+  );
+}
+export function Week({ store }: { store: PlanningStore }) {
+  const { week } = store;
+  const list = week.outcomes.flatMap((o) => o.cards);
+  const entries = list.map((card) => store.describe(card)?.entry).filter(Boolean);
+  const earlier = store.precedingWeek;
+  const carry =
+    earlier?.outcomes
+      .flatMap((o) => o.cards)
+      .filter(
+        (item) =>
+          !list.some((card) => same(card, item)) &&
+          store.describe(item)?.done === false &&
+          !store.describe(item)?.archived
+      ) ?? [];
+  return (
+    <>
+      <h3>
+        {t('Weekly focus')} · {week.start}
+      </h3>
+      <Progress entries={entries} />
+      <div className={c('planning-grid')}>
+        {week.outcomes.map((group, i) => (
+          <article key={week.start + i}>
+            <input
+              aria-label={t('Outcome')}
+              value={group.result}
+              onChange={(e) => {
+                const result = e.currentTarget.value.trim();
+                if (result)
+                  void store.setWeek(
+                    week.outcomes.map((o) => (o === group ? { ...o, result } : o))
+                  );
+              }}
+            />
+            {group.cards.map((card) => (
+              <div key={cardKey(card)} className={c('planning-row')}>
+                <Task store={store} card={card} />
+                <button
+                  title={t('Remove from week')}
+                  onClick={() =>
+                    void store.setWeek(
+                      week.outcomes.map((o) =>
+                        o === group ? { ...o, cards: o.cards.filter((x) => !same(x, card)) } : o
+                      )
+                    )
+                  }
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+            <button
+              onClick={() =>
+                store.pick((card) => {
+                  const current = store.week;
+                  if (current.start !== week.start || !current.outcomes.includes(group)) return;
+                  void store.setWeek(
+                    current.outcomes.map((o) => ({
+                      ...o,
+                      cards: [
+                        ...o.cards.filter((x) => !same(x, card)),
+                        ...(group === o ? [card] : []),
+                      ],
+                    }))
+                  );
+                })
+              }
+            >
+              {t('Choose card')}
+            </button>
+            {!group.cards.length && (
+              <button onClick={() => void store.setWeek(week.outcomes.filter((o) => o !== group))}>
+                {t('Remove')}
+              </button>
+            )}
+          </article>
+        ))}
+      </div>
+      <button
+        onClick={() => void store.setWeek([...week.outcomes, { result: t('Outcome'), cards: [] }])}
+      >
+        {t('Add outcome')}
+      </button>
+      <button
+        onClick={() =>
+          store.pick((card) => {
+            if (!store.get(card.board, card.blockId).focus)
+              void store.toggle(card.board, card.blockId);
+          })
+        }
+      >
+        {t('Choose card')}
+      </button>
+      {carry.length > 0 && (
+        <details>
+          <summary>{t('Reconsider last week')}</summary>
+          {carry.map((item) => (
+            <button key={cardKey(item)} onClick={() => void store.toggle(item.board, item.blockId)}>
+              ＋ {store.describe(item)?.entry.title ?? item.board + ' ^' + item.blockId}
+            </button>
+          ))}
+        </details>
+      )}
+    </>
+  );
+}
+
+export function WeeklyPane({ store }: { store: PlanningStore }) {
+  const [editing, setEditing] = useState(false);
+  const { week } = store;
+  return (
+    <>
+      <div className={c('week-toolbar')}>
+        <span>
+          <span aria-hidden="true">✦ </span>
+          {week.start}
+        </span>
+        <button
+          className={c('week-edit')}
+          aria-pressed={editing}
+          onClick={() => setEditing(!editing)}
+        >
+          {editing ? t('Show summary') : t('Edit week')}
+        </button>
+      </div>
+      {editing ? (
+        <Week store={store} />
+      ) : (
+        <div className={c('week-summary')}>
+          {!week.outcomes.length && <p>{t('Add your first outcome in Edit week.')}</p>}
+          {week.outcomes.map((group, i) => {
+            const done = group.cards.filter((card) => store.describe(card)?.done).length;
+            return (
+              <article key={i}>
+                <h4>{group.result}</h4>
+                {group.cards.length ? (
+                  <div className={c('week-count')}>
+                    <progress aria-label={group.result} value={done} max={group.cards.length} />
+                    <span>
+                      {done} / {group.cards.length}
+                    </span>
+                  </div>
+                ) : (
+                  <small>{t('No cards yet')}</small>
+                )}
+                {group.cards.map((card) => (
+                  <Task key={cardKey(card)} store={store} card={card} />
+                ))}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}

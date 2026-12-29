@@ -6,6 +6,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 ## Unreleased
 
 ### Added
+- See weekly outcomes and card counts in a compact sidebar. Check off original cards or switch to the week editor in place.
 - Explain where to find linked cards in table view and what stays active when planning controls are hidden.
 - Preview affected epics and additional blocked cards before changing the archive policy.
 - Refresh open boards and daily plans when Tasks completion statuses change.

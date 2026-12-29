@@ -167,7 +167,7 @@ export class PlanningStore implements PlanCardAccess {
     const type = pinned ? WEEK_VIEW : PLANNING_VIEW;
     const leaf =
       workspace.getLeavesOfType(type)[0] ??
-      (pinned ? workspace.getRightLeaf(true) : workspace.getLeaf('tab'));
+      (pinned ? workspace.getRightLeaf(false) : workspace.getLeaf('tab'));
     if (!leaf) return;
     await leaf.setViewState({ type, active: true });
     await workspace.revealLeaf(leaf);
