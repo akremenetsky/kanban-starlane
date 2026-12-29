@@ -39,11 +39,11 @@ export interface BoardModifiers {
   addLane: (lane: Lane) => void;
   insertLane: (path: Path, lane: Lane) => void;
   updateLane: (path: Path, lane: Lane) => void;
-  archiveLane: (path: Path) => void;
-  archiveLaneItems: (path: Path) => void;
+  archiveLane: (path: Path, id: string) => void;
+  archiveLaneItems: (path: Path, id: string) => void;
   deleteEntity: (path: Path) => void;
   updateItem: (path: Path, item: Item) => void;
-  archiveItem: (path: Path) => void;
+  archiveItem: (path: Path, id: string) => void;
   duplicateEntity: (path: Path) => void;
   /** Relates `from` to `to` as `kind` (seen from `from`). */
   addRelation: (from: Item, kind: RelationKind, to: Item) => void;
@@ -75,15 +75,15 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
       return edited;
     return moveBoardCard(edited, [path[0], path[1] + index], [transition.destination, 0]);
   }
-  function archiveList(path: Path, remove: boolean) {
+  function archiveList(path: Path, id: string, remove: boolean) {
+    const board = stateManager.state;
+    const index = path[0];
+    if (board.children[index]?.id !== id) return;
     stateManager.setState((board) => {
-      const index = path[0];
-      const lane = board.children[index];
-      if (!lane) return board;
       const next = archiveSelection(stateManager, board, {
         kind: 'lane',
         lane: index,
-        id: lane.id,
+        id,
         remove,
       });
       if (!remove || next === board) return next;
@@ -217,8 +217,8 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
       }
     },
 
-    archiveLane: (path) => archiveList(path, true),
-    archiveLaneItems: (path) => archiveList(path, false),
+    archiveLane: (path, id) => archiveList(path, id, true),
+    archiveLaneItems: (path, id) => archiveList(path, id, false),
 
     deleteEntity: (path: Path) => {
       stateManager.setState((boardData) => {
@@ -248,13 +248,13 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
       });
     },
 
-    archiveItem: ([lane, index]) => {
-      stateManager.setState((board) => {
-        const item = board.children[lane]?.children[index];
-        return item
-          ? archiveSelection(stateManager, board, { kind: 'card', lane, index, id: item.id })
-          : board;
-      });
+    archiveItem: ([lane, index], id) => {
+      // A delayed action must not archive the card that replaced the original.
+      const board = stateManager.state;
+      if (board.children[lane]?.children[index]?.id !== id) return;
+      stateManager.setState((current) =>
+        archiveSelection(stateManager, current, { kind: 'card', lane, index, id })
+      );
     },
 
     addRelation: (from: Item, kind: RelationKind, to: Item) => {

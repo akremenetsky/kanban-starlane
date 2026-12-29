@@ -37,6 +37,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ### Fixed
+- Repeating an archive action before the board refreshes leaves neighboring cards and lists in place.
 - Moving a card from the menu, quick actions or table now respects list completion rules. A repeated quick action leaves the next card in place.
 - Dragging a recurring card between lists calls Tasks once. Reordering within a list preserves its status.
 - Stop a standalone write when its temporary file or lock has been replaced and preserve the external changes.

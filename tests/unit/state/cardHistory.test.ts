@@ -119,7 +119,7 @@ describe('card history', () => {
   it('records archiving without counting the archive date as an edit', async () => {
     const { stateManager } = await loadBoard(md, { globalSettings: { 'archive-with-date': true } });
 
-    modifiers(stateManager).archiveItem([0, 1]);
+    modifiers(stateManager).archiveItem([0, 1], stateManager.state.children[0].children[1].id);
 
     expect(summarize(stateManager.state).archive[0]).toMatch(/two$/);
     expect(eventsOf(stateManager.state, -1, 0)).toEqual([{ type: 'archived', lane: 'Todo' }]);
@@ -347,8 +347,8 @@ it('prepends a dated list without changing existing archived cards or custom mar
     }
   );
   const mods = modifiers(m);
-  mods.archiveItem([1, 0]);
-  mods.archiveLaneItems([0]);
+  mods.archiveItem([1, 0], m.state.children[1].children[0].id);
+  mods.archiveLaneItems([0], m.state.children[0].id);
   expect(m.state.children.map((l) => l.children.length)).toEqual([0, 0]);
   expect(
     m.state.data.archive.map((i) => [i.data.blockId, i.data.checkChar, i.data.titleRaw])
@@ -358,4 +358,16 @@ it('prepends a dated list without changing existing archived cards or custom mar
     ['ccc333', 'x', 'Other | 2026'],
   ]);
   expect(eventsOf(m.state, -1, 0)).toEqual([{ type: 'archived', lane: 'Todo' }]);
+});
+
+it('ignores stale list confirmations before changing collapse settings or saving', async () => {
+  const { stateManager: m, view } = await loadBoard(md);
+  const original = m.state;
+  const save = vi.spyOn(m, 'saveToDisk');
+  const mods = modifiers(m);
+  mods.archiveLane([0], original.children[1].id);
+  mods.archiveLaneItems([1], original.children[0].id);
+  expect(m.state).toBe(original);
+  expect(view.data).toBe(md);
+  expect(save).not.toHaveBeenCalled();
 });

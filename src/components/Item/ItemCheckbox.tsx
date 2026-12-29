@@ -86,7 +86,7 @@ export const ItemCheckbox = memo(function ItemCheckbox({
       {(isCtrlHoveringCheckbox || (!shouldShowCheckbox && shouldMarkItemsComplete)) && (
         <a
           onClick={() => {
-            boardModifiers.archiveItem(path);
+            boardModifiers.archiveItem(path, item.id);
           }}
           className={`${c('item-prefix-button')} clickable-icon`}
           aria-label={isCtrlHoveringCheckbox ? undefined : 'Archive card'}

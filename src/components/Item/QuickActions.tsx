@@ -175,7 +175,7 @@ function actionButton(
       return {
         icon: 'lucide-archive',
         label: t('Archive card'),
-        run: () => boardModifiers.archiveItem(path),
+        run: () => boardModifiers.archiveItem(path, item.id),
       };
     case 'duplicate':
       return {
