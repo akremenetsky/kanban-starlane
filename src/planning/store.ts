@@ -576,7 +576,8 @@ export class PlanningStore implements PlanCardAccess {
 
   activities(): Activity[] {
     const list: Activity[] = [];
-    for (const [board, manager] of this.boards)
+    for (const [board, manager] of this.boards) {
+      if (manager.getSetting('card-history') === false) continue;
       for (const [blockId, events] of Object.entries(manager.state.data.history ?? {})) {
         const card = { board, blockId };
         const goalId = this.get(board, blockId).goalId;
@@ -601,6 +602,7 @@ export class PlanningStore implements PlanCardAccess {
             });
         }
       }
+    }
     return list;
   }
 
