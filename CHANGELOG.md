@@ -35,6 +35,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ### Fixed
+- Hide expired recommendations in open views even when the note uses ISO week or ordinal dates.
 - Open a blank goal form even when an existing goal has the ID `new`.
 - Preserve unsaved goal edits when changing status. Keep unset confidence blank and ask for a reason before saving a score, including zero.
 - Keep range goals without a unit when editing a measurement or review.

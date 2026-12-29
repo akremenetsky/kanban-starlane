@@ -55,7 +55,7 @@ export function Recommendation({ app, scope, root = 'Starlane' }: Recommendation
     if (!current || !win) return;
     let timer: number;
     function schedule() {
-      const remaining = Date.parse(current.expires) - Date.now();
+      const remaining = current.expiresAt - Date.now();
       if (remaining <= 0) {
         setCurrent(undefined);
         return;
@@ -69,7 +69,7 @@ export function Recommendation({ app, scope, root = 'Starlane' }: Recommendation
     !current ||
     current.scope !== scope ||
     current.updated === dismissed ||
-    Date.parse(current.expires) <= Date.now()
+    current.expiresAt <= Date.now()
   )
     return null;
   const [headline, ...lines] = current.body.split('\n');
