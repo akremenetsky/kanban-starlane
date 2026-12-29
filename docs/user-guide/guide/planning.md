@@ -63,6 +63,17 @@ to the compact checklist. Closing the tab leaves the plan intact.
   If a concurrent change prevents saving, reopen the current note and check it before retrying.
   Avoid simultaneous edits from another device or a standalone tool.
 
+## How completed cards count
+
+Two interviews with the same title can both count if you link each card as an event.
+A preparation task linked without **Count as an event** adds no credit. Moving a
+card with its history to another board in Starlane keeps its link even if the
+destination needs to assign it a new block ID.
+
+Reopening an interview removes its credit while it is open. Completing it again
+restores one credit. Archiving a completed interview keeps its credit. For weekly
+goals the first qualifying completion in the goal period determines the week.
+
 ## Repair links after moving a card
 
 If a card moved or a board was renamed but the plan could not update, open **Planning** on the same

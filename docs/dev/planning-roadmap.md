@@ -69,13 +69,13 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Weekly pane | Open #71, 52bd89f, feature/weekly-pane. Obsidian 1.8.7 and 1.14.4 verified pointer resize, unchanged lane width, final lane access, repeated pinning, keyboard return from editing, original card completion and counts. | Checked 240px width with mobile styles on desktop. A physical phone remains unverified. |
 | Variant C | feature/linked-card-focus, based on #71. linkedPlanning.e2e.ts verifies priority and source stripes, blocked status, deadline, relations, epic and inherited goal, goal and epic filters, weekly focus and quick actions. A plain focused card stays compact. Editing and dragging the linked member preserve its identity on both desktop versions. | Existing UI behavior, no board format changes. |
 | Chip overflow | feature/linked-card-focus. chipWindows.e2e.ts checks English and Russian labels, both theme classes, Enter, Escape, focus return and WebDriver touch input in an Obsidian pop-out. cardZones.e2e.ts shares the narrow board fixture and verifies expansion to 370px. | Desktop touch emulation only. |
-| Goal history | fix/goal-activity-history on #72. goalHistory.e2e.ts reproduced a disabled board contributing 1/5. Both desktop versions now show 0/5 and no activity, then 1/5 after re-enabling history. | No reconstruction of unrecorded events. |
+| Goal history | #73, 7243cd7, fix/goal-activity-history on #72. goalHistory.e2e.ts reproduced a disabled board contributing 1/5. Both desktop versions now show 0/5 and no activity, then 1/5 after re-enabling history. | No reconstruction of unrecorded events. |
+| Transferred goal events | feature/goal-transfer-counts on #73. goalTransfer.e2e.ts verifies two same-title qualifying cards sharing an ID on different boards, an unrelated namesake and preparation. Both desktop versions showed 2/5 before and after the linked move, 1/5 after reopening, then 2/5 after completion and archive. | Confirmed UI transfers only. |
 
 **Next engineering action:** follow #71 and #72 (7cc198a). The failed #71 job opened
 Tagged.md as Markdown in the minimum-version filter spec. The local suite passed 64/64
 and a CI retry was requested. GitHub access restored.
-Continue section 4 with cross-board goal activity after transfers, including unrelated
-cards with the same title. Verify offline renames separately.
+Continue section 4 by verifying offline board renames separately. Never infer identity from the title.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
 #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
