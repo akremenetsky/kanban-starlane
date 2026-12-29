@@ -98,6 +98,12 @@ When the board disappears, the linked task becomes unavailable and its checkbox
 is disabled. Restoring the board at the same path with the same card block ID
 reconnects it. Avoid reusing both identifiers for unrelated tasks.
 
+If the board was renamed while Starlane was off, the plan keeps the old path.
+Starlane cannot identify a moved card by title alone. Check that the old path
+is free before restoring the original name. After Planning reconnects, you can
+rename the loaded board again in Obsidian with Starlane running. History left
+behind without a unique matching card contributes no goal activity.
+
 ## Share a period review
 
 In **Review**, select a week, month, quarter, half-year or year by choosing a date in it.

@@ -1,22 +1,12 @@
 import { browser, expect } from '@wdio/globals';
 
-import { expectEvents, setupGoal, showGoal } from '../goalActivity';
+import { expectEvents, seedInterview, setupGoal, showGoal } from '../goalActivity';
 import { cls, openBoard, readFile, resetWorkspace, settingRow, waitForFile } from '../helpers';
 
 it('excludes retained history on a board with recording disabled from goal activity', async () => {
   await resetWorkspace();
   const board = 'Boards/Basic.md';
-  await browser.executeObsidian(async ({ app }, board) => {
-    await app.vault.process(app.vault.getFileByPath(board), (md) =>
-      md
-        .replace('[ ] First card', '[x] First card ^event1')
-        .replace('"show-checkboxes":true', '"show-checkboxes":true,"card-history":false')
-        .replace(
-          '%% kanban-starlane:settings',
-          '%% kanban-starlane:history\n```\n{"event1":[{"type":"checked","at":"2025-05-07T12:00:00Z","mark":"x"}]}\n```\n%%\n\n%% kanban-starlane:settings'
-        )
-    );
-  }, board);
+  await seedInterview(board, false);
   const original = await readFile(board);
   await setupGoal([{ card: { board, blockId: 'event1' }, goalId: 'g', qualifies: true }]);
   await showGoal();

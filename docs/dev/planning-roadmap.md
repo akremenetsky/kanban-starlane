@@ -67,15 +67,17 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Archive impact | Merged #69 dc088e0. 501 Vitest and ten Node tests. Both desktop versions verified the preview, epic totals, blockers and goal and day history. | Keep the previous policy by default. |
 | Planning across views | Merged #70 d0a8867. Both desktop versions verified linked cards in board and list, own rows in table, one daily event with controls hidden and focus restored on return. | Mobile layout remains unverified. |
 | Weekly pane | Open #71, 52bd89f, feature/weekly-pane. Obsidian 1.8.7 and 1.14.4 verified pointer resize, unchanged lane width, final lane access, repeated pinning, keyboard return from editing, original card completion and counts. | Checked 240px width with mobile styles on desktop. A physical phone remains unverified. |
-| Variant C | feature/linked-card-focus, based on #71. linkedPlanning.e2e.ts verifies priority and source stripes, blocked status, deadline, relations, epic and inherited goal, goal and epic filters, weekly focus and quick actions. A plain focused card stays compact. Editing and dragging the linked member preserve its identity on both desktop versions. | Existing UI behavior, no board format changes. |
-| Chip overflow | feature/linked-card-focus. chipWindows.e2e.ts checks English and Russian labels, both theme classes, Enter, Escape, focus return and WebDriver touch input in an Obsidian pop-out. cardZones.e2e.ts shares the narrow board fixture and verifies expansion to 370px. | Desktop touch emulation only. |
+| Variant C | #72, 7cc198a, feature/linked-card-focus, based on #71. linkedPlanning.e2e.ts verifies priority and source stripes, blocked status, deadline, relations, epic and inherited goal, goal and epic filters, weekly focus and quick actions. A plain focused card stays compact. Editing and dragging the linked member preserve its identity on both desktop versions. | Existing UI behavior, no board format changes. |
+| Chip overflow | #72, feature/linked-card-focus. chipWindows.e2e.ts checks English and Russian labels, both theme classes, Enter, Escape, focus return and WebDriver touch input in an Obsidian pop-out. cardZones.e2e.ts shares the narrow board fixture and verifies expansion to 370px. | Desktop touch emulation only. |
 | Goal history | #73, 7243cd7, fix/goal-activity-history on #72. goalHistory.e2e.ts reproduced a disabled board contributing 1/5. Both desktop versions now show 0/5 and no activity, then 1/5 after re-enabling history. | No reconstruction of unrecorded events. |
-| Transferred goal events | feature/goal-transfer-counts on #73. goalTransfer.e2e.ts verifies two same-title qualifying cards sharing an ID on different boards, an unrelated namesake and preparation. Both desktop versions showed 2/5 before and after the linked move, 1/5 after reopening, then 2/5 after completion and archive. | Confirmed UI transfers only. |
+| Transferred goal events | #74, 3f5312f, feature/goal-transfer-counts on #73. goalTransfer.e2e.ts verifies two same-title qualifying cards sharing an ID on different boards, an unrelated namesake and preparation. Both desktop versions showed 2/5 before and after the linked move, 1/5 after reopening, then 2/5 after completion and archive. | Confirmed UI transfers only. |
+| Offline goal links | fix/offline-goal-activity on #74. goalOffline.e2e.ts unloads the plugin, renames a board and reloads Obsidian. A replacement with the same title and leftover history gives no activity. Renaming the original back restores 1/5 with unchanged board and plan bytes. Twelve focused runs passed across both desktop versions. | A different board with both the same path and ID remains indistinguishable. No automatic search by title. |
 
-**Next engineering action:** follow #71 and #72 (7cc198a). The failed #71 job opened
-Tagged.md as Markdown in the minimum-version filter spec. The local suite passed 64/64
-and a CI retry was requested. GitHub access restored.
-Continue section 4 by verifying offline board renames separately. Never infer identity from the title.
+**Next engineering action:** reconcile the stacked PRs from #71 through fix/offline-goal-activity.
+The initial #71 failure opened Tagged.md as Markdown on the minimum version. Check the retry
+and the current base of each dependent PR. Continue section 4 by verifying weekly goals in
+the workspace across period boundaries, including six qualifying sessions in one week
+followed by none and a non-default week start. Core tests cover the basic weekly calculation.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
 #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
@@ -98,8 +100,7 @@ Do not replay the separate UI worktrees. The combined code is in Git.
   and `linkedPersistence.test.ts`. Keep standalone transfers disabled until safe retries are verified.
 - Planning lives in `src/planning/` and `packages/core/src/planning/`. The UI stores
   snapshots in one note. It reconciles today's final observed status on load. It cannot
-  recover unseen intermediate transitions. Verify offline renames and replacement files
-  before marking identity handling complete. Review timing uses recorded history in the selected snapshots.
+  recover unseen intermediate transitions. Offline renames preserve the original path. Reused path and ID pairs remain ambiguous. Review timing uses recorded history in the selected snapshots.
 - The installation kit, wizard and recommendations are local. Real delivery, scheduling,
   physical mobile behavior and multi-device sync remain unverified. Keep the ordinary
   installation unchanged and use test profiles only.
@@ -192,7 +193,7 @@ fails explicitly without a partial write.
       source returns. Verify the original daily plan is intact after restoration.
 - [x] Serialize consecutive renames behind a pending planning write. Check that the
       pending change survives and the final owner path is used.
-- [ ] Verify cross-board goal activity totals after transfers and with unrelated tasks
+- [x] Verify cross-board goal activity totals after transfers and with unrelated tasks
       sharing a title. Cover offline renames separately.
 - [ ] Add recurring and cumulative goals, maintenance ranges and milestones. Verify that
       a preparation task, repeated completion and archival cannot inflate event counts.
