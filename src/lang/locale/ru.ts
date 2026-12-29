@@ -211,6 +211,12 @@ const lang: Partial<Lang> = {
   'Stop timer': 'Остановить таймер',
   'Timer started': 'Таймер запущен',
   'Timer stopped': 'Таймер остановлен',
+  'Tracked time': 'Учтённое время',
+  'Cards without recorded intervals': 'Карточки без записанных интервалов',
+  'Unfinished timers': 'Незавершённые таймеры',
+  'Cards with invalid timer events': 'Карточки с ошибками в записях таймера',
+  'Only finished intervals on planned and added cards count. Overlaps count once.':
+    'Учитываются завершённые интервалы на запланированных и добавленных карточках. Пересечения считаются один раз.',
   'Reconsider last week': 'Пересмотреть прошлую неделю',
   'Reference date': 'Опорная дата',
   'Remove direct link': 'Убрать прямую связь',

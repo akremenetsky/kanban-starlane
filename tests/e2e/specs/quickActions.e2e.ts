@@ -42,8 +42,16 @@ describe('quick actions', function () {
     const panel = el.$(cls('item-actions'));
     expect(await panel.getCSSProperty('opacity')).toMatchObject({ value: 0 });
 
-    await el.moveTo();
-    await expectEventually(async () => (await panel.getCSSProperty('opacity')).value, 1);
+    // The lane may shift as the other cards finish rendering. Hover the live card.
+    await browser.waitUntil(
+      async () => {
+        const live = await card(0, 'First card');
+        await live.waitForStable();
+        await live.moveTo();
+        return (await live.$(cls('item-actions')).getCSSProperty('opacity')).value === 1;
+      },
+      { timeout: 5000 }
+    );
     expect(await panelActions(0, 'First card')).toEqual(['done', 'date', 'next-lane', 'more']);
     expect(
       await el.$(`${cls('item-title-wrapper')} ${cls('item-postfix-button')}`).isExisting()

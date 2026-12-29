@@ -169,7 +169,16 @@ export async function dragCardUntil(
   attempts = 3
 ) {
   for (let attempt = 1; ; attempt++) {
-    await dragCard(await source(), await target(), where);
+    try {
+      await dragCard(await source(), await target(), where);
+    } catch (error) {
+      // A re-render can remove the pointer origin mid-gesture. Release before
+      // checking for a completed drop and resolving fresh elements on retry.
+      if (!(error instanceof Error) || !error.message.includes('has no size and location'))
+        throw error;
+      await browser.releaseActions();
+      if (attempt >= attempts) throw error;
+    }
     try {
       await browser.waitUntil(settled, { timeout: 3000 });
       return;
@@ -228,4 +237,26 @@ export async function settingRow(name: string) {
     if ((await label.isExisting()) && (await label.getText()) === name) return row;
   }
   throw new Error(`no setting named "${name}"`);
+}
+
+/** Keep the report toggle above Obsidian's floating status bar after layout changes. */
+export async function openMarkdownReport() {
+  const toggle = browser.$(cls('planning-report')).$('summary');
+  await toggle.waitForDisplayed();
+  // WebDriver may skip scrolling when the summary is partly in the viewport.
+  await browser.waitUntil(async () =>
+    browser.execute(
+      (el) => {
+        el.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const box = el.getBoundingClientRect();
+        return el.contains(
+          el.ownerDocument.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+        );
+      },
+      await toggle.getElement()
+    )
+  );
+  await toggle.waitForStable();
+  await toggle.waitForClickable();
+  await toggle.click();
 }

@@ -82,10 +82,11 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Goal hierarchy | Merged #83, 0fb3d91. 88 desktop runs passed. feature/goal-hierarchy on #82. goalHierarchy.e2e.ts exercises three levels, moving a subtree and independent child measurements. Core tests cover note order and cycle rejection. | No metric aggregation. |
 | Weekly rollover | #84, a0ba204, feature/weekly-rollover on merged #82–83. weeklyRollover.e2e.ts covers two owners sharing a title and block ID, completion filtering, an unchanged previous plan and optional outcome goals in the pinned pane. | Merge only matching result and goal. Never copy card links. |
 | Weekly checks | feature/week-attention on #84. Ten focused runs on both desktop versions cover inherited actions, a stale reading, a quiet epic, pinned editing and unchanged storage. Core cases cover the inclusive seven-day boundary and incomplete histories. | Epics only on planning-referenced boards. |
-| Card timers | feature/card-timers on merged #84–85. cardTimers.e2e.ts starts two cards and stops and restarts one from its footer on both desktop versions. Timer history survives a unit reload. | Only explicit stops finish intervals. Requires writable history. |
+| Card timers | #86, 480e953, feature/card-timers on merged #84–85. cardTimers.e2e.ts starts two cards and stops and restarts one from its footer on both desktop versions. Timer history survives a unit reload. | Only explicit stops finish intervals. Requires writable history. |
+| Measured time | feature/timer-reports on #86. timerReport.e2e.ts verifies 3 hours across two overlapping sessions and 2 hours after filtering on both desktop versions. Unit tests cover offsets, period clipping, broken events and zero versus missing. | Daily plan cards and additions only. No extrapolation from estimates or open timers. |
 
-**Next engineering action:** reconcile feature/card-timers and integrate measured time in Review.
-Use the union of completed intervals and keep missing evidence separate from zero.
+**Next engineering action:** reconcile timer PRs starting at #86. Verify the primary
+section 5 flows on a fresh vault without an agent or CLI.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
 #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
@@ -216,7 +217,7 @@ fails explicitly without a partial write.
       4/8 planned and 9 completed overall. Preserve the baseline after edits.
 - [x] Show counts, comparable weights, missing estimates and interruption reserves
       (Workspace.tsx and planning.test.ts).
-- [ ] Complete the measured time integration.
+- [x] Complete the measured time integration.
       Leave WIP unchanged. Reuse the [timer roadmap](card-roadmap.md) before reporting
       measured hours. Test overlapping intervals, missing history and incompatible scales.
 - [x] Capture explanations and next actions, export Markdown for custom board selections

@@ -208,6 +208,12 @@ const en = {
   'Stop timer': 'Stop timer',
   'Timer started': 'Timer started',
   'Timer stopped': 'Timer stopped',
+  'Tracked time': 'Tracked time',
+  'Cards without recorded intervals': 'Cards without recorded intervals',
+  'Unfinished timers': 'Unfinished timers',
+  'Cards with invalid timer events': 'Cards with invalid timer events',
+  'Only finished intervals on planned and added cards count. Overlaps count once.':
+    'Only finished intervals on planned and added cards count. Overlaps count once.',
   'Reconsider last week': 'Reconsider last week',
   'Reference date': 'Reference date',
   'Remove direct link': 'Remove direct link',

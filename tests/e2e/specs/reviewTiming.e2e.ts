@@ -1,7 +1,7 @@
 import { browser, expect } from '@wdio/globals';
 import { obsidianPage } from 'wdio-obsidian-service';
 
-import { cls, expectEventually, resetWorkspace } from '../helpers';
+import { cls, expectEventually, openMarkdownReport, resetWorkspace } from '../helpers';
 
 it('reviews distinct planned cards using dated history and the selected boards', async () => {
   await resetWorkspace();
@@ -70,7 +70,7 @@ it('reviews distinct planned cards using dated history and the selected boards',
   await inactive.$('summary').click();
   expect(await inactive.getText()).toContain('Draft');
   const report = browser.$(cls('planning-report'));
-  await report.$('summary').click();
+  await openMarkdownReport();
   expect(await report.$('textarea').getValue()).toContain('Median lead time in calendar days · 9');
   expect(await report.$('textarea').getValue()).toContain(
     'recorded activity for at least 7 days · 1'

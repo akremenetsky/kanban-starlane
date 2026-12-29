@@ -2,14 +2,17 @@ import { Notice } from 'obsidian';
 import { useEffect, useRef, useState } from 'preact/compat';
 import { c } from 'src/components/helpers';
 import { t } from 'src/lang/helpers';
+import { moment } from 'src/shared/moment';
 
 import {
   type MeasurementChange,
   type PlanningData,
   type ReportGroup,
+  elapsedClock,
   measurementChanges,
   periodReport,
   reviewCards,
+  reviewTimers,
   reviewTiming,
 } from '../../packages/core/src/planning';
 import type { PlanningStore } from './store';
@@ -90,12 +93,33 @@ export function Report({
     };
   }, [paths, store]);
   const timing = reviewTiming(cards, { start, end }, today, (card) => store.timing(card));
+  // Local midnights can be 23 or 25 hours apart.
+  const timers = reviewTimers(
+    cards.map((item) => store.timerEvents(item.card)),
+    {
+      start: moment(start, 'YYYY-MM-DD').valueOf(),
+      end: moment(end < today ? end : today, 'YYYY-MM-DD')
+        .add(1, 'day')
+        .valueOf(),
+    }
+  );
   const summary = [
     t('Median lead time in calendar days') + ' · ' + (timing.median ?? '—'),
     t('Completed cards with history') + ' · ' + timing.completed.length,
     t('Open cards without recorded activity for at least 7 days') + ' · ' + timing.inactive.length,
     t('Insufficient history') + ' · ' + timing.missing,
   ];
+  const timerSummary = [
+    t('Tracked time') +
+      ' · ' +
+      (timers.minutes === undefined ? '—' : elapsedClock(Math.round(timers.minutes * 60000))),
+    t('Cards without recorded intervals') + ' · ' + timers.missing,
+    t('Unfinished timers') + ' · ' + timers.unfinished,
+    ...(timers.invalid ? [t('Cards with invalid timer events') + ' · ' + timers.invalid] : []),
+  ];
+  const timerNote = t(
+    'Only finished intervals on planned and added cards count. Overlaps count once.'
+  );
   const review = data.reviews.find((r) => r.period.start === start && r.period.end === end);
   const options = { goalId: t('Card goal'), tags: t('Tags'), lane: t('List') };
   const name = (value?: string) =>
@@ -149,7 +173,9 @@ export function Report({
           ...groups.map((g) => '- ' + plain(name(g.name)) + ' · ' + counts(g)),
         ]
       : []),
-    ...(cards.length ? ['', ...summary.map((line) => '- ' + line)] : []),
+    ...(cards.length
+      ? ['', ...[...summary, ...timerSummary, timerNote].map((line) => '- ' + line)]
+      : []),
     ...(measurements.length
       ? [
           '',
@@ -192,6 +218,9 @@ export function Report({
             </details>
           )}
           <p>{t('From creation to completion. Each planned card counts once.')}</p>
+          <h3>{timerSummary[0]}</h3>
+          <p>{timerSummary.slice(1).join(' · ')}</p>
+          <p>{timerNote}</p>
         </article>
       )}
       {measurements.length > 0 && (
