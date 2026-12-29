@@ -60,6 +60,17 @@ function Editor({ store, goal, close }: { store: PlanningStore; goal?: Goal; clo
   const [area, setArea] = useState(goal?.areaId ?? data.areas[0]?.id ?? '');
   const [status, setStatus] = useState<Goal['status']>(goal?.status ?? 'active');
   const m = goal?.metric;
+  // Editing an outcome must not regroup past events when the global default changes.
+  const weekStart =
+    m?.kind === 'weekly' ? (m.weekStart ?? 1) : (store.plugin.settings['planning-week-start'] ?? 1);
+  const [anchor, setAnchor] = useState(goal?.period.start ?? today);
+  const [end, setEnd] = useState(goal?.period.end ?? '');
+  let dates: Goal['period'] | undefined;
+  try {
+    dates = period(span, anchor, { weekStart, end });
+  } catch {
+    // A partially entered date or an out-of-range year has no preview.
+  }
   const targetValue =
     m?.kind === 'weekly'
       ? m.threshold
@@ -89,11 +100,6 @@ function Editor({ store, goal, close }: { store: PlanningStore; goal?: Goal; clo
     }
     try {
       const unit = field('unit');
-      // Editing an outcome must not regroup past events when the global default changes.
-      const weekStart =
-        m?.kind === 'weekly'
-          ? (m.weekStart ?? 1)
-          : (store.plugin.settings['planning-week-start'] ?? 1);
       const metric: Metric =
         kind === 'numeric'
           ? { kind, unit, start: n('start'), target: n('target'), linear: values.has('linear') }
@@ -214,15 +220,35 @@ function Editor({ store, goal, close }: { store: PlanningStore; goal?: Goal; clo
         <select value={span} onChange={(e) => setSpan(e.currentTarget.value as PeriodKind)}>
           {options(periods())}
         </select>
+        <output>
+          {dates && (
+            <>
+              {dates.start} — {dates.end ?? t('Open ended')}
+            </>
+          )}
+        </output>
       </label>
       <label>
         {t('Reference date')}
-        <input type="date" name="anchor" required defaultValue={goal?.period.start ?? today} />
+        <input
+          type="date"
+          name="anchor"
+          required
+          value={anchor}
+          onInput={(e) => setAnchor(e.currentTarget.value)}
+        />
       </label>
       {span === 'custom' && (
         <label>
           {t('End date')}
-          <input type="date" name="end" required defaultValue={goal?.period.end} />
+          <input
+            type="date"
+            name="end"
+            required
+            min={anchor}
+            value={end}
+            onInput={(e) => setEnd(e.currentTarget.value)}
+          />
         </label>
       )}
       <label>
@@ -353,6 +379,11 @@ export function Goals({ store }: { store: PlanningStore }) {
           return (
             <article key={goal.id}>
               <small>
+                {area && /^#[0-9a-f]{6}$/i.test(area.color) && (
+                  <svg width="10" height="10" aria-hidden="true">
+                    <circle cx="5" cy="5" r="5" fill={area.color} />
+                  </svg>
+                )}{' '}
                 {area?.icon} {area?.name} · {statuses()[goal.status]}
               </small>
               <h3>{goal.outcome}</h3>

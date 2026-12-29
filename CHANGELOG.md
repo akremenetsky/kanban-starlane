@@ -6,6 +6,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 ## Unreleased
 
 ### Added
+- Preview goal dates before saving and identify shared areas by color, icon and name.
 - List goal measurements newest first with units and explain when the target equals the baseline.
 - See numeric goal progress beyond 100% or below zero, with text and theme colors for linear pace.
 - Show the minimum, maximum and missing measurements for range goals, and the recorded achievement date for milestones.

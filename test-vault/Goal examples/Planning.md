@@ -5,6 +5,9 @@ Open **Goals** and record a feedback score of 5, then 2.5. Check the range
 indicator after each edit. Edit the milestone review and verify that the
 original completion date stays February 10, 2025.
 
+Look for the blue Product marker on each goal. Create another Product goal,
+select Month and change the reference date to preview the calendar boundaries.
+
 Review the defects goal. Zero defects beats the target of two, so the goal
 shows 120% and a full bar.
 
