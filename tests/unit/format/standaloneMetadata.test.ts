@@ -83,7 +83,7 @@ describe('standalone metadata preservation', () => {
 
   it('recognizes an unfinished card archived by the plugin and retains its links', async () => {
     const host = await loadBoard(readFixture('boards/card-relations.md'));
-    modifiers(host).archiveItem([0, 1]);
+    modifiers(host).archiveItem([0, 1], host.stateManager.state.children[0].children[1].id);
     const saved = host.toMarkdown();
     const card = readBoard(saved).cards.find((c) => c.id === request.blockId);
     expect(card).toMatchObject({ archived: true, mark: ' ' });

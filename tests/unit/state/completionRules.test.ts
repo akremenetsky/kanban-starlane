@@ -22,7 +22,7 @@ for (const separate of [true, false]) {
       const result = epicProgress(boardEpics(b)[0], { XS: 1, S: 2, M: 3, L: 5, XL: 8 });
       expect(result.done).toBe(separate ? 1 : 2);
       const { stateManager: m, view } = await loadBoard(configure('boards/card-relations.md'));
-      getBoardModifiers(view as any, m).archiveItem([0, 0]);
+      getBoardModifiers(view as any, m).archiveItem([0, 0], m.state.children[0].children[0].id);
       expect(activeBlockers(m.state, m.state.children[0].children[0])).toHaveLength(
         separate ? 1 : 0
       );
@@ -84,7 +84,7 @@ it('keeps four completed out of ten across archive, restore and bulk archive', a
     .replace(/"cards":\[.*?\]/, '"cards":' + JSON.stringify(ids));
   const { stateManager: m, view } = await loadBoard(md);
   const mods = getBoardModifiers(view as any, m);
-  for (let i = 0; i < 3; i++) mods.archiveItem([0, 5]);
+  for (let i = 0; i < 3; i++) mods.archiveItem([0, 5], m.state.children[0].children[5].id);
   const progress = () => epicProgress(boardEpics(m.state)[0], { XS: 1, S: 2, M: 3, L: 5, XL: 8 });
   expect(m.state.data.archive).toHaveLength(3);
   expect(progress()).toMatchObject({ done: 4, total: 10 });

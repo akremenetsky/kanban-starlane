@@ -206,10 +206,10 @@ export const LaneHeader = memo(function LaneHeader({
           onAction={() => {
             switch (confirmAction) {
               case 'archive':
-                boardModifiers.archiveLane(lanePath);
+                boardModifiers.archiveLane(lanePath, lane.id);
                 break;
               case 'archive-items':
-                boardModifiers.archiveLaneItems(lanePath);
+                boardModifiers.archiveLaneItems(lanePath, lane.id);
                 break;
               case 'delete':
                 boardModifiers.deleteEntity(lanePath);

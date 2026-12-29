@@ -202,7 +202,7 @@ describe('card relations: blocked state', () => {
     // "four" is checked.
     expect(activeBlockers(stateManager.state, card(stateManager.state, 0, 1))).toEqual([]);
 
-    modifiers(stateManager).archiveItem([0, 2]);
+    modifiers(stateManager).archiveItem([0, 2], stateManager.state.children[0].children[2].id);
     const s = stateManager.state;
     expect(activeBlockers(s, card(s, 0, 0))).toEqual([]);
     expect(summary(s, card(s, 0, 0))).toEqual(['<blocks three (archived)']);

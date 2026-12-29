@@ -188,7 +188,7 @@ export function useItemMenu({
         .addItem((i) => {
           i.setIcon('lucide-archive')
             .setTitle(t('Archive card'))
-            .onClick(() => boardModifiers.archiveItem(path));
+            .onClick(() => boardModifiers.archiveItem(path, item.id));
         })
         .addItem((i) => {
           i.setIcon('lucide-trash-2')

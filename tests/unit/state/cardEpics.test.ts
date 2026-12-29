@@ -277,7 +277,7 @@ describe('epics: cards leaving the board', () => {
     b = addToEpic(b, card(b, 0, 0), card(b, 0, 2));
     stateManager.setState(b);
 
-    modifiers(stateManager).archiveItem([0, 2]);
+    modifiers(stateManager).archiveItem([0, 2], stateManager.state.children[0].children[2].id);
     const s = stateManager.state;
     const epic = epicOfCard(s, card(s, 0, 0))!;
     expect(members(s, card(s, 0, 0))).toEqual(['three (archived)']);

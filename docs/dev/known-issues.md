@@ -66,3 +66,9 @@ The pointer test in `cardMovement.e2e.ts` numbers responses to detect a mixed pa
 
 The card menu, quick actions and table used to skip list completion rules. A repeated
 quick action could move a second card. See `moveActions.e2e.ts` in specs and integrations.
+
+## Resolved repeated archive actions
+
+Two deliveries before the next render could archive a neighbor at the same position.
+Archive actions now check the captured item or lane ID before saving. The linked case
+in `archiveTargets.e2e.ts` also checks the viewing file stays unchanged.
