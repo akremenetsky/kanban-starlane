@@ -53,6 +53,10 @@ rewrites them from the serializer output) and review the diff.
   after 60 days without commits; re-enable it in the Actions tab.
 - The vault is `tests/e2e/vaults/basic/`, copied fresh for each run. Call
   `resetWorkspace()` and `obsidianPage.resetVault()` in `beforeEach`.
+- First-run scenarios use `tests/e2e/freshVault.ts`. Reload a copy of the empty vault
+  with Starlane disabled, check for absent notes and plugin data, then enable the
+  built plugin. Wait for Obsidian to persist the enabled-plugin list before refreshing.
+  A file reset alone would keep the previous settings and suppress the invitation.
 - Helpers in `tests/e2e/helpers.ts`: `openBoard`, `laneTitles`, `cardTitles`, `lane(i)`,
   `readFile`, `waitForFile`, `expectEventually`, `cls('name')` for plugin CSS classes.
 - Rendering is asynchronous: never assert on text right after an action; use
