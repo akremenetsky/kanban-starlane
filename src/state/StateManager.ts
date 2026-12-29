@@ -8,10 +8,10 @@ import { t } from 'src/lang/helpers';
 import { Board, BoardTemplate, Item } from 'src/model/types';
 import { BaseFormat, ListFormat } from 'src/parsers/ListFormat';
 import { KanbanSettings, SettingRetrievers, shouldRefreshBoard } from 'src/settings/types';
-import { moment } from 'src/shared/moment';
 import { toError } from 'src/shared/util';
 import { KanbanView } from 'src/view/KanbanView';
 
+import { archiveSelection } from './archive';
 import { pruneEpics } from './cardEpics';
 import { recordCardHistory } from './cardHistory';
 import { pruneRelations } from './cardRelations';
@@ -515,61 +515,12 @@ export class StateManager {
   }
 
   async archiveCompletedCards() {
-    const board = this.state;
-
-    const archived: Item[] = [];
-    const shouldAppendArchiveDate = !!this.getSetting('archive-with-date');
-    const archiveDateSeparator = this.getSetting('archive-date-separator');
-    const archiveDateFormat = this.getSetting('archive-date-format');
-    const archiveDateAfterTitle = this.getSetting('append-archive-date');
-
-    const appendArchiveDate = (item: Item) => {
-      const newTitle = [moment().format(archiveDateFormat)];
-
-      if (archiveDateSeparator) newTitle.push(archiveDateSeparator);
-
-      newTitle.push(item.data.titleRaw);
-
-      if (archiveDateAfterTitle) newTitle.reverse();
-
-      const titleRaw = newTitle.join(' ');
-
-      return this.parser.updateItemContent(item, titleRaw);
-    };
-
-    const lanes = board.children.map((lane) => {
-      return update(lane, {
-        children: {
-          $set: lane.children.filter((item) => {
-            const isComplete = isTaskDone(this.app, item.data.checkChar);
-            if (lane.data.shouldMarkItemsComplete || isComplete) {
-              archived.push(item);
-            }
-
-            return !isComplete && !lane.data.shouldMarkItemsComplete;
-          }),
-        },
-      });
-    });
-
-    try {
-      this.setState(
-        update(board, {
-          children: {
-            $set: lanes,
-          },
-          data: {
-            archive: {
-              $push: shouldAppendArchiveDate
-                ? archived.map((item) => appendArchiveDate(item))
-                : archived,
-            },
-          },
-        })
-      );
-    } catch (e) {
-      this.setError(e);
-    }
+    this.setState((board) =>
+      archiveSelection(this, board, {
+        kind: 'completed',
+        isDone: (mark) => isTaskDone(this.app, mark),
+      })
+    );
   }
 
   getNewItem(content: string, checkChar: string, forceEdit?: boolean) {

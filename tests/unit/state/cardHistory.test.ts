@@ -330,3 +330,32 @@ describe('enteredLaneEvent', () => {
     expect(enteredLaneEvent([{ at: '1', type: 'edited' }])).toBe(undefined);
   });
 });
+
+it('prepends a dated list without changing existing archived cards or custom marks', async () => {
+  const { stateManager: m } = await loadBoard(
+    board(
+      'kanban-starlane: board',
+      '## Todo\n\n- [/] Work ^aaa111\n- [ ] More ^bbb222\n\n## Later\n\n- [x] Other ^ccc333'
+    ),
+    {
+      globalSettings: {
+        'archive-with-date': true,
+        'append-archive-date': true,
+        'archive-date-format': 'YYYY',
+        'archive-date-separator': '|',
+      },
+    }
+  );
+  const mods = modifiers(m);
+  mods.archiveItem([1, 0]);
+  mods.archiveLaneItems([0]);
+  expect(m.state.children.map((l) => l.children.length)).toEqual([0, 0]);
+  expect(
+    m.state.data.archive.map((i) => [i.data.blockId, i.data.checkChar, i.data.titleRaw])
+  ).toEqual([
+    ['aaa111', '/', 'Work | 2026'],
+    ['bbb222', ' ', 'More | 2026'],
+    ['ccc333', 'x', 'Other | 2026'],
+  ]);
+  expect(eventsOf(m.state, -1, 0)).toEqual([{ type: 'archived', lane: 'Todo' }]);
+});
