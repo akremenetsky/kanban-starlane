@@ -255,3 +255,26 @@ it('round-trips an anonymous restored card without allocating IDs when history i
   }));
   expect(host.toMarkdown()).toBe(original);
 });
+
+it('retains the epic and dependency on the first part with history disabled', async () => {
+  const source = readFixture('boards/card-epics.md').replace(
+    'Parse CSV #size/M ^k3f9a2',
+    'Parse CSV #size/M ^k3f9a2\n    Follow up'
+  );
+  const {
+    stateManager: m,
+    view,
+    toMarkdown,
+  } = await loadBoard(source, { globalSettings: { 'card-history': false } });
+  const mods = getBoardModifiers(view as unknown as Parameters<typeof getBoardModifiers>[0], m);
+  const [, item, other] = m.state.children[0].children;
+  mods.addRelation(item, { type: 'blocks', outgoing: true }, other);
+  const { relations, epics } = m.state.data;
+  mods.splitItem([0, 1], item.id);
+  const next = await loadBoard(toMarkdown());
+  expect(next.board.data.epics).toEqual(epics);
+  expect(next.board.data.relations).toEqual(relations);
+  expect(next.board.children[0].children[1].data.blockId).toBe('k3f9a2');
+  expect(next.board.children[0].children[2].data.blockId).toBeUndefined();
+  expect(next.toMarkdown()).not.toContain('kanban-starlane:history');
+});

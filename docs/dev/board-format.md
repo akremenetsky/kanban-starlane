@@ -81,6 +81,10 @@ When a card gets a new block id, or is moved in from another board, the id must 
 the board's history, relations or epics still name (a card removed by editing the file leaves
 its id there): such an id is replaced by a fresh one.
 
+For newly inserted cards the first free occurrence of a supplied ID keeps it. Collisions
+get fresh IDs even when history is disabled. Splitting retains the original block ID on the
+first part. These rules apply to board actions and never rewrite IDs while reading a file.
+
 ### Linked lanes
 
 A lane can also show the cards of lanes on other boards. This is stored only in the

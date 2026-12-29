@@ -142,12 +142,7 @@ export function useItemMenu({
         menu.addItem((i) => {
           i.setIcon('lucide-wrap-text')
             .setTitle(t('Split card'))
-            .onClick(async () => {
-              const titles = item.data.titleRaw.split(/[\r\n]+/g).map((t) => t.trim());
-              const newItems = titles.map((title) => stateManager.getNewItem(title, ' '));
-
-              boardModifiers.splitItem(path, newItems);
-            });
+            .onClick(() => boardModifiers.splitItem(path, item.id));
         });
       }
 

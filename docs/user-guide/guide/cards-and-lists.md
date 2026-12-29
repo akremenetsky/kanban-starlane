@@ -11,6 +11,15 @@ Turn on a checkbox next to each card's title with
 [Display card checkbox](../settings/general.md#display-card-checkbox); `Ctrl`/`Cmd`-clicking it
 archives the card.
 
+## Duplicating and splitting cards
+
+Choose **Duplicate card** from the card menu to place a copy above the original.
+The copy has its own history. Links to the original still open the original.
+
+For a card with several lines, choose **Split card**. The first line keeps the
+card's status, history, relations and epic membership. Each remaining line
+becomes an open card immediately below it.
+
 ## Narrow cards
 
 When the header or footer is too narrow, select **+N** to see the remaining details and use their actions. Widen the list to show them again.

@@ -3,6 +3,13 @@
 Short records of decisions that shape the project. Newest first. Add an entry when a
 decision is not obvious from the code (format changes, dependencies, trade-offs).
 
+## 2026-12-29 — Retain the original on split
+
+Replacing every line with a fresh item used to discard references to the original.
+Treat the first line as an edit so its status, links and history stay together.
+Create the remaining lines as independent open cards. Duplicates get fresh instance
+IDs and never inherit the original block ID. No syntax or migration is required.
+
 ## 2026-12-29 — Preserve localized markers in standalone edits
 
 Keep legacy marker spellings in the independent core. Test them against every
