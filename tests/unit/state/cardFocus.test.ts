@@ -18,7 +18,7 @@ describe('weekly focus', () => {
     expect(id).toBeTruthy();
     expect(actions.ensureCardId(item)).toBe(id);
     expect(toMarkdown()).toBe(src.replace('First card', 'First card ^' + id));
-    actions.deleteEntity([0, 0]);
+    actions.deleteEntity([0, 0], item.id);
     expect(actions.ensureCardId(item)).toBeUndefined();
     expect(stateManager.state.children[0].children[0].data.blockId).toBeUndefined();
   });

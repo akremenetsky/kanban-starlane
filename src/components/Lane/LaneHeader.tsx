@@ -212,7 +212,7 @@ export const LaneHeader = memo(function LaneHeader({
                 boardModifiers.archiveLaneItems(lanePath, lane.id);
                 break;
               case 'delete':
-                boardModifiers.deleteEntity(lanePath);
+                boardModifiers.deleteEntity(lanePath, lane.id);
                 break;
             }
 

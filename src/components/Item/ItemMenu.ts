@@ -180,7 +180,7 @@ export function useItemMenu({
         .addItem((i) => {
           i.setIcon('lucide-trash-2')
             .setTitle(t('Delete card'))
-            .onClick(() => boardModifiers.deleteEntity(path));
+            .onClick(() => boardModifiers.deleteEntity(path, item.id));
         })
         .addSeparator()
         .addItem((i) => {

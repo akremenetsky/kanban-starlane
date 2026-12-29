@@ -7,7 +7,7 @@ may take several PRs. Check it only after the stated behavior is verified.
 
 ## Session handoff
 
-Last checkpoint 2026-12-29. Read this section first when resuming. Read [the spec](planning.md)
+Last checkpoint 2026-12-30. Read this section first when resuming. Read [the spec](planning.md)
 before making product decisions. Work in **obsidian-kanban**, never the sibling simple-kanban.
 Use only the project's test vault and disposable fixtures. Never read, write or install into
 the owner's personal vault. Run `unset OBSIDIAN_PLUGIN_DIR` before any build or test.
@@ -113,10 +113,11 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Standalone move | feature/standalone-move after #113. CLI and MCP bind approval, replay and operator recovery to a same-board destination. Test preserved Markdown and epic membership after reload. | Status-changing moves, linked ordering, custom marks and recurrence require the plugin. See [local commands](standalone.md#move-one-card). |
 | Desktop upgrade and parity | feature/desktop-upgrade-probe after #116. Minimum and pinned desktop builds preserved settings, Markdown and history across a local 0.4.0 upgrade. CLI move replayed through MCP retained attribution after a desktop edit. See [upgrade rehearsal](testing.md#desktop-upgrade-rehearsal). | Continue with ordinary card creation across hosts. Mobile and published artifact verification remain open. |
 | Creation actions | #112, 4ce2d7a. Check the live ID before duplicating or inserting next to a rendered card. cardCreation.e2e.ts reproduced three cards from a repeated action. | Copy placement stays before the original. |
-| Split identity | fix/card-split-identity on #112. The first line edits the live card. Additional lines create open cards. Verify custom marks, history, relations and epic membership after a reload, with and without history. | No new standalone command. |
+| Split identity | Merged #113, c7c59eb. The first line edits the live card. Additional lines create open cards. Verify custom marks, history, relations and epic membership after a reload, with and without history. | No new standalone command. |
+| Live deletion | fix/live-deletion-targets on #114, bcf1409. A stale menu after a move deleted a neighboring card on the old code. Check the rendered ID before any save or collapse change. | Existing history for externally removed IDs survives unrelated edits. |
 
-**Next engineering action:** reconcile #111 onward. Continue section 1 with deletion and
-cleanup of card references. Preserve the distinction between plugin edits and external Markdown edits.
+**Next engineering action:** reconcile the parallel deletion, standalone movement and secretary branches.
+Verify desktop parity before expanding standalone command coverage.
 Keep standalone multi-file changes disabled.
 Real delivery and scheduled job checks remain separate and require explicit authorization.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.

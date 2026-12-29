@@ -12,7 +12,10 @@ it('keeps history left by an external Markdown edit on the next plugin save', as
   view.data = view.data.replace('- [ ] Write report ^k3f9a2\n', '');
   await m.reparseBoardFromMd();
   expect(m.state.children[0].children[0].data.titleRaw).toBe('No history yet');
-  getBoardModifiers(view as unknown as KanbanView, m).deleteEntity([0, 0]);
+  getBoardModifiers(view as unknown as KanbanView, m).deleteEntity(
+    [0, 0],
+    m.state.children[0].children[0].id
+  );
   const reloaded = await loadBoard(host.toMarkdown());
   expect(reloaded.board.children[0].children).toEqual([]);
   expect(reloaded.board.data.history).toEqual(history);
@@ -27,7 +30,11 @@ it('deleting a lane removes its members from epics and keeps the archive and col
     { getViewState: () => [true, false], setViewState } as unknown as KanbanView,
     m
   );
-  mods.deleteEntity([1]);
+  const id = m.state.children[1].id;
+  mods.deleteEntity([0], id);
+  expect(setViewState).not.toHaveBeenCalled();
+  expect(m.state.children).toHaveLength(2);
+  mods.deleteEntity([1], id);
   expect(setViewState).toHaveBeenCalledOnce();
   expect(m.state.data.settings['list-collapse']).toEqual([true]);
   const reloaded = await loadBoard(host.toMarkdown());
