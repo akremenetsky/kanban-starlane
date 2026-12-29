@@ -8,12 +8,9 @@
  */
 import * as path from 'path';
 
-const cacheDir = path.resolve('.obsidian-cache');
+import { desktopVersion } from './scripts/obsidian-version.mjs';
 
-// Pinned so that a new Obsidian release cannot fail unrelated pull requests. The scheduled
-// "E2E on latest Obsidian" workflow tells when to bump it (see docs/dev/testing.md).
-const PINNED_OBSIDIAN = '1.16.2';
-const current = process.env.E2E_OBSIDIAN || PINNED_OBSIDIAN;
+const cacheDir = path.resolve('.obsidian-cache');
 
 // Installer 'latest' = the newest installer not newer than the app; app-only releases have
 // no installer of their own.
@@ -21,9 +18,9 @@ const versions: Array<[app: string, installer: string]> =
   process.env.E2E_VERSIONS === 'all'
     ? [
         ['earliest', 'earliest'],
-        [current, 'latest'],
+        [desktopVersion, 'latest'],
       ]
-    : [[current, 'latest']];
+    : [[desktopVersion, 'latest']];
 
 export const config: WebdriverIO.Config = {
   runner: 'local',

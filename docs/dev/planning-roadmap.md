@@ -95,10 +95,11 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Status results | Merged #96, 83fb041. Bind the authorized actor and requested board to a versioned snapshot. Distinguish applied, unchanged and replayed results. Check conflicting IDs, stale retries, history disabled and clock use in commands.test.mjs. | No persistent receipt without a history event. |
 | Live status actions | Merged #97, f470891. Share ordinary mark selection and standalone capability checks. Two synchronous quick actions used to replace a neighbor after a move. Check the live ID and mark before Tasks. Verify newer text survives. | UI identity is local to the current board instance. No new IDs in Markdown. |
 | Supported command permissions | Merged #98, f2b5e3a. commands.test.mjs and core.test.mjs verify all profiles, malformed overrides, exact approval, revocation, replay and denied linked sources. cardHistory.e2e.ts compares CLI completion, MCP replay and reopen, and UI reopen on both desktop versions. | Applies to list, complete and reopen only. External filesystem access bypasses grants. |
-| Obsidian 1.16.2 header | fix/obsidian-header-actions. The host shadowed the plugin method in [the scheduled run](https://github.com/akremenetsky/kanban-starlane/actions/runs/52527880178). Renamed the method and pinned 1.16.2. settings.e2e.ts verifies all seven actions when switching between boards on both desktop versions. | Align the separate crash and recovery probe with the desktop pin. |
+| Obsidian 1.16.2 header | #99, 7b0d5c3. The host shadowed the plugin method in [the scheduled run](https://github.com/akremenetsky/kanban-starlane/actions/runs/52527880178). Renamed the method and pinned 1.16.2. settings.e2e.ts verifies all seven actions when switching between boards on both desktop versions. | Six affected specs and both Tasks integration specs passed on 1.16.2. |
+| Shared desktop version | refactor/shared-obsidian-pin on #99. WebdriverIO and the Linux crash probe now read scripts/obsidian-version.mjs. Both interruption points passed on 1.8.7 and 1.16.2 with one planning write and a blocked CLI write before recovery. | Process exit only. Power loss and independent synced copies remain outside the probe. |
 
-**Next engineering action:** verify interrupted transfers on the new desktop pin.
-Continue section 1 with durable storage coordination and crash recovery.
+**Next engineering action:** reconcile the desktop compatibility PRs starting at #99.
+Continue section 1 with durable storage coordination and recovery of interrupted standalone writes.
 Real delivery and scheduled job checks remain separate and require explicit authorization.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
 #48 already contains #44 and #47.

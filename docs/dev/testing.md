@@ -45,7 +45,7 @@ rewrites them from the serializer output) and review the diff.
   on an inactive tab", DOM never updating); `wdio.conf.mts` passes
   `--disable-backgrounding-occluded-windows` to prevent that.
 - **Obsidian versions.** Pull requests run on `minAppVersion` and on the version pinned in
-  `PINNED_OBSIDIAN` (`wdio.conf.mts`), so a new Obsidian release cannot fail unrelated pull
+  `PINNED_OBSIDIAN` (`scripts/obsidian-version.mjs`), so a new Obsidian release cannot fail unrelated pull
   requests. The scheduled *E2E on latest Obsidian* workflow (`.github/workflows/e2e-latest.yml`,
   daily and on demand) runs the suite on the newest release. When it fails, fix the plugin or
   the tests on a branch, then bump `PINNED_OBSIDIAN` in the same pull request; when it is green
@@ -121,7 +121,8 @@ profile's settings and does not require a configured Tasks data file.
 
 ## Desktop process exit
 
-On Linux run `unset OBSIDIAN_PLUGIN_DIR` and `npm run build`, then run both probes.
+On Linux run `unset OBSIDIAN_PLUGIN_DIR`, `npm run build:tools` and `npm run build`, then run both probes.
+They share the WebdriverIO desktop pin and the `E2E_OBSIDIAN` override.
 
 ```sh
 xvfb-run -a node tests/e2e/integrations/crash.mjs

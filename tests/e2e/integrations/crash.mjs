@@ -11,6 +11,8 @@ import process from 'node:process';
 import { setTimeout as delay } from 'node:timers/promises';
 import ObsidianLauncher from 'obsidian-launcher';
 
+import { desktopVersion } from '../../../scripts/obsidian-version.mjs';
+
 // Runs only in the disposable helper plugin.
 async function probe(app) {
   const plugin = app.plugins.plugins['kanban-starlane'];
@@ -126,9 +128,10 @@ try {
   await writeFile(join(vault, board), before);
   const both = process.argv.includes('--both');
   if (both) await writeFile(join(vault, '.both'), 'yes');
+  console.log('Testing recovery on Obsidian', desktopVersion);
   const launch = await launcher.launch({
     vault,
-    appVersion: process.env.E2E_OBSIDIAN || '1.14.4',
+    appVersion: desktopVersion,
     plugins: ['./dist', helper],
     spawnOptions: { stdio: 'ignore' },
   });
