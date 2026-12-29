@@ -371,3 +371,27 @@ it('ignores stale list confirmations before changing collapse settings or saving
   expect(view.data).toBe(md);
   expect(save).not.toHaveBeenCalled();
 });
+
+it('keeps pasted IDs unique with history disabled, including archived cards', async () => {
+  const host = await loadBoard(
+    board(
+      'kanban-starlane: board',
+      '## Todo\n\n- [ ] Original ^abc123\n\n***\n\n## Archive\n\n- [x] Old ^old123'
+    ),
+    { globalSettings: { 'card-history': false } }
+  );
+  const m = host.stateManager;
+  const mods = modifiers(m);
+  mods.appendItems(
+    [0, 0],
+    ['A ^abc123', 'B ^old123', 'C ^new123', 'D ^new123'].map((text) => m.getNewItem(text, ' '))
+  );
+  const ids = m.state.children[0].children.map((i) => i.data.blockId);
+  expect(ids[0]).toBe('abc123');
+  expect(ids[3]).toBe('new123');
+  expect(ids.every(Boolean)).toBe(true);
+  expect(new Set([...ids, 'old123']).size).toBe(6);
+  const saved = host.toMarkdown();
+  expect(saved).not.toContain('kanban-starlane:history');
+  expect((await loadBoard(saved)).toMarkdown()).toBe(saved);
+});
