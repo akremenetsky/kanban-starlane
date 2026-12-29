@@ -243,7 +243,20 @@ export async function settingRow(name: string) {
 export async function openMarkdownReport() {
   const toggle = browser.$(cls('planning-report')).$('summary');
   await toggle.waitForDisplayed();
-  await toggle.scrollIntoView({ block: 'center' });
+  // WebDriver may skip scrolling when the summary is partly in the viewport.
+  await browser.waitUntil(async () =>
+    browser.execute(
+      (el) => {
+        el.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const box = el.getBoundingClientRect();
+        return el.contains(
+          el.ownerDocument.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+        );
+      },
+      await toggle.getElement()
+    )
+  );
   await toggle.waitForStable();
+  await toggle.waitForClickable();
   await toggle.click();
 }
