@@ -37,8 +37,10 @@ async function today(format: string): Promise<string> {
 async function startNewCard(text: string) {
   await lane(0).$(cls('new-item-button')).click();
   const input = await lane(0).$(`${cls('item-form')} .cm-content`);
-  await input.waitForExist();
+  await input.waitForDisplayed();
+  await input.waitForStable();
   await input.click();
+  await browser.waitUntil(() => input.isFocused());
   await browser.keys(text);
 }
 
@@ -175,7 +177,7 @@ describe('tag dates', function () {
       await openBoard(BOARD);
       await expectEventually(async () => (await cardTitles(0)).length, 1);
       await startNewCard('Ping @@00:');
-      await visible('.suggestion-container .suggestion-item');
+      await expectEventually(editorText, 'Ping @@00:');
       // Type and accept in one turn, before Obsidian refreshes the suggest context.
       await browser.waitUntil(() =>
         browser.executeObsidian(({ app }, extra) => {
