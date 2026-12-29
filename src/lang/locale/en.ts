@@ -213,6 +213,7 @@ const en = {
   Status: 'Status',
   'Suggested reserve': 'Suggested reserve',
   Target: 'Target',
+  'Weeks meeting target': 'Weeks meeting target',
   'This week': 'This week',
   'Total completed': 'Total completed',
   'Total events': 'Total events',

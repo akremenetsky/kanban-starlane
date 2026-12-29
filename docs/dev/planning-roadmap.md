@@ -72,12 +72,11 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Goal history | #73, 7243cd7, fix/goal-activity-history on #72. goalHistory.e2e.ts reproduced a disabled board contributing 1/5. Both desktop versions now show 0/5 and no activity, then 1/5 after re-enabling history. | No reconstruction of unrecorded events. |
 | Transferred goal events | #74, 3f5312f, feature/goal-transfer-counts on #73. goalTransfer.e2e.ts verifies two same-title qualifying cards sharing an ID on different boards, an unrelated namesake and preparation. Both desktop versions showed 2/5 before and after the linked move, 1/5 after reopening, then 2/5 after completion and archive. | Confirmed UI transfers only. |
 | Offline goal links | #75, f4c22d4, fix/offline-goal-activity on #74. goalOffline.e2e.ts unloads the plugin, renames a board and reloads Obsidian. A replacement with the same title and leftover history gives no activity. Renaming the original back restores 1/5 with unchanged board and plan bytes. Twelve focused runs passed across both desktop versions. | A different board with both the same path and ID remains indistinguishable. No automatic search by title. |
-| Weekly calendar | fix/weekly-goal-calendar on #75. Editing a Sunday goal under a Monday default previously rewrote weekStart to 1. weeklyGoals.e2e.ts on both versions keeps six sessions in one of two weeks and none in the next. Unit tests cover partial weeks, the year boundary and open periods. | Legacy weekly goals without a stored week start use Monday. |
+| Weekly calendar | #76, e293c5f, fix/weekly-goal-calendar on #75. Editing a Sunday goal under a Monday default previously rewrote weekStart to 1. weeklyGoals.e2e.ts on both versions keeps six sessions in one of two weeks and none in the next. Unit tests cover partial weeks, the year boundary and open periods. | Legacy weekly goals without a stored week start use Monday. |
+| Event targets | feature/goal-event-targets on #76. weeklyGoals.e2e.ts distinguishes weeks meeting target from events this week. eventTargets.e2e.ts verifies positive integer targets and fractional numeric values. Six focused runs passed across both versions. | Existing metric schema and core validation. |
 
 **Next engineering action:** #71 through #75 are open with green CI. The local suite
-on #75 passed 72/72. Keep the PR bases in sequence. Continue section 4 with clear
-weekly and cumulative event units and input validation, then verify maintenance ranges
-and milestones in the workspace.
+on #75 passed 72/72. Keep the PR bases in sequence. Continue section 4 by verifying maintenance ranges and milestones in the workspace.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
 #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.

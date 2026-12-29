@@ -26,6 +26,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ### Fixed
+- Label weekly progress in weeks meeting the target. Require positive whole numbers for weekly and cumulative event targets in the goal form.
 - Keep the original first day of the week when editing a weekly goal after changing planning defaults.
 - Reconnect Planning when a board is renamed back to its expected path. Ignore leftover history for missing or ambiguous cards in goal activity.
 - Exclude saved events from goal totals and last activity while card history is disabled on their board.

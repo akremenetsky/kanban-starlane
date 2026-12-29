@@ -64,7 +64,7 @@ it('keeps six sessions in one Sunday-based week when editing under a Monday defa
   const original = await readFile(board);
   await showGoal();
   const article = browser.$(cls('planning-grid') + ' article');
-  await expectEventually(async () => (await article.$('b').getText()).startsWith('1 / 2 '), true);
+  await expectEventually(() => article.$('b').getText(), 'Weeks meeting target · 1 / 2');
   expect(await article.getText()).toContain('This week · 0 / 3');
   await article.$('button').click();
   await browser.$(cls('planning-outcome')).setValue('Daily practice');
@@ -74,6 +74,6 @@ it('keeps six sessions in one Sunday-based week when editing under a Monday defa
   await save.click();
   const saved = await waitForFile(plan, (md) => md.includes('Daily practice'));
   expect(saved).toContain('"weekStart": 0');
-  await expectEventually(async () => (await article.$('b').getText()).startsWith('1 / 2 '), true);
+  await expectEventually(() => article.$('b').getText(), 'Weeks meeting target · 1 / 2');
   expect(await readFile(board)).toBe(original);
 });
