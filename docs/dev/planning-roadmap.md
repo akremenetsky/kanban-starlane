@@ -104,11 +104,12 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Same-board movement | #105, 8861d62. Apply insertion slots in core and resolve Tasks once on a lane change. Normal and linked drops use the owning manager. cardMovement.e2e.ts reproduced a successor from the second call. | Cross-board transfer and combined linked ordering stay in the plugin. |
 | Manual move actions | #106, fca2845. Use the owning board and check current identity before Tasks. Verify the menu, double delivery, table append and reopen, and recurring Tasks on both desktops. | No new standalone commands. |
 | Weekly pane regression test | Merged #107, 4ddbb0a. Two runs of #104 lost the node after editing on 1.8.7. Resolve the live summary and measure overflow in one browser call. | Test only. Keep the one-pixel tolerance and 44px touch target. |
-| Archive selection | #108. Share selection, placement and ordering for individual cards, lists and completed batches. The adapter supplies Tasks and timestamps. | Keep existing list prepend and card append order. |
-| Archive targets | fix/archive-targets on #108. Guard card and lane actions by rendered ID. archiveTargets.e2e.ts delivered two clicks for one linked card and reproduced two archived cards before the fix. | Only the owner writes the archive. |
+| Archive selection | #108, f7e0fcf. Share selection, placement and ordering for individual cards, lists and completed batches. The adapter supplies Tasks and timestamps. | Keep existing list prepend and card append order. |
+| Archive targets | #109, 7801fc0. Guard card and lane actions by rendered ID. archiveTargets.e2e.ts delivered two clicks for one linked card and reproduced two archived cards before the fix. | Only the owner writes the archive. |
+| Restore operation | feature/core-restore on #109. Restore only a uniquely identified card to a specific slot of the owning board. Test replay, collisions, history off, epic totals and relation persistence through a reload. | Core only by owner request. No new interface or command. Keep any archive date in the title. |
 
-**Next engineering action:** implement core-only restore.
-The owner requested no new restore UI or command. Preserve title, marks and identity.
+**Next engineering action:** reconcile #108 onward. Continue section 1 with card creation,
+duplication and splitting. Preserve original identity and keep copies independent.
 Keep standalone multi-file changes disabled.
 Real delivery and scheduled job checks remain separate and require explicit authorization.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.

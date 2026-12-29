@@ -58,3 +58,52 @@ export function archiveCards<T extends Card, L extends Lane<T>>(
     archive: request.kind === 'lane' ? [...cards, ...archive] : [...archive, ...cards],
   };
 }
+
+export interface RestoreRequest {
+  boardId: string;
+  card: { blockId: string } | { instanceId: string };
+  laneId: string;
+  slot: number;
+}
+
+/** Restore an unambiguous archived card on its owner without applying move completion rules. */
+export function restoreCard<T extends Card, L extends Lane<T>>(
+  board: { id: string; children: L[]; data: { archive: T[] } },
+  request: RestoreRequest
+): { lanes: L[]; archive: T[] } | undefined {
+  const { card, laneId, slot, boardId } = request;
+  if (!boardId || board.id !== boardId || !laneId || !Number.isInteger(slot) || slot < 0) return;
+  if ('blockId' in card === 'instanceId' in card) return;
+  const lanes = board.children;
+  const target = lanes.findIndex((l) => l.id === laneId);
+  if (
+    target < 0 ||
+    slot > lanes[target].children.length ||
+    lanes.some((l, i) => i !== target && l.id === laneId)
+  )
+    return;
+  const archive = board.data.archive;
+  const index = archive.findIndex((item) =>
+    'blockId' in card
+      ? !!card.blockId && item.data.blockId === card.blockId
+      : !!card.instanceId && item.id === card.instanceId
+  );
+  if (index < 0) return;
+  const original = archive[index];
+  const { blockId } = original.data;
+  // A conflicting ID could attach this card's history or relations to a different card.
+  const conflicts = (item: T) =>
+    item.id === original.id || (!!blockId && item.data.blockId === blockId);
+  if (
+    archive.some((item, i) => i !== index && conflicts(item)) ||
+    lanes.some((lane) => lane.children.some(conflicts))
+  )
+    return;
+  const remaining = archive.slice();
+  remaining.splice(index, 1);
+  const children = lanes[target].children.slice();
+  children.splice(slot, 0, original);
+  const next = lanes.slice();
+  next[target] = { ...lanes[target], children };
+  return { lanes: next, archive: remaining };
+}

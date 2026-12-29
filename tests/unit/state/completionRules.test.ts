@@ -4,6 +4,7 @@ import { boardEpics, epicProgress } from 'src/state/cardEpics';
 import { activeBlockers } from 'src/state/cardRelations';
 import { expect, it } from 'vitest';
 
+import { restoreCard } from '../../../packages/core/src/archive';
 import { board, readFixture } from '../../setup/fixtures';
 import { loadBoard } from '../../setup/harness';
 
@@ -88,11 +89,18 @@ it('keeps four completed out of ten across archive, restore and bulk archive', a
   const progress = () => epicProgress(boardEpics(m.state)[0], { XS: 1, S: 2, M: 3, L: 5, XL: 8 });
   expect(m.state.data.archive).toHaveLength(3);
   expect(progress()).toMatchObject({ done: 4, total: 10 });
-  const [restored, ...archive] = m.state.data.archive;
+  const restored = m.state.data.archive[0];
+  const result = restoreCard(m.state, {
+    boardId: m.state.id,
+    card: { blockId: restored.data.blockId },
+    laneId: m.state.children[0].id,
+    slot: m.state.children[0].children.length,
+  });
+  expect(result).toBeDefined();
   m.setState((b) => ({
     ...b,
-    data: { ...b.data, archive },
-    children: [{ ...b.children[0], children: [...b.children[0].children, restored] }],
+    data: { ...b.data, archive: result.archive },
+    children: result.lanes,
   }));
   await m.archiveCompletedCards();
   expect(m.state.data.archive).toHaveLength(6);
@@ -219,4 +227,31 @@ it('identifies the menu destination after reordering and ignores deleted targets
     'moved',
     'unchecked',
   ]);
+});
+
+it('round-trips an anonymous restored card without allocating IDs when history is off', async () => {
+  const host = await loadBoard(
+    board(
+      'kanban-starlane: board',
+      '## Todo\n\n- [ ] Same\n- [x] Same',
+      JSON.stringify({ 'card-history': false })
+    )
+  );
+  const m = host.stateManager;
+  const original = host.toMarkdown();
+  await m.archiveCompletedCards();
+  const item = m.state.data.archive[0];
+  const result = restoreCard(m.state, {
+    boardId: m.state.id,
+    card: { instanceId: item.id },
+    laneId: m.state.children[0].id,
+    slot: 1,
+  });
+  expect(result).toBeDefined();
+  m.setState((b) => ({
+    ...b,
+    children: result.lanes,
+    data: { ...b.data, archive: result.archive },
+  }));
+  expect(host.toMarkdown()).toBe(original);
 });
