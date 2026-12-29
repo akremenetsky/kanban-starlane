@@ -50,6 +50,17 @@ changes. Optional per-action overrides are allow, deny or confirm. Remove a boar
 access. A policy file is not a sandbox. Do not give the agent unrestricted shell access,
 raw write access or control over the process arguments. Use a dedicated OS boundary.
 
+## Status command results
+
+CLI and MCP status replies include `changed`, the current board `revision` and an `outcome`.
+
+- `applied` means the adapter persisted a transition. Only this result has `changed: true`.
+- `unchanged` means the requested status already held at the supplied revision.
+  There is no write or new history record.
+- `replayed` means the trusted actor's operation was already recorded for this card and
+  action. A later edit may have changed its status again. Read the current board before
+  proposing another operation. Conflicting or repeated history identities fail closed.
+
 Commands lock the file among cooperating CLI and MCP writers, validate the source revision,
 sync a temporary file, recheck the grant and source and replace the original by rename.
 Existing history records support retry recognition. With history disabled the revision

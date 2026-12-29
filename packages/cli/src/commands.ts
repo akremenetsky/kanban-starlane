@@ -4,7 +4,7 @@ import {
   SESSION_DIR,
   WRITER_FILE,
   authorize,
-  changeStatus,
+  prepareStatusCommand,
   readBoard,
 } from '@starlane/core';
 
@@ -84,13 +84,9 @@ export async function command(config: string, input: unknown) {
   try {
     release = await reserveSession(policy.vault, policy.guarded);
     const source = await read(file);
-    const next = changeStatus(
-      source,
-      { ...req, actor: policy.actor, done: req.action === 'complete' },
-      () => new Date(),
-      req.revision === revision(source)
-    );
-    if (source === next) return { changed: false, revision: revision(source) };
+    const snapshot = { board: req.board, source, revision: revision(source) };
+    const { source: next, outcome } = prepareStatusCommand(snapshot, req, policy, () => new Date());
+    if (outcome !== 'applied') return { changed: false, outcome, revision: snapshot.revision };
     const temp = file + '.' + randomUUID() + '.tmp';
     const out = await open(temp, 'wx', (await stat(file)).mode & 0o777);
     try {
@@ -113,7 +109,7 @@ export async function command(config: string, input: unknown) {
       await unlink(temp).catch(() => {});
       throw error;
     }
-    return { changed: true, revision: revision(next) };
+    return { changed: true, outcome, revision: revision(next) };
   } finally {
     try {
       await release?.();

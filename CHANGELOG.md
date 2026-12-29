@@ -6,6 +6,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 ## Unreleased
 
 ### Added
+- CLI and MCP distinguish a saved status change, an already matching status and a replay of a recorded operation.
 - Review tracked time in Planning and Markdown reports. Count overlaps once and identify missing or unfinished intervals.
 - Start independent card timers from the menu or Quick actions. Stop or resume from the footer and see each event in History.
 - Check weekly goals without cards, missing measurements and inactive epics separately.
