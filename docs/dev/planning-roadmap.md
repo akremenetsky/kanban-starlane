@@ -7,7 +7,7 @@ may take several PRs. Check it only after the stated behavior is verified.
 
 ## Session handoff
 
-Last checkpoint 2026-12-29. Read this section first when resuming. Read [the spec](planning.md)
+Last checkpoint 2026-12-30. Read this section first when resuming. Read [the spec](planning.md)
 before making product decisions. Work in **obsidian-kanban**, never the sibling simple-kanban.
 Use only the project's test vault and disposable fixtures. Never read, write or install into
 the owner's personal vault. Run `unset OBSIDIAN_PLUGIN_DIR` before any build or test.
@@ -110,10 +110,11 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Deletion and cleanup | refactor/core-deletion after #113. Core removes cards and lists and prunes history, relations and epic members for IDs that leave the board. deletion.test.ts verifies external Markdown history and collapse order on reload. | No standalone delete command. Retain archived and previously missing IDs, disabled history and unreadable blocks. |
 | Creation and copies | #111, ce865c2. Share insertion order and duplication in core. Check pasted block IDs against live, archived and reserved identities even with history off. | Obsidian parses new content and provides instance IDs. |
 | Creation actions | #112, 4ce2d7a. Check the live ID before duplicating or inserting next to a rendered card. cardCreation.e2e.ts reproduced three cards from a repeated action. | Copy placement stays before the original. |
-| Split identity | fix/card-split-identity on #112. The first line edits the live card. Additional lines create open cards. Verify custom marks, history, relations and epic membership after a reload, with and without history. | No new standalone command. |
+| Split identity | Merged #113, c7c59eb. The first line edits the live card. Additional lines create open cards. Verify custom marks, history, relations and epic membership after a reload, with and without history. | No new standalone command. |
+| Live deletion | fix/live-deletion-targets on #114, bcf1409. A stale menu after a move deleted a neighboring card on the old code. Check the rendered ID before any save or collapse change. | Existing history for externally removed IDs survives unrelated edits. |
 
-**Next engineering action:** reconcile #111 onward. Continue section 1 with deletion and
-cleanup of card references. Preserve the distinction between plugin edits and external Markdown edits.
+**Next engineering action:** reconcile the parallel deletion, standalone movement and secretary branches.
+Verify desktop parity before expanding standalone command coverage.
 Keep standalone multi-file changes disabled.
 Real delivery and scheduled job checks remain separate and require explicit authorization.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.

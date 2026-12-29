@@ -42,7 +42,7 @@ export interface BoardModifiers {
   updateLane: (path: Path, lane: Lane) => void;
   archiveLane: (path: Path, id: string) => void;
   archiveLaneItems: (path: Path, id: string) => void;
-  deleteEntity: (path: Path) => void;
+  deleteEntity: (path: Path, id: string) => void;
   updateItem: (path: Path, item: Item) => void;
   archiveItem: (path: Path, id: string) => void;
   duplicateEntity: (path: Path, id: string) => void;
@@ -243,12 +243,9 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
     archiveLane: (path, id) => archiveList(path, id, true),
     archiveLaneItems: (path, id) => archiveList(path, id, false),
 
-    deleteEntity: (path: Path) => {
+    deleteEntity: (path, id) => {
       const board = stateManager.state;
-      const lane = board.children[path[0]];
-      const target = path.length === 1 ? lane : lane?.children[path[1]];
-      if (!target) return;
-      const children = deleteEntry(board.children, path, target.id);
+      const children = deleteEntry(board.children, path, id);
       if (children === board.children) return;
       stateManager.setState(() => {
         const next = { ...board, children };

@@ -88,3 +88,10 @@ that copy. Check the captured ID before copying or inserting next to a selected 
 Splitting formerly replaced every item and dropped the original identity.
 See `cardCreation.e2e.ts`, `cardHistory.test.ts` and `completionRules.test.ts` for the
 saved ID, custom status, history and epic and relation checks.
+
+## Resolved stale deletions and history loss
+
+An open card menu used to delete the card at the old position after another move.
+The rendered ID now accompanies card and list deletions. See `deleteTargets.e2e.ts`.
+Cleanup also used to discard history for cards already absent after a Markdown edit.
+See `deletion.test.ts` for reload and list collapse checks.

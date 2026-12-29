@@ -130,7 +130,7 @@ describe('card history', () => {
     editCard(stateManager, 0, 0, 'one edited');
     expect(view.data).toContain('kanban-starlane:history');
 
-    modifiers(stateManager).deleteEntity([0, 0]);
+    modifiers(stateManager).deleteEntity([0, 0], stateManager.state.children[0].children[0].id);
 
     expect(stateManager.state.data.history).toEqual({});
     expect(view.data).not.toContain('kanban-starlane:history');

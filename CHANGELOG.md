@@ -37,6 +37,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ### Fixed
+- An open delete menu can no longer remove a different card after a move. Editing a board preserves history left by earlier Markdown edits.
 - Splitting a card keeps its status, history, block ID, relations and epic membership on the first part.
 - Repeated clicks on Duplicate no longer copy the new card before the board refreshes.
 - Pasting cards into a list keeps existing block IDs unique even with card history disabled.
