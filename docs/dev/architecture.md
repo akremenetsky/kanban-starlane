@@ -248,3 +248,17 @@ The CLI and MCP pass a trusted policy, board snapshot, status command and clock 
 require the host. The adapter checks the grant and revision again before replacing
 a changed file. Only a matching recorded event can acknowledge a stale retry.
 See [local commands](standalone.md) for the result contract and storage limits.
+
+### Interrupted standalone writes
+
+A single board lock also journals the before and after revisions. The CLI and MCP
+use the same storage code. An optional session writer carries the journal token
+while it excludes other cooperating writers across the vault. A cooperating
+writer holds open handles and verifies ownership before cleanup.
+
+Recovery runs in a separate local process. While the journal still excludes
+ordinary writes, a second exclusive reservation serializes recovery attempts.
+The operator inspects the current revision and passes the journal token to release
+verified artifacts. Release never applies an edit. Replaying a pending command
+uses the usual authorization and revision checks. A committed operation without
+history still rejects the old revision. See the [operator procedure](standalone.md#inspect-an-interrupted-write).

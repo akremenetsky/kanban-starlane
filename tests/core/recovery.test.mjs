@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -172,3 +173,72 @@ for (const fault of [
     assert.deepEqual(await snapshot(), before);
   });
 }
+
+test('a live MCP writer blocks recovery and competing CLI writes until interrupted', async (t) => {
+  const f = await fixture(t);
+  const other = 'Other.md';
+  await writeFile(join(f.dir, other), source);
+  await writeFile(f.config, JSON.stringify({ ...f.policy, boards: [f.board, other] }));
+  const { action, ...args } = f.edit;
+  const child = spawn(
+    process.execPath,
+    ['--import', './tests/core/interrupt.mjs', 'packages/mcp/dist/index.js', f.config],
+    {
+      stdio: ['pipe', 'ignore', 'inherit', 'ipc'],
+      env: { ...process.env, TEST_BOARD: f.file, TEST_WRITE_FAULT: 'pause' },
+      timeout: 20000,
+    }
+  );
+  const stopped = once(child, 'exit');
+  const ready = once(child, 'message', { signal: globalThis.AbortSignal.timeout(10000) });
+  child.stdin.write(
+    JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name: action, arguments: args },
+    }) + '\n'
+  );
+  try {
+    assert.equal((await ready)[0], 'staged');
+    const record = JSON.parse(await readFile(f.lock, 'utf8'));
+    assert.equal(record.pid, child.pid);
+    assert.match(recover(f, record.token).stderr, /Writer may still be running/);
+    for (const board of [f.board, other]) {
+      const competing = spawnSync(
+        process.execPath,
+        ['packages/cli/dist/index.js', f.config, JSON.stringify({ ...f.edit, board })],
+        { encoding: 'utf8', timeout: 5000 }
+      );
+      assert.equal(competing.status, 1);
+      assert.match(competing.stderr, /EEXIST/);
+    }
+    assert.equal(await readFile(f.file, 'utf8'), source);
+    assert.equal(await readFile(join(f.dir, other), 'utf8'), source);
+    assert.equal(await readFile(f.writer, 'utf8'), record.token);
+  } finally {
+    child.kill('SIGKILL');
+    await stopped;
+  }
+  const report = success(recover(f));
+  assert.equal(report.state, 'pending');
+  assert.equal(success(recover(f, report.token)).released, true);
+  assert.equal((await command(f.config, f.edit)).outcome, 'applied');
+  assert.equal((await command(f.config, f.edit)).outcome, 'replayed');
+});
+
+test('post-rename recovery recognizes bytes without creating a history receipt', async (t) => {
+  const f = await fixture(t);
+  const disabled = source.replace(
+    '"kanban-starlane":"board"',
+    '"kanban-starlane":"board","card-history":false'
+  );
+  await writeFile(f.file, disabled);
+  f.edit.revision = (await command(f.config, { action: 'list', board: f.board })).revision;
+  assert.equal(f.fault('after').signal, 'SIGKILL');
+  const report = success(recover(f));
+  assert.equal(report.state, 'committed');
+  assert.equal(success(recover(f, report.token)).released, true);
+  await assert.rejects(command(f.config, f.edit), /Stale revision/);
+  assert.equal(await readFile(f.file, 'utf8'), disabled.replace('[ ] Write', '[x] Write'));
+});

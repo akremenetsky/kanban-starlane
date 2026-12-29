@@ -136,3 +136,12 @@ kills only its own child after the destination save or both saves, checks the
 guarded CLI refusal and reopens the same profile. It checks explicit recovery,
 one planning write and an unchanged destination. The normal drag tests cover
 the UI path. This probe does not simulate a machine losing power.
+
+## Standalone writer interruption
+
+Run `npm run test:core` to build the optional tools and run the Node tests.
+`tests/core/recovery.test.mjs` launches real CLI and MCP children against temporary
+copies. An isolated preload intercepts file operations in those children only. It
+can pause before rename, terminate the child on either side, or inject conflicting
+changes. The tests compare the board and remaining files after refusal, inspection,
+release and retry. No production fault switches or external agents are involved.
