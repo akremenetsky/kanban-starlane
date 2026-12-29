@@ -45,7 +45,7 @@ it('carries a chosen outcome across boards without rewriting last week or card l
   await expectEventually(async () => await carry.isDisplayed(), true);
   await carry.$('summary').click();
   await expectEventually(async () => (await carry.getText()).includes('Boards/Basic.md'), true);
-  expect(await carry.getText()).toContain('Boards/Work.md');
+  await expectEventually(async () => (await carry.getText()).includes('Boards/Work.md'), true);
   expect(await carry.getText()).not.toContain('Finished card');
   expect(await readFile(plan)).toBe(original);
   await carry.$('button').click();
@@ -59,7 +59,7 @@ it('carries a chosen outcome across boards without rewriting last week or card l
   await browser.executeObsidianCommand('kanban-starlane:pin-focus');
   const pane = browser.$(cls('week-summary'));
   await expectEventually(async () => (await pane.getText()).includes('Interviews'), true);
-  expect(await pane.getText()).toContain('0 / 2');
+  await expectEventually(() => pane.$(cls('week-count') + ' span').getText(), '0 / 2');
   await browser.$(cls('week-goal')).selectByAttribute('value', '');
   await expectEventually(async () => (await pane.getText()).includes('Interviews'), false);
   const saved = readPlanning(await readFile(plan), true);
