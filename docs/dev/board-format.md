@@ -194,7 +194,9 @@ Epics of the board, keyed by the block id of the epic card. One epic per line:
 
 `Archive` and `Complete` are always **written in English**. When reading, their
 translations in every bundled locale are also accepted, because obsidian-kanban wrote them
-in the UI language (so switching language used to break boards).
+in the UI language (so switching language used to break boards). The standalone reader
+also matches the plain heading text immediately after a thematic break and preserves
+the original spelling when editing other cards.
 
 ### Normalisation on save
 

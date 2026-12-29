@@ -86,11 +86,11 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Measured time | Merged #87, e78f263. feature/timer-reports on #86. timerReport.e2e.ts verifies 3 hours across two overlapping sessions and 2 hours after filtering on both desktop versions. Unit tests cover offsets, period clipping, broken events and zero versus missing. | Daily plan cards and additions only. No extrapolation from estimates or open timers. |
 | Clean first run | Merged #88, 4d9d9b2. freshBoard.e2e.ts verifies the automatic invitation, skip, reload, new board, list, card and completion in English and Russian on both desktop versions. | Only the user's board is created. No planning setup. |
 | Clean planning cycle | Merged #89, c42c1cd. freshPlanning.e2e.ts uses the full tour, goal, two new boards, timer, goal link, pinned week, daily baseline, completion, reopening, later addition, withdrawal and written review. English and Russian ran on both desktop versions. The report is read after an application restart. | Desktop only. No CLI, secretary or agent. |
-| Recommendation lifetime | #90, a374a4c. recommendations.e2e.ts reproduced stale ISO ordinal dates on an open board. Use the parsed instant for scheduling and rendering. Check missing, invalid, deleted and restored notes without touching the original on expiry. | Both desktop versions passed. |
-| Offline recommendations | fix/offline-provider-switch on #90. With Chromium offline on both desktop versions, create a goal, generate each provider prompt, replace the local advice at a shared timestamp and dismiss it. Compare the plan byte for byte after each provider. | Local fixtures only. External jobs and permissions are unverified. |
+| Recommendation lifetime | Merged #90, a374a4c. recommendations.e2e.ts reproduced stale ISO ordinal dates on an open board. Use the parsed instant for scheduling and rendering. Check missing, invalid, deleted and restored notes without touching the original on expiry. | Both desktop versions passed. |
+| Offline recommendations | Merged #91, e6e735a. With Chromium offline on both desktop versions, create a goal, generate each provider prompt, replace the local advice at a shared timestamp and dismiss it. Compare the plan byte for byte after each provider. | Local fixtures only. External jobs and permissions are unverified. |
+| Archive marker parity | fix/core-archive-markers. Compare all bundled archive translations, formatted headings and separator adjacency with the plugin. A CLI test refuses an archived write on a disposable copy. | Check translated completion markers next. |
 
-**Next engineering action:** reconcile the recommendation PRs starting at #90.
-Resume section 1 with fixture parity between plugin and standalone board operations.
+**Next engineering action:** compare completing lanes and multiline cards in both adapters.
 Real delivery and scheduled job checks remain separate and require explicit authorization.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
 #48 already contains #44 and #47.
