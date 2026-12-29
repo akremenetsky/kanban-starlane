@@ -44,3 +44,9 @@ failing to open when it embeds a missing note with markdown link syntax.
 Open views now use the validated ISO expiry instant even for week and ordinal dates.
 Dismissing advice no longer hides another source with the same publication time.
 Covered by `recommendation.test.ts` and `recommendations.e2e.ts`.
+
+## Resolved duplicate completion
+
+Two clicks before the next render could replace the neighboring card after a completion
+move. The handler checks the live card identity and mark before invoking Tasks and uses
+the current text. Covered by `quickActions.e2e.ts` and `completionRules.test.ts`.

@@ -4,7 +4,7 @@ import { visit } from 'unist-util-visit';
 import { parse } from 'yaml';
 
 import { blockidExtension, blockidFromMarkdown } from './blockId.js';
-import { statusEvent, statusTransition } from './cards.js';
+import { statusEvent, statusMark, statusTransition } from './cards.js';
 import { isRecordOfArrays, jsonBlock } from './jsonBlock.js';
 
 // Legacy files used UI translations. Parity tests check these against all bundled locales.
@@ -191,8 +191,11 @@ export function prepareStatusEdit(
   )
     throw Error('Invalid or ambiguous request');
   const [card] = matches;
-  if (card.archived || !['x', ' '].includes(card.mark) || /🔁|\[repeat::/i.test(card.text))
-    throw Error('Requires host integration');
+  const requestedMark = statusMark(cmd.done ? 'complete' : 'reopen', card.mark, {
+    kind: 'standalone',
+    archived: card.archived,
+    text: card.text,
+  });
   const tail = source.slice(footer);
   const settings =
     /^%% kanban-starlane:settings\r?\n\x60{3}\r?\n([\s\S]*?)\r?\n\x60{3}\r?\n%%\s*$/.exec(
@@ -227,7 +230,7 @@ export function prepareStatusEdit(
     'completion-destination' in options ? options['completion-destination'] : undefined;
   const transition = statusTransition({
     previous: card.mark,
-    mark: cmd.done ? 'x' : ' ',
+    mark: requestedMark,
     doneMarks: ['x'],
     lanes,
     destination: typeof destination === 'string' ? destination : undefined,

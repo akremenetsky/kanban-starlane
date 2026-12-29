@@ -1,3 +1,5 @@
+import type { StatusCommand } from './policy.js';
+
 /** Card sizes (estimation), smallest first. Written as a tag such as `#size/M`. */
 export const CARD_SIZES = ['XS', 'S', 'M', 'L', 'XL'] as const;
 export type CardSize = (typeof CARD_SIZES)[number];
@@ -56,6 +58,20 @@ export function completionDestination(
     !lanes.slice(index + 1).some((l) => l.title === name)
     ? index
     : -1;
+}
+
+type StatusHost =
+  { kind: 'standalone'; archived: boolean; text: string } | { kind: 'obsidian'; doneMark: string };
+
+/** Resolve an explicit ordinary action. The plugin handles Tasks cycles before this step. */
+export function statusMark(action: StatusCommand['action'], previous: string, host: StatusHost) {
+  if (
+    host.kind === 'standalone' &&
+    (host.archived || !['x', ' '].includes(previous) || /🔁|\[repeat::/i.test(host.text))
+  )
+    throw Error('Requires host integration');
+  if (action === 'reopen') return ' ';
+  return host.kind === 'obsidian' ? host.doneMark : 'x';
 }
 
 export type StatusTransition =

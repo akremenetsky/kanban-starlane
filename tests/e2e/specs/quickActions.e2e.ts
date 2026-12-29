@@ -71,6 +71,51 @@ describe('quick actions', function () {
     await expectEventually(async () => (await cardTitles(1))[0], 'Second card #tag');
   });
 
+  it('does not complete the next card on two deliveries of the same quick action', async () => {
+    const path = 'Boards/Repeated.md';
+    await browser.executeObsidian(async ({ app }, file) => {
+      await app.vault.create(
+        file,
+        [
+          '---',
+          'kanban-starlane: board',
+          '---',
+          '',
+          '## Open',
+          '',
+          '- [ ] First ^one',
+          '- [ ] Second ^two',
+          '',
+          '',
+          '## Finished',
+          '',
+          '**Complete**',
+          '',
+          '',
+          '%% kanban-starlane:settings',
+          '```',
+          '{"kanban-starlane":"board","completion-destination":"Finished"}',
+          '```',
+          '%%',
+        ].join('\n')
+      );
+    }, path);
+    await openBoard(path);
+    await expectEventually(() => cardTitles(0), ['First', 'Second']);
+
+    // Both deliveries use the handler captured before the board renders its new order.
+    await browser.execute(() => {
+      const target = document.querySelector<HTMLElement>('[data-action="done"]');
+      target.click();
+      target.click();
+    });
+    const saved = await waitForFile(path, (md) => md.includes('[x] First'));
+    expect(saved).toContain('[ ] Second ^two');
+    expect(saved.match(/"type":"checked"/g)).toHaveLength(1);
+    await expectEventually(() => cardTitles(0), ['Second']);
+    await expectEventually(() => cardTitles(1), ['First']);
+  });
+
   it('cannot move a card of the last list further, until a list is added', async function () {
     await openBoard(BOARD);
     const nextLane = async () => (await card(2, 'Finished card')).$('[data-action="next-lane"]');

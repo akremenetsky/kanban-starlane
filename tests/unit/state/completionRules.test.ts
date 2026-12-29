@@ -144,3 +144,47 @@ it('routes only the transition from a Tasks intermediate mark to alternate DONE'
     ['checked', 'D'],
   ]);
 });
+
+it('ignores a repeated action after a routed completion without replacing the next card', async () => {
+  const host = await loadBoard(readFixture('boards/completion-rules.md'));
+  const manager = host.stateManager;
+  const mods = getBoardModifiers(
+    host.view as unknown as Parameters<typeof getBoardModifiers>[0],
+    manager
+  );
+  const original = manager.state.children[0].children[1];
+  const click = () => toggleCardDone(manager, mods, original, [0, 1]);
+  click();
+  const first = host.toMarkdown();
+  click();
+  expect(host.toMarkdown()).toBe(first);
+  expect(manager.state.children[0].children[1].data.blockId).toBe('m7p2q1');
+});
+
+it('uses the live text and never asks Tasks to repeat a stale transition', async () => {
+  let calls = 0;
+  const host = await loadBoard(readFixture('boards/card-history.md'), {
+    plugins: {
+      'obsidian-tasks-plugin': {
+        apiV1: {
+          executeToggleTaskDoneCommand: (line: string) => {
+            calls++;
+            return line.replace('[ ]', '[x]');
+          },
+        },
+      },
+    },
+  });
+  const manager = host.stateManager;
+  const mods = getBoardModifiers(
+    host.view as unknown as Parameters<typeof getBoardModifiers>[0],
+    manager
+  );
+  const original = manager.state.children[0].children[0];
+  mods.updateItem([0, 0], manager.updateItemContent(original, 'Newer text'));
+  const click = () => toggleCardDone(manager, mods, original, [0, 0]);
+  click();
+  click();
+  expect(calls).toBe(1);
+  expect(host.toMarkdown()).toContain('[x] Newer text ^k3f9a2');
+});
