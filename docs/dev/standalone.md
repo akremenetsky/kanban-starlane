@@ -66,6 +66,15 @@ CLI and MCP status replies include `changed`, the current board `revision` and a
 
 Commands lock the file among cooperating CLI and MCP writers, validate the source revision,
 sync a temporary file, recheck the grant and source and replace the original by rename.
+Before staging a write, the adapter syncs a versioned journal in the existing
+`.starlane-lock` file next to the board. It records the local host and process, actor,
+request, before and after revisions and a random token. The token identifies the
+temporary file and any session writer reservation. Board text stays out of the journal.
+The adapter verifies lock ownership and staged contents before replacement and checks
+ownership before cleanup. A changed temporary file is left for manual inspection.
+Parent directories are synced on supported Unix filesystems. This does not guarantee
+power-loss recovery or coordinate independent copies.
+
 Existing history records support retry recognition. With history disabled the revision
 still protects stale writes but an operation cannot be recognized across revisions.
 After a crash, check for live writers and inspect the original and pending files before
