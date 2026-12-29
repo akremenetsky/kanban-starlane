@@ -105,8 +105,32 @@ test('MCP uses host policy, honors revocation and denies agent-supplied approval
   assert.equal(call('complete', approval).isError, true);
   assert.equal(await readFile(file, 'utf8'), modified);
   await writeFile(file, source);
-  assert.equal(JSON.parse(call('complete', approval).content[0].text).changed, true);
-  assert.equal(JSON.parse(call('complete', approval).content[0].text).changed, false);
+  const first = JSON.parse(call('complete', approval).content[0].text);
+  assert.equal(first.outcome, 'applied');
+  assert.equal(JSON.parse(call('complete', approval).content[0].text).outcome, 'replayed');
+  const reopen = { ...approval, action: 'reopen', revision: first.revision, operationId: 'a2' };
+  assert.equal(call('reopen', reopen).isError, true);
+  await writeFile(config, JSON.stringify({ ...policy, approval: reopen }));
+  assert.equal(call('complete', approval).isError, true);
+  const result = JSON.parse(call('reopen', { ...reopen, actor: 'spoof' }).content[0].text);
+  assert.equal(result.outcome, 'applied');
+  const saved = await readFile(file, 'utf8');
+  assert.equal(saved.match(/"actor":"hermes"/g).length, 2);
+  assert.ok(saved.includes('[ ] Write report'));
+  assert.deepEqual(await command(config, reopen), {
+    changed: false,
+    revision: result.revision,
+    outcome: 'replayed',
+  });
+  await writeFile(
+    config,
+    JSON.stringify({ ...policy, profile: 'autonomous', overrides: { complete: null } })
+  );
+  assert.equal(
+    call('complete', { ...approval, revision: result.revision, operationId: 'bad' }).isError,
+    true
+  );
+  assert.equal(await readFile(file, 'utf8'), saved);
   await writeFile(config, JSON.stringify({ ...policy, boards: [] }));
   assert.equal(call('list', { board: 'Board.md' }).isError, true);
   assert.equal(call('complete', approval).isError, true);
@@ -279,4 +303,25 @@ test('binds a command to its board, policy actor and clock and never treats list
   assert.equal(changed.source, disabled.source.replace('[ ] Write', '[x] Write'));
   assert.throws(() => apply(edit, { ...after, source: changed.source }), /Stale revision/);
   assert.equal(ticks, 1);
+});
+
+test('access to a linked view never authorizes edits to its source cards', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'sl-linked-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const config = join(dir, 'policy.json');
+  const board = 'Linked.md';
+  const linked = await readFile('tests/fixtures/boards/linked-lanes.md', 'utf8');
+  await mkdir(join(dir, 'Boards'));
+  await writeFile(join(dir, board), linked);
+  await writeFile(join(dir, 'Boards/Work.md'), source);
+  await writeFile(
+    config,
+    JSON.stringify({ vault: dir, actor: 'local', profile: 'autonomous', boards: [board] })
+  );
+  const { revision } = await command(config, { action: 'list', board });
+  const edit = { action: 'complete', board, revision, operationId: 'one', blockId: 'k3f9a2' };
+  await assert.rejects(command(config, edit), /Invalid or ambiguous request/);
+  await assert.rejects(command(config, { ...edit, board: 'Boards/Work.md' }), /Scope denied/);
+  assert.equal(await readFile(join(dir, board), 'utf8'), linked);
+  assert.equal(await readFile(join(dir, 'Boards/Work.md'), 'utf8'), source);
 });

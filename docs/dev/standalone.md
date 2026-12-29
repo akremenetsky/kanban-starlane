@@ -46,7 +46,10 @@ operation the user must put the exact request under `approval` in the protected 
 
 The adapter treats every write as proactive because a model cannot attest to direct user
 intent. Advisor and Assistant require confirmation. Autonomous permits ordinary status
-changes. Optional per-action overrides are allow, deny or confirm. Remove a board to revoke
+changes. Optional `overrides` keys are `list`, `complete` and `reopen`. Each value must be
+`allow`, `deny` or `confirm`. Only `allow` permits listing. A malformed override or unknown
+action key invalidates the policy. A grant on a linked view never grants access to
+a source board. Remove a board to revoke
 access. A policy file is not a sandbox. Do not give the agent unrestricted shell access,
 raw write access or control over the process arguments. Use a dedicated OS boundary.
 

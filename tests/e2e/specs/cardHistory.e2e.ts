@@ -38,7 +38,7 @@ describe('card history', function () {
     await browser.executeObsidian(({ app }) => app.workspace.leftSplit.expand());
   });
 
-  it('keeps a single attributed CLI completion after replay and a UI reopen', async () => {
+  it('agrees on completion, replay and reopening across CLI, MCP and Obsidian', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'starlane-offline-'));
     const board = 'Agent.md';
     const path = join(dir, board);
@@ -55,7 +55,24 @@ describe('card history', function () {
           { encoding: 'utf8' }
         )
       );
+    const agent = (action: string, args: object) => {
+      const response = JSON.parse(
+        execFileSync(process.execPath, ['packages/mcp/dist/index.js', policy], {
+          encoding: 'utf8',
+          input:
+            JSON.stringify({
+              jsonrpc: '2.0',
+              id: 1,
+              method: 'tools/call',
+              params: { name: action, arguments: { board, ...args } },
+            }) + '\n',
+        })
+      );
+      expect(response.result.isError).not.toBe(true);
+      return JSON.parse(response.result.content[0].text);
+    };
     let completed: string;
+    let reopened: string;
     try {
       await writeFile(path, source);
       await writeFile(
@@ -69,10 +86,27 @@ describe('card history', function () {
       );
       const { revision } = run({ action: 'list' });
       const edit = { action: 'complete', revision, blockId: 'k3f9a2', operationId: 'offline-1' };
-      expect(run(edit).changed).toBe(true);
+      const applied = run(edit);
+      expect(applied.outcome).toBe('applied');
       completed = await readDisk(path, 'utf8');
-      expect(run(edit).changed).toBe(false);
+      const args = { revision, blockId: edit.blockId, operationId: edit.operationId };
+      expect(agent('complete', args)).toEqual({
+        changed: false,
+        outcome: 'replayed',
+        revision: applied.revision,
+      });
       expect(await readDisk(path, 'utf8')).toBe(completed);
+      const undo = { revision: applied.revision, blockId: edit.blockId, operationId: 'offline-2' };
+      const result = agent('reopen', undo);
+      expect(result.outcome).toBe('applied');
+      reopened = await readDisk(path, 'utf8');
+      expect(run({ ...undo, action: 'reopen' })).toEqual({
+        changed: false,
+        outcome: 'replayed',
+        revision: result.revision,
+      });
+      expect(run(edit).outcome).toBe('replayed');
+      expect(await readDisk(path, 'utf8')).toBe(reopened);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -92,6 +126,16 @@ describe('card history', function () {
     await browser.$(cls('card-history-modal')).waitForExist({ reverse: true });
     await (await card(0, 'Write report')).$('input[type=checkbox]').click();
     const saved = await waitForFile(board, (md) => md.includes('"type":"unchecked"'));
+    // Only timestamps and tool attribution differ between a UI and MCP reopen.
+    const comparable = (md: string) =>
+      md
+        .replace(
+          /\{"at":"[^"]+","type":"unchecked"(?:,"actor":"Test secretary","operationId":"offline-2")?\}/g,
+          '{"type":"unchecked"}'
+        )
+        .trimEnd();
+    expect(reopened).toContain('"operationId":"offline-2"');
+    expect(comparable(saved)).toBe(comparable(reopened));
     expect(saved).toContain('[ ] Write report ^k3f9a2');
     expect(saved.match(/"operationId":"offline-1"/g)).toHaveLength(1);
     expect(saved).toContain(completed.match(/\{[^{}]*"operationId":"offline-1"[^{}]*\}/)[0]);

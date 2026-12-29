@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+  authorize,
   completionChange,
   jsonBlock,
   parseSizeTag,
@@ -46,4 +47,64 @@ test('completion selects a unique flagged list only on entry into a done status'
     mark: ' ',
     destination: -1,
   });
+});
+
+test('status policies bind trusted approval to each field and keep overrides in scope', () => {
+  const edit = {
+    board: 'Board.md',
+    blockId: 'id',
+    revision: 'r1',
+    operationId: 'one',
+    action: 'complete',
+  };
+  for (const profile of ['advisor', 'assistant', 'autonomous']) {
+    const base = { boards: [edit.board, 'Other.md'], profile, actor: 'local' };
+    if (profile === 'autonomous') authorize(base, edit);
+    else assert.throws(() => authorize(base, { ...edit, approval: edit, approved: true }));
+    const confirmed = {
+      ...base,
+      overrides: { complete: 'confirm', reopen: 'confirm' },
+      approval: edit,
+    };
+    authorize(confirmed, edit);
+    for (const patch of [
+      { board: 'Other.md' },
+      { action: 'reopen' },
+      { blockId: 'other' },
+      { operationId: 'two' },
+      { revision: 'r2' },
+    ])
+      assert.throws(() => authorize(confirmed, { ...edit, ...patch }), /Requires trusted approval/);
+    assert.throws(
+      () => authorize({ ...confirmed, overrides: { complete: 'deny' } }, edit),
+      /Operation denied/
+    );
+    const allowed = { ...base, overrides: { complete: 'allow' } };
+    authorize(allowed, edit);
+    assert.throws(() => authorize(allowed, { ...edit, board: 'Linked.md' }), /Scope denied/);
+  }
+});
+
+test('malformed overrides or blank operation IDs never fall back to autonomous writes', () => {
+  const policy = { boards: ['Board.md'], profile: 'autonomous', actor: 'local' };
+  const edit = {
+    board: 'Board.md',
+    blockId: 'one',
+    revision: 'r1',
+    operationId: 'op',
+    action: 'complete',
+  };
+  for (const overrides of [
+    null,
+    [],
+    false,
+    'deny',
+    { complete: null },
+    { complete: 'yes' },
+    { complet: 'deny' },
+  ]) {
+    assert.throws(() => authorize({ ...policy, overrides }, edit));
+  }
+  for (const field of ['blockId', 'operationId', 'revision'])
+    assert.throws(() => authorize(policy, { ...edit, [field]: '   ' }));
 });

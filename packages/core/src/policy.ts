@@ -31,6 +31,20 @@ export function authorize(policy: Policy, request: Request) {
   )
     throw Error('Scope denied');
   if (!['list', 'complete', 'reopen'].includes(request.action)) throw Error('Unsupported action');
+  // Never let a malformed restriction silently inherit an autonomous grant.
+  const overrides = policy.overrides;
+  if (
+    overrides !== undefined &&
+    (!overrides ||
+      typeof overrides !== 'object' ||
+      Array.isArray(overrides) ||
+      Object.entries(overrides).some(
+        ([action, access]) =>
+          !['list', 'complete', 'reopen'].includes(action) ||
+          !['allow', 'deny', 'confirm'].includes(access)
+      ))
+  )
+    throw Error('Invalid policy overrides');
   const access =
     policy.overrides?.[request.action] ??
     (request.action === 'list' || policy.profile === 'autonomous' ? 'allow' : 'confirm');
@@ -41,7 +55,7 @@ export function authorize(policy: Policy, request: Request) {
   }
   if (
     ![request.blockId, request.revision, request.operationId].every(
-      (v) => typeof v === 'string' && v.length > 0 && v.length <= 128
+      (v) => typeof v === 'string' && v.trim().length > 0 && v.length <= 128
     )
   )
     throw Error('Expected card, revision and operation ID');
