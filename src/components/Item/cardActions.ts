@@ -11,13 +11,19 @@ import { StateManager } from 'src/state/StateManager';
 import { BoardModifiers } from 'src/state/boardModifiers';
 import { linkCardTitleToNote, noteNameFromCardTitle } from 'src/state/noteFromCard';
 
+import { statusMark } from '../../../packages/core/src/cards';
+
 /** Checks or unchecks a card, through the Tasks plugin when it handles the line. */
 export function toggleCardDone(
   stateManager: StateManager,
   boardModifiers: BoardModifiers,
-  item: Item,
+  rendered: Item,
   path: Path
 ) {
+  // The first click may have moved the card before the view rendered the next order.
+  // Check before Tasks runs, since it can create a recurring successor.
+  const item = stateManager.state.children[path[0]]?.children[path[1]];
+  if (!item || item.id !== rendered.id || item.data.checkChar !== rendered.data.checkChar) return;
   const updates = toggleTask(stateManager.app, item, stateManager.file);
   if (updates) {
     const [itemStrings, checkChars, thisIndex] = updates;
@@ -34,13 +40,15 @@ export function toggleCardDone(
     return;
   }
 
+  const action = rendered.data.checkChar === ' ' ? 'complete' : 'reopen';
+  const mark = statusMark(action, item.data.checkChar, {
+    kind: 'obsidian',
+    doneMark: getTaskStatusDone(stateManager.app),
+  });
   boardModifiers.updateItem(
     path,
     update(item, {
-      data: {
-        checkChar: { $apply: (v) => (v === ' ' ? getTaskStatusDone(stateManager.app) : ' ') },
-        $toggle: ['checked'],
-      },
+      data: { checkChar: { $set: mark }, checked: { $set: mark !== ' ' } },
     })
   );
 }

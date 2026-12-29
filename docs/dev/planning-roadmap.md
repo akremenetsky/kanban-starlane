@@ -92,10 +92,10 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Completion marker parity | Merged #93, 7bbe975. Move a multiline card under all translated markers. Check nested lists, epics, history order, retry, descriptions and CRLF with the plugin. | No change to the serializer. |
 | Shared ID parser | Merged #94, 984b1d9. Multiline conflicts and duplicate IDs previously allowed wrong-target edits. The plugin and standalone reader share a micromark extension. Verify fenced code and refusal of custom Tasks marks. | Only unambiguous canonical IDs are writable. |
 | Metadata parity | Merged #95, f7230bd. standaloneMetadata.test.ts compares local completion, raw relations and epics, archive refusal, history failure, linked order and explicit legacy migration. See standalone.test.ts for canonical round trips, moves and reopen. | Characterization only. Linked transfers, custom Tasks execution and archive mutations still require the plugin. |
-| Status results | feature/status-outcomes. Bind the authorized actor and requested board to a versioned snapshot. Distinguish applied, unchanged and replayed results. Check conflicting IDs, stale retries, history disabled and clock use in commands.test.mjs. | No persistent receipt without a history event. |
+| Status results | #96, 83fb041. Bind the authorized actor and requested board to a versioned snapshot. Distinguish applied, unchanged and replayed results. Check conflicting IDs, stale retries, history disabled and clock use in commands.test.mjs. | No persistent receipt without a history event. |
+| Live status actions | fix/live-status-commands on #96. Share ordinary mark selection and standalone capability checks. Two synchronous quick actions used to replace a neighbor after a move. Check the live ID and mark before Tasks. Verify newer text survives. | UI identity is local to the current board instance. No new IDs in Markdown. |
 
-**Next engineering action:** share the ordinary complete/reopen decision with the UI.
-Check stale UI actions and compare simulated MCP and CLI commands against saved host results.
+**Next engineering action:** check trusted permissions and compare simulated MCP and CLI commands against saved host results.
 Real delivery and scheduled job checks remain separate and require explicit authorization.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
 #48 already contains #44 and #47.
