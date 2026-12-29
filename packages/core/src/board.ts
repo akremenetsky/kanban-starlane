@@ -1,7 +1,9 @@
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { toString } from 'mdast-util-to-string';
+import { visit } from 'unist-util-visit';
 import { parse } from 'yaml';
 
+import { blockidExtension, blockidFromMarkdown } from './blockId.js';
 import { statusEvent, statusTransition } from './cards.js';
 import { isRecordOfArrays, jsonBlock } from './jsonBlock.js';
 
@@ -81,7 +83,16 @@ export function readBoard(source: string) {
     beforeList = false,
     archived = false,
     footer = source.length;
-  const nodes = fromMarkdown(body).children;
+  const root = fromMarkdown(body, {
+    extensions: [blockidExtension()],
+    mdastExtensions: [blockidFromMarkdown()],
+  });
+  // A continuation or an unsupported list item can shadow an otherwise unique ID.
+  const counts = new Map<string, number>();
+  visit(root, 'blockid', (node) => {
+    counts.set(node.value, (counts.get(node.value) ?? 0) + 1);
+  });
+  const nodes = root.children;
   for (const [index, node] of nodes.entries()) {
     const offset = start + node.position!.start.offset!;
     const line = source.slice(offset, start + node.position!.end.offset!).split(/\r?\n/, 1)[0];
@@ -122,8 +133,13 @@ export function readBoard(source: string) {
       const text = source.slice(begin, start + entry.position!.end.offset!);
       const match = /^- \[([^\r\n])\](?: |$)/.exec(text);
       if (!match) continue;
+      const id = / \^([A-Za-z0-9-]+)$/.exec(text.split(/\r?\n/, 1)[0])?.[1];
+      const ids: string[] = [];
+      visit(entry, 'blockid', (node) => {
+        ids.push(node.value);
+      });
       cards.push({
-        id: / \^([A-Za-z0-9-]+)$/.exec(text.split(/\r?\n/, 1)[0])?.[1],
+        id: id && ids.length === 1 && ids[0] === id && counts.get(id) === 1 ? id : undefined,
         lane,
         archived,
         mark: match[1],

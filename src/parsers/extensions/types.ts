@@ -8,7 +8,7 @@ export type WrappedName = 'date' | 'dateLink' | 'time' | 'embedWikilink' | 'wiki
 /** Inline node types added by the board's micromark extensions. */
 export type InlineNodeName = WrappedName | 'hashtag' | 'blockid';
 
-type InlineTokenType = `${InlineNodeName}${'' | 'Marker' | 'Data' | 'Target'}`;
+type InlineTokenType = `${Exclude<InlineNodeName, 'blockid'>}${'' | 'Marker' | 'Data' | 'Target'}`;
 
 type TaskListTokenType =
   | 'taskListCheck'
@@ -31,10 +31,6 @@ export interface ValueNode extends Node {
 
 export interface TagNode extends ValueNode {
   type: 'hashtag';
-}
-
-export interface BlockIdNode extends ValueNode {
-  type: 'blockid';
 }
 
 export interface DateNode extends ValueNode {
@@ -68,7 +64,6 @@ export interface EmbedLinkNode extends Node, LinkedFileData {
 declare module 'mdast' {
   interface StaticPhrasingContentMap {
     kanbanTag: TagNode;
-    kanbanBlockId: BlockIdNode;
     kanbanDate: DateNode;
     kanbanTime: TimeNode;
     kanbanFile: FileNode;

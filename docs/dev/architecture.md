@@ -230,7 +230,7 @@ Paths passed to `moveEntity`/`insertEntity` are *slot* paths counted before remo
 
 The private npm workspace `packages/core` builds as ESM with TypeScript's ES2022 library
 and no host types. The plugin imports source modules so its esbuild bundle remains self-contained
-even before a standalone build. Card-size tags, estimates, completion-on-move policy and the
+even before a standalone build. The block ID tokenizer, card-size tags, estimates, completion-on-move policy and the
 lossless JSON block codec are shared. Obsidian resolves Tasks statuses and supplies file access.
 `npm run test:core` builds and runs the package in plain Node without the Vitest host shims.
 It runs as part of `npm run check`. See the [remaining extraction work](planning-roadmap.md).

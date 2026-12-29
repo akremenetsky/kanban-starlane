@@ -234,6 +234,13 @@ When separation is enabled, archiving an unfinished member no longer advances it
 or clears its blocks. Disabling it restores legacy counting. Neither setting rewrites
 checkboxes, list flags or prior events. Tasks status definitions remain runtime data.
 
+### Standalone card identity
+
+The standalone adapter requires a unique first-line block ID containing only ASCII letters,
+digits or hyphens. A second ID in a continuation or another occurrence in the Markdown
+tree makes that ID unavailable for standalone changes. Fenced code is literal.
+The plugin still reads existing cards as before. No IDs are assigned or repaired on read.
+
 ### Optional standalone status event metadata
 
 The [experimental standalone adapter](standalone.md) adds `actor` and `operationId` to
