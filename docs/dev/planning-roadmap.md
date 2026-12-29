@@ -84,10 +84,13 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Weekly checks | feature/week-attention on #84. Ten focused runs on both desktop versions cover inherited actions, a stale reading, a quiet epic, pinned editing and unchanged storage. Core cases cover the inclusive seven-day boundary and incomplete histories. | Epics only on planning-referenced boards. |
 | Card timers | #86, 480e953, feature/card-timers on merged #84–85. cardTimers.e2e.ts starts two cards and stops and restarts one from its footer on both desktop versions. Timer history survives a unit reload. | Only explicit stops finish intervals. Requires writable history. |
 | Measured time | Merged #87, e78f263. feature/timer-reports on #86. timerReport.e2e.ts verifies 3 hours across two overlapping sessions and 2 hours after filtering on both desktop versions. Unit tests cover offsets, period clipping, broken events and zero versus missing. | Daily plan cards and additions only. No extrapolation from estimates or open timers. |
-| Clean first run | feature/fresh-vault-onboarding on merged #86–87. freshBoard.e2e.ts verifies the automatic invitation, skip, reload, new board, list, card and completion in English and Russian on both desktop versions. | Only the user's board is created. No planning setup. |
+| Clean first run | #88, 4d9d9b2, feature/fresh-vault-onboarding on merged #86–87. freshBoard.e2e.ts verifies the automatic invitation, skip, reload, new board, list, card and completion in English and Russian on both desktop versions. | Only the user's board is created. No planning setup. |
+| Clean planning cycle | feature/fresh-planning-cycle on #88. freshPlanning.e2e.ts uses the full tour, goal, two new boards, timer, goal link, pinned week, daily baseline, completion, reopening, later addition, withdrawal and written review. English and Russian ran on both desktop versions. The report is read after an application restart. | Desktop only. No CLI, secretary or agent. |
 
-**Next engineering action:** reconcile the first-run PR and verify the section 5 planning
-cycle from an empty vault without a secretary, agent or CLI.
+**Next engineering action:** reconcile the clean vault PRs starting at #88. Continue
+section 6 with local recommendation expiry, malformed or missing notes, offline
+behavior and switching providers without losing planning data. Real delivery and
+scheduled job checks remain separate and require explicit authorization.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
 #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
@@ -226,8 +229,8 @@ fails explicitly without a partial write.
 - [x] Show median lead time for distinct cards completed in the period and count missing evidence.
 - [x] Surface open unarchived cards with seven days of inactivity at the review cutoff.
 - [x] Compare numeric and maintenance readings and show missing data explicitly.
-- [ ] Confirm all primary
-      flows work on a fresh vault without an agent or CLI.
+- [x] Confirm all primary flows work on a fresh desktop vault without an agent or CLI.
+      Run `E2E_VERSIONS=all npm run test:e2e:fresh` for both languages and first-run paths.
 
 ## 6. Secretary, onboarding and delivery
 

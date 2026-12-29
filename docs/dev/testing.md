@@ -53,6 +53,13 @@ rewrites them from the serializer output) and review the diff.
   after 60 days without commits; re-enable it in the Actions tab.
 - The vault is `tests/e2e/vaults/basic/`, copied fresh for each run. Call
   `resetWorkspace()` and `obsidianPage.resetVault()` in `beforeEach`.
+- Run `E2E_VERSIONS=all npm run test:e2e:fresh` to build the plugin and exercise
+  both first-run paths without building or launching the CLI or MCP. The only
+  other enabled community plugin is the WebdriverIO test driver. These specs
+  also run in the full suite. In each language, start with an empty vault,
+  skip or complete the tour, then use commands and visible controls to create
+  the notes. The planning path restarts Obsidian with the same vault before
+  inspecting the Markdown report. No planning data is seeded through the store.
 - First-run scenarios use `tests/e2e/freshVault.ts`. Reload a copy of the empty vault
   with Starlane disabled, check for absent notes and plugin data, then enable the
   built plugin. Wait for Obsidian to persist the enabled-plugin list before refreshing.

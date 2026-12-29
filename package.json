@@ -19,6 +19,7 @@
     "bump": "node scripts/version-bump.mjs && git add package.json manifest.json versions.json && npm run rlnotes",
     "test:update-fixtures": "UPDATE_FIXTURES=1 vitest run tests/unit/format/roundtrip.test.ts",
     "test:e2e": "npm run build:tools && npm run build && node scripts/e2e.mjs",
+    "test:e2e:fresh": "npm run build && node scripts/e2e.mjs --spec tests/e2e/specs/freshBoard.e2e.ts --spec tests/e2e/specs/freshPlanning.e2e.ts",
     "docs:install": "python3 -m venv .venv-docs && .venv-docs/bin/pip install -q -r requirements-docs.txt",
     "docs:serve": ".venv-docs/bin/zensical serve",
     "docs:build": ".venv-docs/bin/zensical build",
