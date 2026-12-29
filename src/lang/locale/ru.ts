@@ -180,6 +180,7 @@ const lang: Partial<Lang> = {
   'Open planning': 'Открыть планирование',
   Outcome: 'Результат',
   'Outside range': 'Вне нормы',
+  'Child goals': 'Дочерние цели',
   'Parent goal': 'Родительская цель',
   Paused: 'Приостановлена',
   Period: 'Период',

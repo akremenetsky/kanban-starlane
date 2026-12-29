@@ -14,7 +14,8 @@ import {
   reviewDay,
   startDay,
 } from '../../packages/core/src/planning';
-import { Goals, periods } from './Goals';
+import { periods } from './GoalEditor';
+import { Goals } from './Goals';
 import { Progress } from './Progress';
 import { Report } from './Report';
 import { Task, Week, WeeklyPane } from './Week';

@@ -98,6 +98,27 @@ function validateGoal(goal: Goal) {
   }
 }
 
+/** Index direct children in note order and exclude the edited subtree from parent choices. */
+export function goalHierarchy(goals: readonly Goal[]) {
+  const children = new Map<string, Goal[]>();
+  for (const goal of goals) {
+    if (goal.parentId === undefined) continue;
+    const siblings = children.get(goal.parentId);
+    if (siblings) siblings.push(goal);
+    else children.set(goal.parentId, [goal]);
+  }
+  function parentsFor(id?: string) {
+    if (id === undefined) return goals;
+    // Set iteration visits newly discovered descendants without recursion.
+    const excluded = new Set([id]);
+    for (const parent of excluded) {
+      for (const child of children.get(parent) ?? []) excluded.add(child.id);
+    }
+    return goals.filter((goal) => !excluded.has(goal.id));
+  }
+  return { children, parentsFor };
+}
+
 export function validateGoals(goals: readonly Goal[], areas: readonly Area[]) {
   const keys = new Set(areas.map((a) => a.id));
   if (keys.size !== areas.length || areas.some((a) => !a.id.trim() || !a.name.trim()))

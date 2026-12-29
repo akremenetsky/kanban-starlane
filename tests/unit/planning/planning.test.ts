@@ -5,6 +5,7 @@ import {
   type Goal,
   type PlannedCard,
   effectiveGoal,
+  goalHierarchy,
   goalProgress,
   localDay,
   period,
@@ -57,6 +58,17 @@ describe('calendar and hierarchy', () => {
   it('uses local calendar days across DST boundaries', () => {
     expect(localDay(Date.parse('2027-03-14T05:30:00Z'), 'America/Chicago')).toBe('2027-03-13');
     expect(localDay(Date.parse('2027-03-15T05:30:00Z'), 'America/Chicago')).toBe('2027-03-15');
+  });
+  it('keeps siblings eligible and excludes descendants regardless of note order', () => {
+    const child = { ...goal, id: 'b', parentId: 'a' };
+    const leaf = { ...goal, id: 'c', parentId: 'b' };
+    const sibling = { ...child, id: 'd' };
+    const goals = [leaf, child, sibling, goal];
+    const tree = goalHierarchy(goals);
+    expect(tree.children.get('a')).toEqual([child, sibling]);
+    expect(tree.parentsFor('a')).toEqual([]);
+    expect(tree.parentsFor('b')).toEqual([sibling, goal]);
+    expect(tree.parentsFor()).toEqual(goals);
   });
   it('rejects missing references, duplicate keys, cycles and malformed reviews', () => {
     const child = { ...goal, id: 'b', parentId: 'a' };

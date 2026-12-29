@@ -78,10 +78,11 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Numeric progress | #79, f43dc3b, 80 desktop runs passed. feature/numeric-goal-progress on main. numericProgress.e2e.ts on both versions verifies decreasing targets, 120% and −20% with bounded bars, the inclusive 15-point pace gap, distinct colors and no pace for open periods. | Display percentages round to one decimal place. The core keeps full precision. |
 | Dated readings | #80, d9c77ae, feature/goal-readings on #79. Six focused runs passed. goalReadings.e2e.ts checks equal target feedback, same-day corrections, units and unchanged storage order. | Sorting is display-only. |
 | Goal review | Merged #81, e3ba3c7, 84 desktop runs passed. fix/goal-review-scores on #80. goalReview.e2e.ts reproduced silently discarded scores and a status change resetting confidence, target and outcome. Both desktop versions preserve a zero score, reason, area and period on a dropped goal and show the saved values on reopen. Fourteen focused runs passed on the final change. | Scores are optional. A score requires a reason. |
-| Areas and periods | feature/goal-areas on merged #79–81. goalPeriods.e2e.ts checks the half-year default, a leap month override and a shared Product area on both desktop versions. | The note stores inclusive dates, not a preset. |
+| Areas and periods | #82, ef87642, feature/goal-areas on merged #79–81. goalPeriods.e2e.ts checks the half-year default, a leap month override and a shared Product area on both desktop versions. | The note stores inclusive dates, not a preset. |
+| Goal hierarchy | feature/goal-hierarchy on #82. goalHierarchy.e2e.ts exercises three levels, moving a subtree and independent child measurements. Core tests cover note order and cycle rejection. | No metric aggregation. |
 
-**Next engineering action:** reconcile feature/goal-areas and finish section 4 parent
-and child display and cycle checks. Keep child measurements separate.
+**Next engineering action:** reconcile the area and hierarchy PRs starting at #82.
+Continue section 5 with weekly outcomes across boards, manual rollover and inactive work.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
 #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
@@ -184,7 +185,7 @@ fails explicitly without a partial write.
 
 ## 4. Goals and periods
 
-- [ ] Agree and document the additive Markdown schema and sample files. Implement folder
+- [x] Agree and document the additive Markdown schema and sample files. Implement folder
       selection, reusable areas, period defaults and overrides, parent links and cycle checks.
 - [x] Deliver numeric goals, dated measurements, confidence, progress, applicable pace and
       manual review. Test negative direction, zero denominator, overshoot, custom boundaries,

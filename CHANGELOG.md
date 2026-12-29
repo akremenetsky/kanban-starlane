@@ -6,6 +6,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 ## Unreleased
 
 ### Added
+- See child goals and their statuses separately. The parent picker excludes all descendants.
 - Preview goal dates before saving and identify shared areas by color, icon and name.
 - List goal measurements newest first with units and explain when the target equals the baseline.
 - See numeric goal progress beyond 100% or below zero, with text and theme colors for linear pace.
@@ -30,6 +31,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ### Fixed
+- Open a blank goal form even when an existing goal has the ID `new`.
 - Preserve unsaved goal edits when changing status. Keep unset confidence blank and ask for a reason before saving a score, including zero.
 - Keep range goals without a unit when editing a measurement or review.
 - Label weekly progress in weeks meeting the target. Require positive whole numbers for weekly and cumulative event targets in the goal form.

@@ -10,6 +10,12 @@ do not read files, access the DOM, use the host clock or depend on Obsidian.
   for the calendar period containing the anchor. Custom periods start at the anchor and
   require an end. Open periods have no end. Week starts use Sunday 0 through Saturday 6,
   defaulting to Monday. Persist the chosen week start when evaluating weekly goals.
+- Each goal stores an `areaId` referencing a shared area with an ID, name, icon
+  and color. The optional `parentId` references a goal in the same note. Omit
+  it for roots. Neither relation changes the metric or period. See
+  `test-vault/Goal examples/Planning.md` for a populated version 1 note.
+  `goalHierarchy(goals)` indexes direct children in note order. Its
+  `parentsFor(id)` excludes the entire subtree before editing.
 - `validateGoals(goals, areas)` checks references, cycles, thresholds, measurement values
   and reviews. Resolve direct links before inherited links via `effectiveGoal`.
 - `measurementChanges(goals, period, today)` compares numeric and maintenance
