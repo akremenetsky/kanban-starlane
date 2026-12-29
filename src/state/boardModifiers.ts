@@ -6,18 +6,17 @@ import {
   insertEntity,
   prependEntities,
   removeEntity,
-  updateEntity,
   updateParentEntity,
 } from 'src/dnd/util/data';
 import { getTaskStatusDone } from 'src/integrations/tasks';
 import { Board, CardRelation, DataTypes, EpicColor, Item, Lane } from 'src/model/types';
 import { setCardSize } from 'src/parsers/cardSize';
 import { generateInstanceId } from 'src/shared/ids';
-import { moment } from 'src/shared/moment';
 import { KanbanView } from 'src/view/KanbanView';
 
 import { statusTransition } from '../../packages/core/src/cards';
 import { StateManager } from './StateManager';
+import { archiveSelection } from './archive';
 import { addToEpic, markEpic, removeFromEpic, setEpicColor, unmarkEpic } from './cardEpics';
 import { withBlockIds } from './cardHistory';
 import { moveBoardCard } from './cardMovement';
@@ -76,22 +75,30 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
       return edited;
     return moveBoardCard(edited, [path[0], path[1] + index], [transition.destination, 0]);
   }
-  const appendArchiveDate = (item: Item) => {
-    const archiveDateFormat = stateManager.getSetting('archive-date-format');
-    const archiveDateSeparator = stateManager.getSetting('archive-date-separator');
-    const archiveDateAfterTitle = stateManager.getSetting('append-archive-date');
-
-    const newTitle = [moment().format(archiveDateFormat)];
-
-    if (archiveDateSeparator) newTitle.push(archiveDateSeparator);
-
-    newTitle.push(item.data.titleRaw);
-
-    if (archiveDateAfterTitle) newTitle.reverse();
-
-    const titleRaw = newTitle.join(' ');
-    return stateManager.updateItemContent(item, titleRaw);
-  };
+  function archiveList(path: Path, remove: boolean) {
+    stateManager.setState((board) => {
+      const index = path[0];
+      const lane = board.children[index];
+      if (!lane) return board;
+      const next = archiveSelection(stateManager, board, {
+        kind: 'lane',
+        lane: index,
+        id: lane.id,
+        remove,
+      });
+      if (!remove || next === board) return next;
+      const collapse = view.getViewState('list-collapse');
+      const withoutLane = (values: boolean[]) => {
+        const result = [...values];
+        result.splice(index, 1);
+        return result;
+      };
+      view.setViewState('list-collapse', undefined, withoutLane);
+      return update<Board>(next, {
+        data: { settings: { 'list-collapse': { $set: withoutLane(collapse) } } },
+      });
+    });
+  }
 
   return {
     setTimer: (item, running) => {
@@ -210,65 +217,8 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
       }
     },
 
-    archiveLane: (path: Path) => {
-      stateManager.setState((boardData) => {
-        const lane = getEntityFromPath<Lane>(boardData, path);
-        const items = lane.children;
-
-        try {
-          const collapseState = view.getViewState('list-collapse');
-          const op = (collapseState: boolean[]) => {
-            const newState = [...collapseState];
-            newState.splice(path.last(), 1);
-            return newState;
-          };
-          view.setViewState('list-collapse', undefined, op);
-
-          return update<Board>(removeEntity(boardData, path), {
-            data: {
-              settings: { 'list-collapse': { $set: op(collapseState) } },
-              archive: {
-                $unshift: stateManager.getSetting('archive-with-date')
-                  ? items.map(appendArchiveDate)
-                  : items,
-              },
-            },
-          });
-        } catch (e) {
-          stateManager.setError(e);
-          return boardData;
-        }
-      });
-    },
-
-    archiveLaneItems: (path: Path) => {
-      stateManager.setState((boardData) => {
-        const lane = getEntityFromPath<Lane>(boardData, path);
-        const items = lane.children;
-
-        try {
-          return update(
-            updateEntity(boardData, path, {
-              children: {
-                $set: [],
-              },
-            }),
-            {
-              data: {
-                archive: {
-                  $unshift: stateManager.getSetting('archive-with-date')
-                    ? items.map(appendArchiveDate)
-                    : items,
-                },
-              },
-            }
-          );
-        } catch (e) {
-          stateManager.setError(e);
-          return boardData;
-        }
-      });
-    },
+    archiveLane: (path) => archiveList(path, true),
+    archiveLaneItems: (path) => archiveList(path, false),
 
     deleteEntity: (path: Path) => {
       stateManager.setState((boardData) => {
@@ -298,23 +248,12 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
       });
     },
 
-    archiveItem: (path: Path) => {
-      stateManager.setState((boardData) => {
-        const item = getEntityFromPath<Item>(boardData, path);
-        try {
-          return update(removeEntity(boardData, path), {
-            data: {
-              archive: {
-                $push: [
-                  stateManager.getSetting('archive-with-date') ? appendArchiveDate(item) : item,
-                ],
-              },
-            },
-          });
-        } catch (e) {
-          stateManager.setError(e);
-          return boardData;
-        }
+    archiveItem: ([lane, index]) => {
+      stateManager.setState((board) => {
+        const item = board.children[lane]?.children[index];
+        return item
+          ? archiveSelection(stateManager, board, { kind: 'card', lane, index, id: item.id })
+          : board;
       });
     },
 

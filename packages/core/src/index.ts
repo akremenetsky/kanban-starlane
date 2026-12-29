@@ -6,3 +6,4 @@ export * from './session.js';
 export * from './statusCommand.js';
 export * from './history.js';
 export * from './movement.js';
+export * from './archive.js';
