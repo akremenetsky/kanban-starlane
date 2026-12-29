@@ -26,6 +26,11 @@ describe('recommendation note', () => {
     expect(readRecommendation(source, scope, now - 1)).toBeUndefined();
     expect(readRecommendation(source, scope, Date.parse(end))).toBeUndefined();
   });
+  it('uses the validated instant for expiry even for ISO week dates', () => {
+    const weekly = source.replace(end, '2027-W02-5T18:00:00Z');
+    expect(readRecommendation(weekly, scope, now)).toMatchObject({ expiresAt: Date.parse(end) });
+    expect(readRecommendation(weekly, scope, Date.parse(end))).toBeUndefined();
+  });
   it('rejects malformed notes and ambiguous scopes', () => {
     for (const invalid of [
       source.replace('Hermes', ''),

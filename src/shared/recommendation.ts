@@ -5,6 +5,7 @@ export interface RecommendationData {
   scope: string;
   updated: string;
   expires: string;
+  expiresAt: number;
   body: string;
 }
 
@@ -33,13 +34,9 @@ export function readRecommendation(
   const source = fields.get('source'),
     updated = fields.get('updated'),
     expires = fields.get('expires');
-  if (
-    !source ||
-    !updated ||
-    !expires ||
-    fields.get('scope') !== scope ||
-    !(instant(updated) <= now && instant(expires) > now)
-  )
-    return;
-  return { source, scope, updated, expires, body };
+  if (!source || !updated || !expires || fields.get('scope') !== scope) return;
+  // The browser cannot parse every ISO date accepted by Moment.
+  const expiresAt = instant(expires);
+  if (!(instant(updated) <= now && expiresAt > now)) return;
+  return { source, scope, updated, expires, expiresAt, body };
 }
