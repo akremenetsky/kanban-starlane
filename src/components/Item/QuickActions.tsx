@@ -32,6 +32,7 @@ interface QuickActionsProps {
   showMenu: (e: MouseEvent) => void;
   /** From the board being viewed, also for cards of linked boards. */
   actions: QuickAction[];
+  running: boolean;
   canMoveToNextLane: boolean;
 }
 
@@ -45,10 +46,22 @@ interface ActionButton {
 
 function actionButton(
   action: QuickAction,
-  { item, path, stateManager, boardModifiers, canMoveToNextLane }: QuickActionsProps,
+  { item, path, stateManager, boardModifiers, canMoveToNextLane, running }: QuickActionsProps,
   focus?: boolean
 ): ActionButton | null {
   switch (action) {
+    case 'timer':
+      if (
+        stateManager.getSetting('card-history') === false ||
+        stateManager.state.data.historyRaw !== undefined
+      )
+        return null;
+      return {
+        icon: running ? 'lucide-square' : 'lucide-timer',
+        label: running ? t('Stop timer') : t('Start timer'),
+        pressed: running,
+        run: () => boardModifiers.setTimer(item, !running),
+      };
     case 'done': {
       const done =
         stateManager.state.data.doneMarks?.includes(item.data.checkChar) ?? item.data.checked;

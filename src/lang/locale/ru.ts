@@ -206,6 +206,11 @@ const lang: Partial<Lang> = {
   'Epics without recorded activity for 7 days or more':
     'Эпики без зарегистрированной активности 7 дней и дольше',
   'No measurement yet': 'Замеров пока нет',
+  Timer: 'Таймер',
+  'Start timer': 'Запустить таймер',
+  'Stop timer': 'Остановить таймер',
+  'Timer started': 'Таймер запущен',
+  'Timer stopped': 'Таймер остановлен',
   'Reconsider last week': 'Пересмотреть прошлую неделю',
   'Reference date': 'Опорная дата',
   'Remove direct link': 'Убрать прямую связь',

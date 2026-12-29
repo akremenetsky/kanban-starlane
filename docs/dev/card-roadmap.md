@@ -106,7 +106,7 @@ Each step is a separate PR from `main`. Steps 1–3 need no new syntax in board 
       Added from the card menu (*Epic* submenu), the *Epic* quick action and the epic popovers.
       Making a sized card an epic removes its size tag; lane totals skip epics. *Epics*
       switches it all off.
-- [ ] **7. Timers.** Per-card start/stop from the panel and the footer chip. Several timers may
+- [x] **7. Timers.** Per-card start/stop from the panel and the footer chip. Several timers may
       run at once (independent cards need no coordination, so this is also the simplest).
       Finished intervals go to card history.
 - [ ] **8. Relations across boards.** Built on `plugin.retainBoard` like linked lanes.

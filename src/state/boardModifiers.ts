@@ -22,10 +22,12 @@ import { StateManager } from './StateManager';
 import { addToEpic, markEpic, removeFromEpic, setEpicColor, unmarkEpic } from './cardEpics';
 import { withBlockIds } from './cardHistory';
 import { RelationKind, addRelation, removeRelation } from './cardRelations';
+import { setCardTimer } from './cardTimer';
 import { followLaneRename } from './linkedLanes';
 
 export interface BoardModifiers {
   /** Resolve a live card by identity, allocating a block ID only on explicit request. */
+  setTimer: (item: Item, running: boolean) => void;
   ensureCardId: (item: Item) => string | undefined;
   appendItems: (path: Path, items: Item[]) => void;
   prependItems: (path: Path, items: Item[]) => void;
@@ -91,6 +93,12 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
   };
 
   return {
+    setTimer: (item, running) => {
+      if (stateManager.hasError() || stateManager.getSetting('card-history') === false) return;
+      const current = stateManager.state;
+      const next = setCardTimer(current, item, running);
+      if (next !== current) stateManager.setState(next);
+    },
     ensureCardId: (item: Item) => {
       const current = stateManager.state;
       if (

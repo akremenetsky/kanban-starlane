@@ -70,7 +70,11 @@ describe('compileSettings', () => {
     const actions = (value: unknown) =>
       compileSettings([{ 'quick-actions': value as never }], {}, defaults)['quick-actions'];
 
-    expect(actions(['timer', 'date', 'done', 'date'])).toEqual(['done', 'date']);
+    expect(actions(['unknown', 'timer', 'date', 'done', 'date'])).toEqual([
+      'done',
+      'date',
+      'timer',
+    ]);
     expect(
       actions(['duplicate', 'archive', 'note', 'move-to-lane', 'next-lane', 'date', 'done'])
     ).toEqual(['done', 'date', 'next-lane', 'move-to-lane', 'note']);

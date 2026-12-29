@@ -20,6 +20,10 @@ function describeAction(event: CardEvent): string {
   switch (event.type) {
     case 'created':
       return `${t('Created in list')} ${quoted(event.lane)}`;
+    case 'timer-start':
+      return t('Timer started');
+    case 'timer-stop':
+      return t('Timer stopped');
     case 'edited':
       return t('Edited');
     case 'moved': {

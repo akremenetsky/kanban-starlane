@@ -82,9 +82,10 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Goal hierarchy | Merged #83, 0fb3d91. 88 desktop runs passed. feature/goal-hierarchy on #82. goalHierarchy.e2e.ts exercises three levels, moving a subtree and independent child measurements. Core tests cover note order and cycle rejection. | No metric aggregation. |
 | Weekly rollover | #84, a0ba204, feature/weekly-rollover on merged #82–83. weeklyRollover.e2e.ts covers two owners sharing a title and block ID, completion filtering, an unchanged previous plan and optional outcome goals in the pinned pane. | Merge only matching result and goal. Never copy card links. |
 | Weekly checks | feature/week-attention on #84. Ten focused runs on both desktop versions cover inherited actions, a stale reading, a quiet epic, pinned editing and unchanged storage. Core cases cover the inclusive seven-day boundary and incomplete histories. | Epics only on planning-referenced boards. |
+| Card timers | feature/card-timers on merged #84–85. cardTimers.e2e.ts starts two cards and stops and restarts one from its footer on both desktop versions. Timer history survives a unit reload. | Only explicit stops finish intervals. Requires writable history. |
 
-**Next engineering action:** reconcile the weekly PRs starting at #84. Continue section 5
-with measured time. Review the timer roadmap before reporting measured hours.
+**Next engineering action:** reconcile feature/card-timers and integrate measured time in Review.
+Use the union of completed intervals and keep missing evidence separate from zero.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
 #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.

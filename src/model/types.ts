@@ -123,7 +123,15 @@ export interface ErrorReport {
 
 /** What happened to a card. Lane titles are stored as they were at that moment. */
 export type CardEventType =
-  'created' | 'edited' | 'moved' | 'checked' | 'unchecked' | 'archived' | 'restored';
+  | 'created'
+  | 'edited'
+  | 'moved'
+  | 'checked'
+  | 'unchecked'
+  | 'archived'
+  | 'restored'
+  | 'timer-start'
+  | 'timer-stop';
 
 export interface CardEvent {
   /** Local time with UTC offset, e.g. `2026-09-26T10:31:05+03:00`. */

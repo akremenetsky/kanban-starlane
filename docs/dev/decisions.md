@@ -3,6 +3,16 @@
 Short records of decisions that shape the project. Newest first. Add an entry when a
 decision is not obvious from the code (format changes, dependencies, trade-offs).
 
+## 2026-12-29 — Card timers use history
+
+An explicit start persists immediately, including across restarts. A stop closes
+the most recent unmatched start. Other events never stop a timer. A repeated
+start in imported history supersedes the earlier start and flags incomplete
+evidence. Invalid timestamps and unmatched stops do not produce elapsed time.
+Each card owns its events. Keep timer controls unavailable when recording is
+disabled or the history block is unreadable. Existing versions retain unknown
+event types. No new board block or background writes are needed.
+
 ## 2026-12-28 — Recover planning links separately
 
 After a confirmed transfer, the two boards already contain the intended result. Retrying

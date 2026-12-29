@@ -203,6 +203,11 @@ const en = {
   'Epics without recorded activity for 7 days or more':
     'Epics without recorded activity for 7 days or more',
   'No measurement yet': 'No measurement yet',
+  Timer: 'Timer',
+  'Start timer': 'Start timer',
+  'Stop timer': 'Stop timer',
+  'Timer started': 'Timer started',
+  'Timer stopped': 'Timer stopped',
   'Reconsider last week': 'Reconsider last week',
   'Reference date': 'Reference date',
   'Remove direct link': 'Remove direct link',

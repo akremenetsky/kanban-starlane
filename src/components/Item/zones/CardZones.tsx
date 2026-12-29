@@ -37,7 +37,7 @@ function Chip({
     </>
   );
 
-  if (!chip.popover) {
+  if (!chip.popover && !chip.activate) {
     return (
       <span
         className={className}
@@ -61,18 +61,19 @@ function Chip({
         data-chip={chip.id}
         data-ignore-drag={true}
         aria-label={chip.tooltip}
-        aria-expanded={!!anchor}
+        aria-expanded={chip.popover ? !!anchor : undefined}
         // A double click on the card body starts editing; on a chip it is just two clicks.
         onDblClick={(e) => e.stopPropagation()}
         onClick={(e) => {
           e.stopPropagation();
-          if (select) select();
+          if (chip.activate) chip.activate();
+          else if (select) select();
           else setAnchor(anchor ? null : e.currentTarget);
         }}
       >
         {content}
       </button>
-      {anchor && (
+      {anchor && chip.popover && (
         <ChipPopover anchor={anchor} onClose={close}>
           {chip.popover(close)}
         </ChipPopover>
