@@ -1,7 +1,6 @@
 import update from 'immutability-helper';
 import { Menu, TFolder } from 'obsidian';
 import { Path } from 'src/dnd/types';
-import { moveEntity } from 'src/dnd/util/data';
 import { getTaskStatusDone, toggleTask } from 'src/integrations/tasks';
 import { applyTemplate } from 'src/integrations/templates';
 import { t } from 'src/lang/helpers';
@@ -53,15 +52,14 @@ export function toggleCardDone(
   );
 }
 
-/** Moves a card to the top of another lane of its board. */
-export function moveCardToLane(stateManager: StateManager, path: Path, laneIndex: number) {
-  // A list may have gone since the button was drawn.
-  if (path[0] === laneIndex || !stateManager.state.children[laneIndex]) return;
-  stateManager.setState((board) => moveEntity(board, path, [laneIndex, 0]));
-}
-
 /** Adds one item per lane of the card's board; picking one moves the card there. */
-export function addMoveToLaneItems(menu: Menu, stateManager: StateManager, path: Path) {
+export function addMoveToLaneItems(
+  menu: Menu,
+  stateManager: StateManager,
+  modifiers: BoardModifiers,
+  card: Item,
+  path: Path
+) {
   const lanes = stateManager.state.children;
   if (lanes.length <= 1) return;
   lanes.forEach((lane, i) =>
@@ -70,7 +68,7 @@ export function addMoveToLaneItems(menu: Menu, stateManager: StateManager, path:
         .setIcon('lucide-square-kanban')
         .setChecked(path[0] === i)
         .setTitle(lane.data.title)
-        .onClick(() => moveCardToLane(stateManager, path, i))
+        .onClick(() => modifiers.moveItemToLane(card, path, lane, 'top'))
     )
   );
 }

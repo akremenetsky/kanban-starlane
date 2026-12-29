@@ -188,3 +188,35 @@ it('uses the live text and never asks Tasks to repeat a stale transition', async
   expect(calls).toBe(1);
   expect(host.toMarkdown()).toContain('[x] Newer text ^k3f9a2');
 });
+
+it('identifies the menu destination after reordering and ignores deleted targets and stale marks', async () => {
+  const { stateManager: m, view } = await loadBoard(
+    board(
+      'kanban-starlane: board',
+      '## Open\n\n- [ ] Send ^orig01\n\n## Shipped\n\n**Complete**\n\n## Done'
+    )
+  );
+  const mods = getBoardModifiers(view as unknown as Parameters<typeof getBoardModifiers>[0], m);
+  const [open, shipped, done] = m.state.children;
+  const item = open.children[0];
+  m.setState((b) => ({ ...b, children: [open, done, shipped] }));
+  mods.moveItemToLane(item, [0, 0], { ...shipped, id: 'removed' }, 'top');
+  mods.moveItemToLane({ ...item, data: { ...item.data, checkChar: 'x' } }, [0, 0], shipped, 'top');
+  expect(m.state.children[0].children[0].id).toBe(item.id);
+  mods.moveItemToLane(item, [0, 0], shipped, 'top');
+  const moved = m.state.children[2].children[0];
+  expect(moved.id).toBe(item.id);
+  expect(moved.data.checkChar).toBe('x');
+  mods.moveItemToLane(moved, [2, 0], done, 'bottom');
+  expect(m.state.children[1].children[0].data).toMatchObject({
+    checked: false,
+    checkChar: ' ',
+    blockId: 'orig01',
+  });
+  expect(m.state.data.history.orig01.map((e) => e.type)).toEqual([
+    'moved',
+    'checked',
+    'moved',
+    'unchecked',
+  ]);
+});

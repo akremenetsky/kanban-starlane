@@ -21,6 +21,15 @@ Hover a card to show its quick action panel in the top-right corner: by default 
 done**, **Add or change date**, **Move to next list** and `⋮`, which opens the card menu (as
 does a right-click). Choose the buttons in [Quick actions](../settings/quick-actions.md).
 
+## Moving between lists
+
+Moving a card into a list that marks cards complete checks it. Moving it back to a regular
+list reopens it. The list setting controls this even if the list has a different name.
+Reordering within a list leaves the status alone.
+
+Drag to choose the position. The card menu and quick actions put the card at the top.
+Changing the list in table view puts it at the bottom.
+
 ## Card timers
 
 Choose **Start timer** from the card menu or enable **Timer** in Quick actions.

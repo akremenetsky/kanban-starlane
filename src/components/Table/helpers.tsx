@@ -148,8 +148,8 @@ export const baseColumns = (sizing: Record<string, number>): ColumnDef<TableItem
   columnHelper.accessor((row) => row.lane.data.title, {
     id: 'lane',
     cell: (info) => {
-      const { lane, path } = info.row.original;
-      return <LaneCell lane={lane} path={path} />;
+      const { item, lane, path } = info.row.original;
+      return <LaneCell item={item} lane={lane} path={path} />;
     },
     header: () => t('List'),
     sortingFn: (a, b, id) => {
