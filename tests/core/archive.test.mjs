@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { archiveCards } from '../../packages/core/dist/index.js';
+import { archiveCards, restoreCard } from '../../packages/core/dist/index.js';
 
 const open = { id: 'a', data: { checkChar: ' ' } };
 const done = { id: 'b', data: { checkChar: 'D' } };
@@ -43,4 +43,50 @@ test('stale targets never invoke the timestamp adapter', () => {
       undefined
     );
   }
+});
+
+const archived = {
+  id: 'hidden',
+  data: { checkChar: '/', blockId: 'keep', titleRaw: '2026-12-29 | Same' },
+};
+const board = { id: 'owner.md', children: lanes, data: { archive: [...archive, archived] } };
+const request = { boardId: board.id, card: { blockId: 'keep' }, laneId: 'finished', slot: 0 };
+
+test('restoring to a completing lane leaves the archived item and its dates intact', () => {
+  const restored = restoreCard(board, request);
+  assert.equal(restored.lanes[1].children[0], archived);
+  assert.deepEqual(restored.lanes[1].children, [archived, other]);
+  assert.equal(restored.lanes[0], lanes[0]);
+  assert.deepEqual(restored.archive, archive);
+  assert.deepEqual(board.data.archive, [...archive, archived]);
+  assert.equal(
+    restoreCard(
+      { ...board, children: restored.lanes, data: { archive: restored.archive } },
+      request
+    ),
+    undefined
+  );
+  const withoutBlock = restoreCard(board, { ...request, card: { instanceId: 'old' }, slot: 1 });
+  assert.equal(withoutBlock.lanes[1].children[1], archive[0]);
+});
+
+test('restore rejects stale ownership, ambiguous IDs, missing cards and invalid slots', () => {
+  for (const change of [
+    { boardId: 'display.md' },
+    { laneId: 'gone' },
+    { slot: -1 },
+    { slot: 1.5 },
+    { slot: 2 },
+    { card: { blockId: 'missing' } },
+    { card: { blockId: 'keep', instanceId: 'old' } },
+  ])
+    assert.equal(restoreCard(board, { ...request, ...change }), undefined);
+  const copy = { ...archived, id: 'copy' };
+  for (const conflict of [
+    { ...board, data: { archive: [archived, copy] } },
+    { ...board, children: [...lanes, lanes[1]] },
+    { ...board, children: [...lanes, { id: 'extra', data: {}, children: [copy] }] },
+    { ...board, data: { archive: [archived, { ...archived, data: { checkChar: 'x' } }] } },
+  ])
+    assert.equal(restoreCard(conflict, request), undefined);
 });

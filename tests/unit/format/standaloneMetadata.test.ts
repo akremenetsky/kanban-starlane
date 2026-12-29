@@ -3,6 +3,7 @@ import { convertLegacyBoard } from 'src/parsers/legacy';
 import { getBoardModifiers } from 'src/state/boardModifiers';
 import { describe, expect, it } from 'vitest';
 
+import { restoreCard } from '../../../packages/core/src/archive';
 import { changeStatus, readBoard } from '../../../packages/core/src/board';
 import { readFixture } from '../../setup/fixtures';
 import { loadBoard } from '../../setup/harness';
@@ -91,5 +92,30 @@ describe('standalone metadata preservation', () => {
     const next = await loadBoard(saved);
     expect(next.board.data.relations).toEqual(host.board.data.relations);
     expect(next.toMarkdown()).toBe(saved);
+
+    const result = restoreCard(next.board, {
+      boardId: next.board.id,
+      card: { blockId: request.blockId },
+      laneId: next.board.children[1].id,
+      slot: 0,
+    });
+    expect(result).toBeDefined();
+    next.stateManager.setState((b) => ({
+      ...b,
+      children: result.lanes,
+      data: { ...b.data, archive: result.archive },
+    }));
+    const restored = await loadBoard(next.toMarkdown());
+    expect(restored.board.children[1].children[0].data).toMatchObject({
+      blockId: request.blockId,
+      checkChar: ' ',
+      titleRaw: 'Export to CSV',
+    });
+    expect(restored.board.data.relations).toEqual(host.board.data.relations);
+    expect(restored.board.data.history[request.blockId].map((e) => e.type)).toEqual([
+      'archived',
+      'restored',
+    ]);
+    expect(restored.toMarkdown()).toBe(next.toMarkdown());
   });
 });

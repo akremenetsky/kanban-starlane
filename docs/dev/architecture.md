@@ -243,6 +243,18 @@ Automatic routing passes the already resolved card. Linked display order stays w
 Both adapters use `cardEvents` for matched snapshots. The plugin matches identities and
 coalesces edits. Standalone attaches the actor and stores the retry ID on the status event.
 
+### Archiving and restoration
+
+Core `archiveCards` appends individual and completed cards and prepends whole lists.
+The host supplies Tasks status classification, date formatting and list collapse state.
+UI actions pass the rendered ID to protect neighbors against delayed delivery.
+
+`restoreCard` accepts an owning board snapshot, a block ID or live instance ID, and a
+destination lane ID and slot. It returns replacement collections only for an unambiguous
+match. Keep archive dates as part of the text. Restoring into a completing lane preserves
+the original mark. The caller owns history comparison and persistence. Only tests call
+restore today. There is no new command, file format or standalone write capability.
+
 ### Complete and reopen
 
 An ordinary status edit uses `statusMark`, `statusTransition` and `statusEvent` in the core.
