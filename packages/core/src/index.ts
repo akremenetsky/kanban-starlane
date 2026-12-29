@@ -8,3 +8,4 @@ export * from './history.js';
 export * from './movement.js';
 export * from './archive.js';
 export * from './creation.js';
+export * from './deletion.js';
