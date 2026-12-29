@@ -91,3 +91,84 @@ for (const stage of ['before', 'after']) {
     else assert.match(actual, /\[x\] Write report/);
   });
 }
+
+function recover(f, token) {
+  return spawnSync(
+    process.execPath,
+    ['packages/cli/dist/recover.js', f.config, f.board, ...(token ? [token] : [])],
+    { encoding: 'utf8', timeout: 15000 }
+  );
+}
+function success(result) {
+  assert.equal(result.status, 0, result.stderr);
+  return JSON.parse(result.stdout);
+}
+
+for (const guarded of [true, false]) {
+  for (const stage of ['before', 'after']) {
+    test('operator recovery ' + stage + ' rename with guard ' + guarded, async (t) => {
+      const f = await fixture(t, guarded);
+      assert.equal(f.fault(stage).signal, 'SIGKILL');
+      const saved = await readFile(f.file, 'utf8');
+      const files = await readdir(f.dir);
+      const report = success(recover(f));
+      assert.equal(report.state, stage === 'before' ? 'pending' : 'committed');
+      assert.equal(report.released, false);
+      assert.deepEqual(await readdir(f.dir), files);
+      await assert.rejects(command(f.config, f.edit), { code: 'EEXIST' });
+      assert.equal(recover(f, 'wrong-token').status, 1);
+      assert.deepEqual(await readdir(f.dir), files);
+      assert.equal(success(recover(f, report.token)).released, true);
+      assert.equal(await readFile(f.file, 'utf8'), saved);
+      assert.ok(
+        !(await readdir(f.dir)).some((n) => n.endsWith('.tmp') || n.includes('starlane-lock'))
+      );
+      if (guarded) assert.deepEqual(await readdir(f.session), []);
+      const retry = await command(f.config, f.edit);
+      assert.equal(retry.outcome, stage === 'before' ? 'applied' : 'replayed');
+      assert.equal((await readFile(f.file, 'utf8')).match(/"operationId":"once"/g).length, 1);
+    });
+  }
+}
+
+for (const fault of [
+  'live',
+  'foreign',
+  'host',
+  'writer',
+  'board',
+  'temp',
+  'policy',
+  'malformed',
+  'symlink',
+  'competing',
+]) {
+  test('preserves interrupted files on ' + fault + ' conflict', async (t) => {
+    const f = await fixture(t);
+    assert.equal(f.fault('before').signal, 'SIGKILL');
+    const record = JSON.parse(await readFile(f.lock, 'utf8'));
+    const temp = f.file + '.' + record.token + '.tmp';
+    if (fault === 'live') await writeFile(f.lock, JSON.stringify({ ...record, pid: process.pid }));
+    if (fault === 'foreign')
+      await writeFile(f.lock, JSON.stringify({ ...record, host: 'another-host' }));
+    if (fault === 'host') await writeFile(join(f.session, 'host-test'), '');
+    if (fault === 'writer') await writeFile(f.writer, 'different');
+    if (fault === 'board') await writeFile(f.file, source + 'newer');
+    if (fault === 'temp') await writeFile(temp, 'unrelated');
+    if (fault === 'policy') await writeFile(f.config, JSON.stringify({ ...f.policy, boards: [] }));
+    if (fault === 'malformed') await writeFile(f.lock, '');
+    if (fault === 'symlink') {
+      const { rename, symlink } = await import('node:fs/promises');
+      await rename(temp, temp + '.external');
+      await symlink(temp + '.external', temp);
+    }
+    if (fault === 'competing') await writeFile(f.lock + '.recover', 'busy');
+    const snapshot = () =>
+      Promise.all([f.file, f.lock, f.writer, temp].map((p) => readFile(p, 'utf8')));
+    const before = await snapshot();
+    const result = recover(f, record.token);
+    assert.equal(result.status, 1);
+    assert.doesNotMatch(result.stderr, /MODULE_NOT_FOUND/);
+    assert.deepEqual(await snapshot(), before);
+  });
+}

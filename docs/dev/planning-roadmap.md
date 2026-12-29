@@ -97,9 +97,10 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Supported command permissions | Merged #98, f2b5e3a. commands.test.mjs and core.test.mjs verify all profiles, malformed overrides, exact approval, revocation, replay and denied linked sources. cardHistory.e2e.ts compares CLI completion, MCP replay and reopen, and UI reopen on both desktop versions. | Applies to list, complete and reopen only. External filesystem access bypasses grants. |
 | Obsidian 1.16.2 header | Merged #99, 7b0d5c3. The host shadowed the plugin method in [the scheduled run](https://github.com/akremenetsky/kanban-starlane/actions/runs/52527880178). Renamed the method and pinned 1.16.2. settings.e2e.ts verifies all seven actions when switching between boards on both desktop versions. | Six affected specs and both Tasks integration specs passed on 1.16.2. |
 | Shared desktop version | Merged #100, dda70da. WebdriverIO and the Linux crash probe now read scripts/obsidian-version.mjs. Both interruption points passed on 1.8.7 and 1.16.2 with one planning write and a blocked CLI write before recovery. | Process exit only. Power loss and independent synced copies remain outside the probe. |
-| Standalone write journal | fix/standalone-write-journal. recovery.test.mjs interrupts real CLI children immediately before and after rename. Check temporary bytes and lock ownership. Preserve concurrent edits. | Explicit recovery still pending. |
+| Standalone write journal | #101, 71ac829 and 2fddabb. recovery.test.mjs interrupts real CLI children immediately before and after rename. Check temporary bytes and lock ownership. Preserve concurrent edits. | No automatic lock expiry. |
+| Operator recovery | feature/standalone-recovery on #101. Use [inspection and release](standalone.md#inspect-an-interrupted-write) after a local writer exits. Guarded and unguarded retries passed before and after rename. Ten conflict cases preserve the board and recovery evidence. | No agent recovery tool. Incomplete journals and unverified files need manual review. |
 
-**Next engineering action:** add operator-only inspection and recovery for journaled board writes.
+**Next engineering action:** verify actual MCP interruption, competing processes and recovery without history.
 Real delivery and scheduled job checks remain separate and require explicit authorization.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
 #48 already contains #44 and #47.
