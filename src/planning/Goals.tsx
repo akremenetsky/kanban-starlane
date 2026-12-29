@@ -217,9 +217,9 @@ function Editor({ store, goal, close }: { store: PlanningStore; goal?: Goal; clo
           <label>
             {t('Unit')}
             <input
-              required
+              required={kind === 'numeric'}
               name="unit"
-              value={((m?.kind === 'numeric' || m?.kind === 'maintenance') && m.unit) || t('Units')}
+              value={m && 'unit' in m ? m.unit : kind === 'numeric' ? t('Units') : ''}
             />
           </label>
           <label>
@@ -348,6 +348,19 @@ export function Goals({ store }: { store: PlanningStore }) {
                 <small>
                   {t('Baseline')} {m.start} → {t('Target')} {m.target}
                 </small>
+              )}
+              {m.kind === 'maintenance' && (
+                <small>
+                  {t('Minimum')} {m.min} · {t('Maximum')} {m.max} {m.unit}
+                </small>
+              )}
+              {m.kind === 'maintenance' && p.value === undefined && (
+                <p>{t('No measurement in this period')}</p>
+              )}
+              {m.kind === 'milestone' && m.achievedOn && (
+                <p>
+                  {t('Achieved on')} · {m.achievedOn}
+                </p>
               )}
               {p.bar !== undefined && <progress max={1} value={p.bar} />}
               {p.thisWeek !== undefined && m.kind === 'weekly' && (

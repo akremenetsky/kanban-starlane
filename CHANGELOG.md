@@ -6,6 +6,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 ## Unreleased
 
 ### Added
+- Show the minimum, maximum and missing measurements for range goals, and the recorded achievement date for milestones.
 - See weekly outcomes and card counts in a compact sidebar. Check off original cards or switch to the week editor in place.
 - Explain where to find linked cards in table view and what stays active when planning controls are hidden.
 - Preview affected epics and additional blocked cards before changing the archive policy.
@@ -26,6 +27,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ### Fixed
+- Keep range goals without a unit when editing a measurement or review.
 - Label weekly progress in weeks meeting the target. Require positive whole numbers for weekly and cumulative event targets in the goal form.
 - Keep the original first day of the week when editing a weekly goal after changing planning defaults.
 - Reconnect Planning when a board is renamed back to its expected path. Ignore leftover history for missing or ambiguous cards in goal activity.

@@ -168,6 +168,26 @@ describe('goal progress', () => {
       thisWeek: 2,
     });
   });
+  it('uses inclusive bounds and ignores future or out-of-period readings and milestones', () => {
+    const range: Goal = {
+      ...goal,
+      metric: { kind: 'maintenance', min: 3, max: 5 },
+      measurements: [
+        { day: '2027-01-03', value: 4 },
+        { day: '2027-01-05', value: 3 },
+        { day: '2027-01-18', value: 6 },
+      ],
+    };
+    expect(goalProgress(range, day).inRange).toBeUndefined();
+    const final = goalProgress(range, '2027-01-18');
+    expect(final).toMatchObject({ value: 3, inRange: true, lastMeasurement: '2027-01-05' });
+    expect(final.pace).toBeUndefined();
+    const milestone = (achievedOn: string) =>
+      goalProgress({ ...goal, metric: { kind: 'milestone', achievedOn } }, '2027-01-18');
+    expect(milestone('2027-01-17').progress).toBe(1);
+    expect(milestone('2027-01-17').pace).toBeUndefined();
+    expect(milestone('2027-01-18').progress).toBe(0);
+  });
   it('handles maintenance and milestones without pace', () => {
     expect(
       goalProgress(
