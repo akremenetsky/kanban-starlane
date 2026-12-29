@@ -15,7 +15,12 @@ export interface RecommendationProps {
 export function Recommendation({ app, scope, root = 'Starlane' }: RecommendationProps) {
   const path = root.replace(/\/+$/, '') + '/' + RECOMMENDATION_PATH;
   const [current, setCurrent] = useState<RecommendationData>();
-  const [dismissed, setDismissed] = useState<string>();
+  const [dismissed, setDismissed] = useState<{
+    path: string;
+    scope: string;
+    source: string;
+    updated: string;
+  }>();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const { vault } = app;
@@ -68,7 +73,10 @@ export function Recommendation({ app, scope, root = 'Starlane' }: Recommendation
   if (
     !current ||
     current.scope !== scope ||
-    current.updated === dismissed ||
+    (dismissed?.path === path &&
+      dismissed.scope === scope &&
+      dismissed.source === current.source &&
+      dismissed.updated === current.updated) ||
     current.expiresAt <= Date.now()
   )
     return null;
@@ -86,7 +94,9 @@ export function Recommendation({ app, scope, root = 'Starlane' }: Recommendation
         type="button"
         className="clickable-icon"
         aria-label={t('Dismiss recommendation')}
-        onClick={() => setDismissed(current.updated)}
+        onClick={() =>
+          setDismissed({ path, scope, source: current.source, updated: current.updated })
+        }
       >
         ×
       </button>

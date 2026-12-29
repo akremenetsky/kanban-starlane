@@ -45,4 +45,10 @@ Two tests remain before the first team can try it.
 
 Use the exact board path including `.md` instead of `planning` for a board-only summary.
 The plugin ignores expired, future-dated, invalid or differently scoped notes. Dismissal
-hides the current recommendation in that view. It leaves the note intact.
+hides the current recommendation in that view and leaves the note intact. A different
+source can publish at the same time without inheriting that dismissal. For a new message
+from the same source, change `updated`.
+
+You can read local advice and generate instructions offline. Choosing another provider
+in the wizard leaves your plan and the existing note unchanged. Stop any old external
+jobs separately before granting another provider write access.
