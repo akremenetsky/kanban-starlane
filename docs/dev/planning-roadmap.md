@@ -100,9 +100,11 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Standalone write journal | #101, 71ac829 and 2fddabb. recovery.test.mjs interrupts real CLI children immediately before and after rename. Check temporary bytes and lock ownership. Preserve concurrent edits. | No automatic lock expiry. |
 | Operator recovery | #102, 344626e. Use [inspection and release](standalone.md#inspect-an-interrupted-write) after a local writer exits. Guarded and unguarded retries passed before and after rename. Ten conflict cases preserve the board and recovery evidence. | No agent recovery tool. Incomplete journals and unverified files need manual review. |
 | Concurrent standalone processes | Merged #103. Hold a real MCP child at rename. Reject a live recovery and CLI writes to both the locked board and a second guarded board. After exit recover and retry once. With history disabled a committed write is recognized by revision and stale retries fail. Six targeted desktop spec runs passed on 1.8.7 and 1.16.2. | Local cooperating processes only. See [limits](standalone.md). |
-| Shared card events | refactor/core-card-events after #103. Both hosts derive placement and status events in core. Test same-title lanes, archive dates and transfers. | Identity matching, edit coalescing and persistence remain host responsibilities. |
+| Shared card events | #104, ec8bc4e. Both hosts derive placement and status events in core. Test same-title lanes, archive dates and transfers. | Identity matching, edit coalescing and persistence remain host responsibilities. |
+| Same-board movement | fix/core-card-movement on #104. Apply insertion slots in core and resolve Tasks once on a lane change. Normal and linked drops use the owning manager. cardMovement.e2e.ts reproduced a successor from the second call. | Cross-board transfer and combined linked ordering stay in the plugin. |
 
-**Next engineering action:** extract same-board movement and resolve Tasks once per move.
+**Next engineering action:** use the same move operation for menus, quick actions and table rows.
+Reject stale actions and keep the existing insertion positions.
 Keep standalone multi-file changes disabled.
 Real delivery and scheduled job checks remain separate and require explicit authorization.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.

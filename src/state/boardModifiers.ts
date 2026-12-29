@@ -4,7 +4,6 @@ import {
   appendEntities,
   getEntityFromPath,
   insertEntity,
-  moveEntity,
   prependEntities,
   removeEntity,
   updateEntity,
@@ -21,6 +20,7 @@ import { statusTransition } from '../../packages/core/src/cards';
 import { StateManager } from './StateManager';
 import { addToEpic, markEpic, removeFromEpic, setEpicColor, unmarkEpic } from './cardEpics';
 import { withBlockIds } from './cardHistory';
+import { moveBoardCard } from './cardMovement';
 import { RelationKind, addRelation, removeRelation } from './cardRelations';
 import { setCardTimer } from './cardTimer';
 import { followLaneRename } from './linkedLanes';
@@ -73,7 +73,7 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
     });
     if (!transition.changed || transition.destination < 0 || transition.destination === path[0])
       return edited;
-    return moveEntity(edited, [path[0], path[1] + index], [transition.destination, 0]);
+    return moveBoardCard(edited, [path[0], path[1] + index], [transition.destination, 0]);
   }
   const appendArchiveDate = (item: Item) => {
     const archiveDateFormat = stateManager.getSetting('archive-date-format');
@@ -133,14 +133,14 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
     },
 
     moveItemToTop: (path: Path) => {
-      stateManager.setState((boardData) => moveEntity(boardData, path, [path[0], 0]));
+      stateManager.setState((boardData) => moveBoardCard(boardData, path, [path[0], 0]));
     },
 
     moveItemToBottom: (path: Path) => {
       stateManager.setState((boardData) => {
         const laneIndex = path[0];
         const lane = boardData.children[laneIndex];
-        return moveEntity(boardData, path, [laneIndex, lane.children.length]);
+        return moveBoardCard(boardData, path, [laneIndex, lane.children.length]);
       });
     },
 

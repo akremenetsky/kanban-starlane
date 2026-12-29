@@ -6,6 +6,7 @@ import {
   cardEvents,
   completionChange,
   jsonBlock,
+  moveCard,
   parseSizeTag,
   sizeTotals,
   statusTransition,
@@ -128,4 +129,36 @@ test('history distinguishes lane identity from title and keeps Tasks changes tog
   assert.deepEqual(cardEvents(archived, { ...card, text: 'dated' }, at), [
     { at, type: 'restored', lane: 'A' },
   ]);
+});
+
+test('card slots refer to the original lane and only a lane change resolves Tasks', () => {
+  const lanes = [{ children: ['a', 'b', 'c'] }, { children: ['d'] }, { children: [] }];
+  let calls = 0;
+  const resolve = (card) => {
+    calls++;
+    return { next: card + '!', replacement: 'next' };
+  };
+  for (const to of [
+    [0, 0],
+    [0, 1],
+    [1, -1],
+    [1, 2],
+    [2, 0.5],
+    [3, 0],
+  ])
+    assert.equal(moveCard(lanes, [0, 0], to, resolve), lanes);
+  assert.deepEqual(moveCard(lanes, [0, 0], [0, 3], resolve)[0].children, ['b', 'c', 'a']);
+  assert.deepEqual(moveCard(lanes, [0, 2], [0, 0], resolve)[0].children, ['c', 'a', 'b']);
+  assert.equal(calls, 0);
+  const result = moveCard(lanes, [0, 1], [1, 1], resolve);
+  assert.equal(calls, 1);
+  assert.equal(result[2], lanes[2]);
+  assert.deepEqual(
+    result.map((l) => l.children),
+    [['a', 'next', 'c'], ['d', 'b!'], []]
+  );
+  assert.deepEqual(
+    lanes.map((l) => l.children),
+    [['a', 'b', 'c'], ['d'], []]
+  );
 });

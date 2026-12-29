@@ -9,7 +9,7 @@ what users expect. Each item is a candidate task; fixing one means updating its 
 | Frontmatter | Setting keys written in frontmatter (e.g. `lane-width: 300`) are moved into the settings JSON on the first save. | `parse.test.ts` › moves setting keys found in frontmatter |
 | Settings | Board metadata keys are merged with global ones, never replaced. | `stateManager.test.ts` › merges global and board metadata keys |
 | Diff/patch | `diffApply` mutates non-plain objects (class instances) on the old state in place. | not yet |
-| Drag & drop | Real pointer drags are only covered by `linkedLanes.e2e.ts`; other drags are verified by hand. The edge auto-scroll loop is unit-tested on `ScrollManager` with a fake scroll box. | `scrollManager.test.ts` |
+| Drag & drop | Real pointer drags are covered by `linkedLanes.e2e.ts` and `cardMovement.e2e.ts`; other drags are verified by hand. The edge auto-scroll loop is unit-tested on `ScrollManager` with a fake scroll box. | `scrollManager.test.ts` |
 | Drag & drop | Auto-scroll near a board edge is fast (up to 8 px a frame), so on wide boards it is hard to stop one or two lists over. Inherited (upstream #1110, #1166). | — |
 | Offline board renames | A rename back to a missing path can omit a metadata change notification. Planning now checks the indexed destination on rename. Another file reusing the path and ID remains indistinguishable from a restore. | `goalOffline.e2e.ts` |
 | Goal review | A change of status could reset the draft to saved values. A score without a reason was silently discarded. Keep draft fields intact, validate the reason and display a zero score explicitly. | `goalReview.e2e.ts` |
@@ -56,3 +56,8 @@ the current text. Covered by `quickActions.e2e.ts` and `completionRules.test.ts`
 The host view now has a `headerButtons` property that shadowed the plugin method.
 The plugin uses a distinct method to build its actions. The settings suite verifies
 that all seven enabled actions appear once and follow the current board across navigation.
+
+## Resolved duplicate Tasks calls on drop
+
+Same-board drops used separate Tasks calls for the moved card and the next occurrence.
+The pointer test in `cardMovement.e2e.ts` numbers responses to detect a mixed pair.

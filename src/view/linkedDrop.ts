@@ -5,12 +5,11 @@
  */
 import { TFile } from 'obsidian';
 import { Entity, Path } from 'src/dnd/types';
-import { getEntityFromPath, moveEntity, updateEntity } from 'src/dnd/util/data';
-import { Board, DataTypes, Item, Lane } from 'src/model/types';
+import { DataTypes, Item } from 'src/model/types';
 import type KanbanPlugin from 'src/plugin/KanbanPlugin';
 import { getBoardColor } from 'src/shared/colors';
 import { StateManager } from 'src/state/StateManager';
-import { maybeCompleteForMove } from 'src/state/completion';
+import { moveBoardCard } from 'src/state/cardMovement';
 import {
   LinkedDropPlan,
   applyBlockIds,
@@ -115,7 +114,7 @@ function applyPlan(plugin: KanbanPlugin, stateManager: StateManager, plan: Linke
     const target = file === null ? stateManager : stateManagerByPath(plugin, file);
 
     target?.setState((board) => {
-      let next = moveWithCompletion(target, board, from, to);
+      let next = moveBoardCard(board, from, to, target);
       if (file === null) next = applyOrders(next, plan.orders);
       else next = applyBlockIds(next, idsByFile.get(file) ?? []);
       return next;
@@ -131,25 +130,6 @@ function applyPlan(plugin: KanbanPlugin, stateManager: StateManager, plan: Linke
   if (plan.move?.file !== null) {
     stateManager.setState((board) => applyOrders(board, plan.orders));
   }
-}
-
-/** Same as a move within one board: completion rules and lane sorting as in DragDropApp. */
-function moveWithCompletion(stateManager: StateManager, board: Board, from: Path, to: Path) {
-  const complete = (entity: Item) =>
-    maybeCompleteForMove(stateManager, board, from, stateManager, board, to, entity);
-
-  const moved = moveEntity(
-    board,
-    from,
-    to,
-    (entity) => complete(entity as Item).next,
-    (entity) => complete(entity as Item).replacement
-  );
-
-  const lanePath = to.slice(0, -1);
-  return getEntityFromPath<Lane>(board, lanePath)?.data?.sorted !== undefined
-    ? updateEntity<Board, Lane>(moved, lanePath, { data: { $unset: ['sorted'] } })
-    : moved;
 }
 
 /** For the drag overlay: the linked board a dragged card belongs to, if any. */
