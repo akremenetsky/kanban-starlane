@@ -1,9 +1,27 @@
 import { browser, expect } from '@wdio/globals';
 import { obsidianPage } from 'wdio-obsidian-service';
 
-import { cls, openBoard, readFile, resetWorkspace } from '../helpers';
+import {
+  cls,
+  expectEventually,
+  openBoard,
+  readFile,
+  resetWorkspace,
+  waitForFile,
+} from '../helpers';
 
-describe('board recommendations', () => {
+const writeAdvice = (path: string, text: string) =>
+  browser.executeObsidian(
+    async ({ app }, p, content) => {
+      const file = app.vault.getFileByPath(p);
+      if (file) await app.vault.modify(file, content);
+      else await app.vault.create(p, content);
+    },
+    path,
+    text
+  );
+
+describe('local recommendations', () => {
   beforeEach(async () => {
     await resetWorkspace();
     await obsidianPage.resetVault();
@@ -38,16 +56,6 @@ describe('board recommendations', () => {
     const path = 'Starlane/Assistant/Recommendations.md';
     const note = browser.$(cls('recommendation'));
     expect(await note.isExisting()).toBe(false);
-    const write = (text: string) =>
-      browser.executeObsidian(
-        async ({ app }, p, content) => {
-          const file = app.vault.getFileByPath(p);
-          if (file) await app.vault.modify(file, content);
-          else await app.vault.create(p, content);
-        },
-        path,
-        text
-      );
     await browser.executeObsidian(async ({ app }) => {
       await app.vault.createFolder('Starlane/Assistant');
     });
@@ -62,11 +70,11 @@ describe('board recommendations', () => {
         'Protect the morning',
       ].join('\n');
     const valid = advice(new Date(Date.now() + 3600000).toISOString());
-    await write(valid);
+    await writeAdvice(path, valid);
     await note.waitForDisplayed();
-    await write(advice('tomorrow'));
+    await writeAdvice(path, advice('tomorrow'));
     await note.waitForExist({ reverse: true });
-    await write(valid);
+    await writeAdvice(path, valid);
     await note.waitForDisplayed();
     await browser.executeObsidian(async ({ app }, p) => {
       await app.vault.delete(app.vault.getFileByPath(p)!);
@@ -80,10 +88,71 @@ describe('board recommendations', () => {
     const temporary = advice(
       year + '-' + String(day).padStart(3, '0') + end.toISOString().slice(10)
     );
-    await write(temporary);
+    await writeAdvice(path, temporary);
     await note.waitForDisplayed({ timeout: 3000 });
     await note.waitForExist({ reverse: true, timeout: 6500 });
     expect(Date.now()).toBeGreaterThanOrEqual(end.getTime());
     expect(await readFile(path)).toBe(temporary);
+  });
+
+  it('keeps the plan offline when switching providers after dismissal', async () => {
+    await browser.setNetworkConditions({ offline: true, latency: 0, throughput: 0 });
+    try {
+      const online = () => browser.execute(() => navigator.onLine);
+      await expectEventually(online, false);
+      await browser.executeObsidianCommand('kanban-starlane:open-planning');
+      await browser.$(cls('planning-start')).click();
+      await browser.$(cls('planning-tab-goals')).click();
+      await browser.$(cls('planning-new')).click();
+      await browser.$(cls('planning-outcome')).setValue('Ship offline');
+      await browser.$('input[name="target"]').setValue('10');
+      await browser.$('input[name="measurement"]').setValue('3');
+      const save = browser.$(cls('planning-save'));
+      await save.scrollIntoView({ block: 'center' });
+      await save.waitForStable();
+      await save.click();
+      const plan = 'Starlane/Planning.md';
+      await waitForFile(plan, (md) => md.includes('Ship offline'));
+      const before = await readFile(plan);
+      const path = 'Starlane/Assistant/Recommendations.md';
+      const note = browser.$(cls('recommendation'));
+      const updated = new Date().toISOString();
+      const expires = new Date(Date.now() + 3600000).toISOString();
+      await browser.executeObsidian(async ({ app }) => {
+        await app.vault.createFolder('Starlane/Assistant');
+      });
+      for (const provider of ['hermes', 'openclaw', 'generic']) {
+        await browser.executeObsidianCommand('kanban-starlane:open-secretary');
+        const wizard = browser.$(cls('secretary'));
+        const select = wizard.$('select');
+        await select.waitForStable();
+        await select.selectByAttribute('value', provider);
+        for (let i = 0; i < 2; i++) await wizard.$('button.mod-cta').click();
+        expect(await wizard.$('textarea').getValue()).toContain('## ' + provider);
+        await browser.keys('Escape');
+        await wizard.waitForExist({ reverse: true });
+        expect(await note.isExisting()).toBe(false);
+        const advice = [
+          '---',
+          'source: ' + provider,
+          'scope: planning',
+          'updated: ' + updated,
+          'expires: ' + expires,
+          '---',
+          'Protect the morning',
+          'Details from ' + provider,
+        ].join('\n');
+        await writeAdvice(path, advice);
+        await note.waitForDisplayed({ timeout: 4000 });
+        expect(await note.getText()).toContain('Details from ' + provider);
+        await note.$('button').click();
+        await note.waitForExist({ reverse: true });
+        expect(await readFile(path)).toBe(advice);
+        expect(await readFile(plan)).toBe(before);
+        expect(await online()).toBe(false);
+      }
+    } finally {
+      await browser.deleteNetworkConditions();
+    }
   });
 });

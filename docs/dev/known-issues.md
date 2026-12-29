@@ -38,3 +38,9 @@ stale inline metadata after editing an open board, reset buttons showing the wro
 duplicated mobile menu item, archive/complete markers depending on the UI language, a board
 failing to open when it embeds a missing note with markdown link syntax.
 | Card highlight | The table view does not show the *Highlight card* stripe and tint. If *Tag colors* has two entries for one tag, the tag takes the last one's colors and the highlight the first one's. | — |
+
+## Resolved recommendation issues
+
+Open views now use the validated ISO expiry instant even for week and ordinal dates.
+Dismissing advice no longer hides another source with the same publication time.
+Covered by `recommendation.test.ts` and `recommendations.e2e.ts`.
