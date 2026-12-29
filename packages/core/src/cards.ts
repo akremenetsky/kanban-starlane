@@ -63,13 +63,15 @@ export function completionDestination(
 type StatusHost =
   { kind: 'standalone'; archived: boolean; text: string } | { kind: 'obsidian'; doneMark: string };
 
+/** Operations on these cards require the host to interpret status and recurrence. */
+export function requireOrdinaryCard(mark: string, archived: boolean, text: string) {
+  if (archived || !['x', ' '].includes(mark) || /🔁|\[repeat::/i.test(text))
+    throw Error('Requires host integration');
+}
+
 /** Resolve an explicit ordinary action. The plugin handles Tasks cycles before this step. */
 export function statusMark(action: StatusCommand['action'], previous: string, host: StatusHost) {
-  if (
-    host.kind === 'standalone' &&
-    (host.archived || !['x', ' '].includes(previous) || /🔁|\[repeat::/i.test(host.text))
-  )
-    throw Error('Requires host integration');
+  if (host.kind === 'standalone') requireOrdinaryCard(previous, host.archived, host.text);
   if (action === 'reopen') return ' ';
   return host.kind === 'obsidian' ? host.doneMark : 'x';
 }

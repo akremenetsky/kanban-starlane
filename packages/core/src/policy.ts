@@ -1,22 +1,30 @@
-export type Action = 'list' | 'complete' | 'reopen';
+const actions = ['list', 'complete', 'reopen', 'move'] as const;
+export type Action = (typeof actions)[number];
 export type Access = 'deny' | 'confirm' | 'allow';
 export interface Policy {
   actor: string;
   boards: string[];
   profile: 'advisor' | 'assistant' | 'autonomous';
   overrides?: Partial<Record<Action, Access>>;
-  approval?: StatusCommand;
+  approval?: WriteCommand;
 }
 
-export interface StatusCommand {
-  action: 'complete' | 'reopen';
+interface WriteTarget {
   board: string;
   blockId: string;
   revision: string;
   operationId: string;
 }
 
-export type Request = { board: string; action: 'list' } | StatusCommand;
+export interface StatusCommand extends WriteTarget {
+  action: 'complete' | 'reopen';
+}
+export interface MoveCommand extends WriteTarget {
+  action: 'move';
+  destination: string;
+}
+export type WriteCommand = StatusCommand | MoveCommand;
+export type Request = { board: string; action: 'list' } | WriteCommand;
 
 /** Only use policy supplied by the trusted local adapter. An agent cannot assert user intent. */
 export function authorize(policy: Policy, request: Request) {
@@ -30,7 +38,7 @@ export function authorize(policy: Policy, request: Request) {
     !policy.boards.includes(request.board)
   )
     throw Error('Scope denied');
-  if (!['list', 'complete', 'reopen'].includes(request.action)) throw Error('Unsupported action');
+  if (!actions.includes(request.action)) throw Error('Unsupported action');
   // Never let a malformed restriction silently inherit an autonomous grant.
   const overrides = policy.overrides;
   if (
@@ -40,8 +48,7 @@ export function authorize(policy: Policy, request: Request) {
       Array.isArray(overrides) ||
       Object.entries(overrides).some(
         ([action, access]) =>
-          !['list', 'complete', 'reopen'].includes(action) ||
-          !['allow', 'deny', 'confirm'].includes(access)
+          !actions.some((name) => name === action) || !['allow', 'deny', 'confirm'].includes(access)
       ))
   )
     throw Error('Invalid policy overrides');
@@ -59,6 +66,13 @@ export function authorize(policy: Policy, request: Request) {
     )
   )
     throw Error('Expected card, revision and operation ID');
+  if (
+    request.action === 'move' &&
+    (typeof request.destination !== 'string' ||
+      !request.destination.trim() ||
+      /[\r\n]/.test(request.destination))
+  )
+    throw Error('Expected destination list');
   if (access === 'allow') return;
   const approved = policy.approval;
   if (
@@ -68,7 +82,9 @@ export function authorize(policy: Policy, request: Request) {
     approved.action !== request.action ||
     approved.blockId !== request.blockId ||
     approved.revision !== request.revision ||
-    approved.operationId !== request.operationId
+    approved.operationId !== request.operationId ||
+    (request.action === 'move' &&
+      (approved.action !== 'move' || approved.destination !== request.destination))
   )
     throw Error('Requires trusted approval');
 }

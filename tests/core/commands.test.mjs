@@ -6,7 +6,11 @@ import process from 'node:process';
 import { test } from 'node:test';
 
 import { command } from '../../packages/cli/dist/commands.js';
-import { changeStatus, prepareStatusCommand } from '../../packages/core/dist/index.js';
+import {
+  changeStatus,
+  prepareStatusCommand,
+  prepareWriteCommand,
+} from '../../packages/core/dist/index.js';
 
 const source = await readFile('tests/fixtures/boards/card-history.md', 'utf8');
 const request = { blockId: 'k3f9a2', operationId: 'r1', actor: 'test', done: true };
@@ -324,4 +328,141 @@ test('access to a linked view never authorizes edits to its source cards', async
   await assert.rejects(command(config, { ...edit, board: 'Boards/Work.md' }), /Scope denied/);
   assert.equal(await readFile(join(dir, board), 'utf8'), linked);
   assert.equal(await readFile(join(dir, 'Boards/Work.md'), 'utf8'), source);
+});
+
+test('CLI moves once to an approved lane and MCP recognizes the original destination on retry', async (t) => {
+  const { spawnSync } = await import('node:child_process');
+  const vault = await mkdtemp(join(tmpdir(), 'sl-move-'));
+  t.after(() => rm(vault, { recursive: true, force: true }));
+  const board = 'Board.md',
+    file = join(vault, board),
+    config = join(vault, 'policy.json');
+  await writeFile(file, source);
+  const policy = { vault, boards: [board], actor: 'local', profile: 'assistant' };
+  const grant = (changes) => writeFile(config, JSON.stringify({ ...policy, ...changes }));
+  await grant({});
+  const listed = await command(config, { action: 'list', board });
+  assert.deepEqual(
+    listed.lanes.map((l) => l.title),
+    ['Todo', 'Doing']
+  );
+  const approval = {
+    action: 'move',
+    board,
+    blockId: request.blockId,
+    operationId: 'm1',
+    revision: listed.revision,
+    destination: 'Doing',
+  };
+  const run = (tool, input, extra = []) => {
+    const child = spawnSync(
+      process.execPath,
+      ['packages/' + tool + '/dist/index.js', config, ...extra],
+      { input, encoding: 'utf8' }
+    );
+    assert.equal(child.status, 0, child.stderr);
+    return JSON.parse(child.stdout);
+  };
+  const mcp = (method, params) =>
+    run('mcp', JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) + '\n').result;
+  assert.ok(
+    mcp('tools/list')
+      .tools.find((tool) => tool.name === 'move')
+      .inputSchema.required.includes('destination')
+  );
+  const invoke = (args) => mcp('tools/call', { name: 'move', arguments: args });
+  assert.equal(invoke({ ...approval, approved: true }).isError, true);
+  await grant({ approval });
+  assert.equal(invoke({ ...approval, destination: 'Todo' }).isError, true);
+  assert.equal(await readFile(file, 'utf8'), source);
+  const saved = run('cli', '', [JSON.stringify(approval)]);
+  assert.equal(saved.outcome, 'applied');
+  const changed = await readFile(file, 'utf8');
+  assert.match(changed, /## Doing\n\n- \[ \] Write report \^k3f9a2/);
+  assert.match(
+    changed,
+    /"type":"moved","from":"Todo","to":"Doing","actor":"local","operationId":"m1"/
+  );
+  assert.equal(JSON.parse(invoke(approval).content[0].text).outcome, 'replayed');
+  await grant({ profile: 'autonomous' });
+  await assert.rejects(command(config, { ...approval, destination: 'Todo' }), /reused/);
+  await assert.rejects(command(config, { ...approval, action: 'complete' }), /reused/);
+  await assert.rejects(command(config, { ...approval, operationId: 'new' }), /Stale revision/);
+  const next = { ...approval, revision: saved.revision, operationId: 'm2' };
+  assert.equal((await command(config, next)).outcome, 'unchanged');
+  assert.equal(await readFile(file, 'utf8'), changed);
+  const returned = JSON.parse(invoke({ ...next, destination: 'Todo' }).content[0].text);
+  assert.equal(returned.outcome, 'applied');
+  assert.equal((await command(config, approval)).outcome, 'replayed');
+  assert.match(await readFile(file, 'utf8'), /## Todo\n\n- \[ \] Write report/);
+  await grant({ profile: 'autonomous', overrides: { move: 'deny' } });
+  assert.equal(invoke(approval).isError, true);
+});
+
+test('move refuses unsupported layouts, ambiguous lists, custom tasks and status changes', async (t) => {
+  const vault = await mkdtemp(join(tmpdir(), 'sl-move-denied-'));
+  t.after(() => rm(vault, { recursive: true, force: true }));
+  const board = 'Board.md',
+    file = join(vault, board),
+    config = join(vault, 'policy.json');
+  await writeFile(
+    config,
+    JSON.stringify({ vault, boards: [board], actor: 'local', profile: 'autonomous' })
+  );
+  for (const md of [
+    source.replace('## Doing', '## Later'),
+    source.replace(' ^k3f9a2', '').replace(' ^m1x2c3', ' ^k3f9a2'),
+    source.replace('## Doing', '## Doing\n\n## Doing (2)'),
+    source.replace('## Doing', '## Todo\n\n## Doing'),
+    source.replace('## Doing', '## Doing\n\n**Выполнено**'),
+    source.replace('## Todo', '## Todo\n\n**Complete**').replace('[ ] Write', '[x] Write'),
+    source.replace('"kanban-starlane":"board"', '"kanban-starlane":"board","linked-lanes":{}'),
+    source.replace('Write', '🔁 Write'),
+    source.replace('[ ] Write', '[/] Write'),
+    source.replace('No history yet', 'Other ^k3f9a2'),
+    source.replace('## Doing', '## Doing\n\n* unrelated list'),
+    source.replace('"created"', 'invalid'),
+  ]) {
+    await writeFile(file, md);
+    const { revision } = await command(config, { action: 'list', board });
+    await assert.rejects(
+      command(config, {
+        action: 'move',
+        board,
+        revision,
+        blockId: request.blockId,
+        operationId: 'deny',
+        destination: 'Doing',
+      })
+    );
+    assert.equal(await readFile(file, 'utf8'), md);
+    assert.deepEqual((await readdir(vault)).sort(), ['Board.md', 'policy.json']);
+  }
+});
+
+test('a move without history retains CRLF, multiline text, descriptions and unrelated bytes', () => {
+  const md = source
+    .replace(' ^k3f9a2', ' ^k3f9a2\n    continuation\n    - nested')
+    .replace('## Doing\n', '## Doing (3)\n\nKeep *this*.\n\n- [x] Existing\n')
+    .replace('"kanban-starlane":"board"', '"kanban-starlane":"board","card-history":false')
+    .replaceAll('\n', '\r\n');
+  const board = 'Board.md';
+  const cmd = {
+    board,
+    action: 'move',
+    revision: 'before',
+    blockId: request.blockId,
+    operationId: 'once',
+    destination: 'Doing',
+  };
+  const policy = { boards: [board], profile: 'autonomous', actor: 'cli' };
+  const apply = (source, revision) =>
+    prepareWriteCommand({ board, source, revision }, cmd, policy, () => assert.fail());
+  const row = '- [ ] Write report ^k3f9a2\r\n    continuation\r\n    - nested\r\n';
+  const result = apply(md, 'before');
+  assert.equal(
+    result.source,
+    md.replace(row, '').replace('- [x] Existing', row + '- [x] Existing')
+  );
+  assert.throws(() => apply(result.source, 'after'), /Stale revision/);
 });

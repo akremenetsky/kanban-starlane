@@ -162,3 +162,31 @@ test('card slots refer to the original lane and only a lane change resolves Task
     [['a', 'b', 'c'], ['d'], []]
   );
 });
+
+test('move approval always binds the exact destination independently of status grants', () => {
+  const request = {
+    board: 'B.md',
+    action: 'move',
+    destination: 'Work',
+    blockId: 'card',
+    operationId: 'move',
+    revision: 'v1',
+  };
+  for (const profile of ['advisor', 'assistant', 'autonomous']) {
+    const policy = {
+      profile,
+      boards: [request.board],
+      actor: 'local',
+      overrides: { move: 'confirm', complete: 'allow' },
+      approval: request,
+    };
+    authorize(policy, request);
+    for (const destination of [null, undefined, 2, '', 'A\nB', 'work', 'Other'])
+      assert.throws(() => authorize(policy, { ...request, destination }));
+    assert.throws(() =>
+      authorize({ ...policy, approval: { ...request, action: 'complete' } }, request)
+    );
+    assert.throws(() => authorize(policy, { ...request, revision: 'v2' }));
+    assert.throws(() => authorize({ ...policy, overrides: { move: 'deny' } }, request));
+  }
+});

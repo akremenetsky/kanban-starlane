@@ -242,3 +242,26 @@ test('post-rename recovery recognizes bytes without creating a history receipt',
   await assert.rejects(command(f.config, f.edit), /Stale revision/);
   assert.equal(await readFile(f.file, 'utf8'), disabled.replace('[ ] Write', '[x] Write'));
 });
+
+test('move recovery checks the approved destination before releasing a committed write', async (t) => {
+  const f = await fixture(t);
+  Object.assign(f.edit, { action: 'move', destination: 'Doing' });
+  const grant = (destination) =>
+    writeFile(
+      f.config,
+      JSON.stringify({ ...f.policy, profile: 'assistant', approval: { ...f.edit, destination } })
+    );
+  await grant('Doing');
+  const crash = f.fault('after');
+  assert.equal(crash.signal, 'SIGKILL', crash.stderr);
+  const record = JSON.parse(await readFile(f.lock, 'utf8'));
+  assert.deepEqual(record.request, f.edit);
+  await grant('Different');
+  assert.equal(recover(f, record.token).status, 1);
+  await grant('Doing');
+  const report = success(recover(f));
+  assert.equal(report.state, 'committed');
+  assert.equal(report.destination, 'Doing');
+  assert.equal(success(recover(f, report.token)).released, true);
+  assert.equal((await command(f.config, f.edit)).outcome, 'replayed');
+});
