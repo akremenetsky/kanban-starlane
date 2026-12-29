@@ -24,6 +24,7 @@ export interface CardChip {
   color?: string;
   /** Pushes the chip and the ones after it to the end of the line. */
   end?: boolean;
+  activate?: () => void;
   /** Content of the popover the chip opens on click. */
   popover?: (close: () => void) => ComponentChildren;
 }

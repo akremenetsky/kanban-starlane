@@ -541,3 +541,8 @@ describe('card history block', () => {
     expect(stateManager.state.data.history.m1x2c3).toHaveLength(3);
   });
 });
+
+it('keeps timer history on the owning card', async () => {
+  const { board: b } = await loadBoard(readFixture('boards/timers.md'));
+  expect(b.data.history.write1.map((e) => e.type)).toEqual(['timer-start', 'timer-stop']);
+});

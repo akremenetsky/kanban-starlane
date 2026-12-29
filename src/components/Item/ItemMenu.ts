@@ -14,6 +14,7 @@ import { BoardModifiers } from 'src/state/boardModifiers';
 import { isEpic } from 'src/state/cardEpics';
 import { LinkedMoveTarget, linkedMoveLabel } from 'src/state/linkedMove';
 
+import { timerState } from '../../../packages/core/src/planning';
 import { CardHistoryModal } from './CardHistoryModal';
 import { addMoveToLaneItems, addSizeItems, createNoteFromCard } from './cardActions';
 import { addEpicItems } from './epicActions';
@@ -73,6 +74,20 @@ export function useItemMenu({
           .setTitle(t('Edit card'))
           .onClick(() => setEditState(coordinates));
       });
+
+      if (
+        stateManager.getSetting('card-history') !== false &&
+        stateManager.state.data.historyRaw === undefined
+      ) {
+        const events = stateManager.state.data.history?.[item.data.blockId];
+        const running = Array.isArray(events) && timerState(events).running !== undefined;
+        menu.addItem((i) =>
+          i
+            .setIcon('lucide-timer')
+            .setTitle(running ? t('Stop timer') : t('Start timer'))
+            .onClick(() => boardModifiers.setTimer(item, !running))
+        );
+      }
 
       menu.addItem((i) => {
         i.setIcon('lucide-history')

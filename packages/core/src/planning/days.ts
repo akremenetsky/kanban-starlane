@@ -134,7 +134,10 @@ function validateInterval({ start, end }: Interval) {
   if (!Number.isFinite(start) || !Number.isFinite(end) || end < start)
     throw new Error('Invalid interval');
 }
-export function trackedMinutes(intervals: readonly Interval[], window: Interval) {
+export function trackedMinutes(
+  intervals: readonly Interval[],
+  window: Interval = { start: Number.MIN_SAFE_INTEGER, end: Number.MAX_SAFE_INTEGER }
+) {
   validateInterval(window);
   let cursor = window.start,
     elapsed = 0;

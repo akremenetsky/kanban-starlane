@@ -120,6 +120,7 @@ its first event). One card per line, events oldest first:
 | `type` | Fields | Meaning |
 |---|---|---|
 | `created` | `lane` | Card added in the plugin |
+| `timer-start` / `timer-stop` | — | Start or stop this card's timer. Pair by history order, using the offsets in `at`. |
 | `edited` | — | Text changed; edits less than 2 minutes apart are one event (the last time is kept) |
 | `moved` | `from`, `to`, `board`? | Moved between lanes; `board` = path of the board it came from |
 | `checked` / `unchecked` | `mark` (checked) | Status character changed |

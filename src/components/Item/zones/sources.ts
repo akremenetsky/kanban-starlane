@@ -3,6 +3,7 @@ import { useDateChip } from './dateChip';
 import { useEpicChips } from './epicChip';
 import { useRelationChips } from './relationsChip';
 import { useSizeChip } from './sizeChip';
+import { useTimerChip } from './timerChip';
 
 /**
  * Every feature that shows something in the card header or footer, in a fixed order. Sources
@@ -14,4 +15,5 @@ export const chipSources: readonly ChipSource[] = Object.freeze<ChipSource[]>([
   useSizeChip,
   useRelationChips,
   useEpicChips,
+  useTimerChip,
 ]);

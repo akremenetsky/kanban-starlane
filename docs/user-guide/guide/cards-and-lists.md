@@ -21,6 +21,17 @@ Hover a card to show its quick action panel in the top-right corner: by default 
 done**, **Add or change date**, **Move to next list** and `⋮`, which opens the card menu (as
 does a right-click). Choose the buttons in [Quick actions](../settings/quick-actions.md).
 
+## Card timers
+
+Choose **Start timer** from the card menu or enable **Timer** in Quick actions.
+The footer shows total tracked time as hours, minutes and seconds. Click it to
+stop or resume. A running card has an accent outline. Several cards can run at
+once, including on different boards.
+
+Timers use card history. Stop a timer before archiving a card or disabling
+history. Closing Obsidian or checking off a card leaves the timer running.
+You can inspect the starts and stops in **History**.
+
 ## Card size
 
 Set a card's size from its menu (**Size**), or click the size in the card footer to change it:
