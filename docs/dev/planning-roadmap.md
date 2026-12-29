@@ -66,11 +66,19 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Live Tasks completion | Merged #68 e8645ca. Tasks 8.4.0 on both desktop versions. A saved status change on an open board updates the quick action, styling, blockers, epic count, qualifying goal events and day plan. Board bytes remain unchanged. | Uses the installed Tasks settings format. Direct edits outside Tasks are not monitored. |
 | Archive impact | Merged #69 dc088e0. 501 Vitest and ten Node tests. Both desktop versions verified the preview, epic totals, blockers and goal and day history. | Keep the previous policy by default. |
 | Planning across views | Merged #70 d0a8867. Both desktop versions verified linked cards in board and list, own rows in table, one daily event with controls hidden and focus restored on return. | Mobile layout remains unverified. |
-| Weekly pane | feature/weekly-pane. Obsidian 1.8.7 and 1.14.4 verified pointer resize, unchanged lane width, final lane access, repeated pinning, keyboard return from editing, original card completion and counts. | Checked 240px width with mobile styles on desktop. A physical phone remains unverified. |
+| Weekly pane | Open #71, 52bd89f, feature/weekly-pane. Obsidian 1.8.7 and 1.14.4 verified pointer resize, unchanged lane width, final lane access, repeated pinning, keyboard return from editing, original card completion and counts. | Checked 240px width with mobile styles on desktop. A physical phone remains unverified. |
+| Variant C | feature/linked-card-focus, based on #71. linkedPlanning.e2e.ts verifies priority and source stripes, blocked status, deadline, relations, epic and inherited goal, goal and epic filters, weekly focus and quick actions. A plain focused card stays compact. Editing and dragging the linked member preserve its identity on both desktop versions. | Existing UI behavior, no board format changes. |
+| Chip overflow | feature/linked-card-focus. chipWindows.e2e.ts checks English and Russian labels, both theme classes, Enter, Escape, focus return and WebDriver touch input in an Obsidian pop-out. cardZones.e2e.ts shares the narrow board fixture and verifies expansion to 370px. | Desktop touch emulation only. |
 
-**Next engineering action:** reconcile feature/weekly-pane with main.
-The owner authorized pushing, opening ordinary PRs and merging after green CI.
-Continue section 3 with variant C. Exercise real linked cards with goal context, priority, epic, blocked state, deadlines, relations, filters and quick actions. Verify drag and inline editing.
+**Next engineering action:** reconcile open #71 with main (#70). GitHub reported a failed
+[e2e job](https://github.com/akremenetsky/kanban-starlane/actions/runs/52393779383/job/162068724454).
+The other two checks passed. The local two-version suite passed 64/64 spec runs before the
+new pop-out spec. The four focused specs then passed 8/8 on 1.8.7 and 1.14.4. npm run check passed with 502 Vitest and ten Node tests.
+Inspect the CI log with authenticated access (gh returned 401 and
+the public log endpoint returned 403). Keep feature/linked-card-focus on top of #71.
+Continue section 4 with cross-board goal activity after transfers, including unrelated
+cards with the same title. Verify offline renames separately.
+The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
 #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
 
@@ -162,12 +170,12 @@ fails explicitly without a partial write.
 ## 3. Card design and workspace
 
 - [x] Implement priority-aware +N overflow and check 205, 272 and 370 px (overflow.test.ts).
-- [ ] Complete the overflow matrix for both themes, EN/RU, keyboard, touch and secondary windows.
+- [x] Complete the overflow matrix for both themes, EN/RU, keyboard, touch and secondary windows.
 - [x] Introduce the Planning tab, ribbon and command palette access (register.tsx and planning.e2e.ts).
 - [x] Verify board, table and list navigation, table scope and visibility independent of collection.
 - [x] Add a resizable weekly pane with independent horizontal board scrolling. Check that the
       final lane stays reachable, widths remain unchanged and mobile has a compact alternative.
-- [ ] Integrate variant C, goal context, filters and quick actions as their data becomes available.
+- [x] Integrate variant C, goal context, filters and quick actions as their data becomes available.
       Verify real linked cards with priority tint, epic, blocked state, deadline and relations.
       Keep empty cards compact and preserve existing drag and inline editing behavior.
 

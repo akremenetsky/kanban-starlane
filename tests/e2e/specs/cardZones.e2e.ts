@@ -67,25 +67,7 @@ describe('chip overflow', function () {
   it('opens hidden actions and restores the row when space returns', async function () {
     await resetWorkspace();
     await obsidianPage.resetVault();
-    const content = md.replace('Plain', 'Call @{2026-10-14} @@{09:30} #size/XL').replace(
-      settings,
-      JSON.stringify({
-        'kanban-starlane': 'board',
-        'lane-width': 205,
-        // The relative label varies by clock, locale and installed fonts.
-        'show-relative-date': false,
-        'date-display-format': '[Due date] YYYY-MM-DD',
-        'show-card-size': true,
-      })
-    );
-    await browser.executeObsidian(
-      async ({ app }, path, text) => {
-        await app.vault.create(path, text);
-      },
-      BOARD,
-      content
-    );
-    await openBoard(BOARD);
+    await openBoard('Boards/Overflow.md');
     const more = () => lane(0).$(cls('item-chip-more'));
     await more().waitForDisplayed({ timeout: 3000 });
     await more().click();
