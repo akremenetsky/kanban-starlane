@@ -16,7 +16,6 @@ import {
   addMoveToLaneItems,
   addSizeItems,
   createNoteFromCard,
-  moveCardToLane,
   toggleCardDone,
 } from './cardActions';
 import { addEpicItems } from './epicActions';
@@ -138,7 +137,10 @@ function actionButton(
         icon: 'lucide-arrow-right',
         label: t('Move to next list'),
         disabled: !canMoveToNextLane,
-        run: () => moveCardToLane(stateManager, path, path[0] + 1),
+        run: () => {
+          const next = stateManager.state.children[path[0] + 1];
+          if (next) boardModifiers.moveItemToLane(item, path, next, 'top');
+        },
       };
     case 'move-to-lane':
       return {
@@ -146,7 +148,7 @@ function actionButton(
         label: t('Move to list'),
         run: (e) => {
           const menu = new Menu();
-          addMoveToLaneItems(menu, stateManager, path);
+          addMoveToLaneItems(menu, stateManager, boardModifiers, item, path);
           menu.showAtMouseEvent(e);
         },
       };

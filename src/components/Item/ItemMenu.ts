@@ -362,7 +362,8 @@ export function useItemMenu({
         menu.addSeparator();
       }
 
-      const addMoveToOptions = (menu: Menu) => addMoveToLaneItems(menu, stateManager, path);
+      const addMoveToOptions = (menu: Menu) =>
+        addMoveToLaneItems(menu, stateManager, boardModifiers, item, path);
 
       if (Platform.isPhone) {
         addMoveToOptions(menu);

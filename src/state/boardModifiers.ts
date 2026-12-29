@@ -34,6 +34,7 @@ export interface BoardModifiers {
   insertItems: (path: Path, items: Item[]) => void;
   replaceItem: (path: Path, items: Item[]) => void;
   splitItem: (path: Path, items: Item[]) => void;
+  moveItemToLane: (item: Item, path: Path, lane: Lane, edge: 'top' | 'bottom') => void;
   moveItemToTop: (path: Path) => void;
   moveItemToBottom: (path: Path) => void;
   addLane: (lane: Lane) => void;
@@ -129,6 +130,19 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
     splitItem: (path: Path, items: Item[]) => {
       stateManager.setState((boardData) => {
         return insertEntity(removeEntity(boardData, path), path, items);
+      });
+    },
+
+    moveItemToLane: (item, path, lane, edge) => {
+      stateManager.setState((board) => {
+        // A second click or an open menu may still reference the previous row.
+        const current = board.children[path[0]]?.children[path[1]];
+        if (!current || current.id !== item.id || current.data.checkChar !== item.data.checkChar)
+          return board;
+        const target = board.children.findIndex((candidate) => candidate.id === lane.id);
+        if (target < 0 || target === path[0]) return board;
+        const index = edge === 'top' ? 0 : board.children[target].children.length;
+        return moveBoardCard(board, path, [target, index], stateManager);
       });
     },
 

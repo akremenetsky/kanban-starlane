@@ -11,7 +11,6 @@ import { MarkdownRenderer } from 'src/components/MarkdownRenderer/MarkdownRender
 import { KanbanContext, SearchContext } from 'src/components/context';
 import { c, useGetDateColorFn } from 'src/components/helpers';
 import { ExplicitPathContext } from 'src/dnd/components/context';
-import { moveEntity } from 'src/dnd/util/data';
 import { EditState, Item, Lane, isEditing } from 'src/model/types';
 
 import { TableItem } from './types';
@@ -119,8 +118,16 @@ export const ItemCell = memo(
   }
 );
 
-export const LaneCell = memo(function LaneCell({ lane, path }: { lane: Lane; path: number[] }) {
-  const { stateManager } = useContext(KanbanContext);
+export const LaneCell = memo(function LaneCell({
+  item: card,
+  lane,
+  path,
+}: {
+  item: Item;
+  lane: Lane;
+  path: number[];
+}) {
+  const { stateManager, boardModifiers } = useContext(KanbanContext);
   const search = useContext(SearchContext);
   return (
     <div className={c('cell-flex-wrapper')}>
@@ -137,11 +144,7 @@ export const LaneCell = memo(function LaneCell({ lane, path }: { lane: Lane; pat
                 .setChecked(lane === l)
                 .setTitle(l.data.title)
                 .onClick(() => {
-                  if (lane === l) return;
-                  stateManager.setState((boardData) => {
-                    const target = boardData.children[i];
-                    return moveEntity(boardData, path, [i, target.children.length]);
-                  });
+                  boardModifiers.moveItemToLane(card, path, l, 'bottom');
                 })
             );
           }

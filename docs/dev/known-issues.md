@@ -61,3 +61,8 @@ that all seven enabled actions appear once and follow the current board across n
 
 Same-board drops used separate Tasks calls for the moved card and the next occurrence.
 The pointer test in `cardMovement.e2e.ts` numbers responses to detect a mixed pair.
+
+## Resolved manual moves bypassing completion
+
+The card menu, quick actions and table used to skip list completion rules. A repeated
+quick action could move a second card. See `moveActions.e2e.ts` in specs and integrations.
