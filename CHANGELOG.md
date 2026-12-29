@@ -37,6 +37,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ### Fixed
+- Repeated clicks on Duplicate no longer copy the new card before the board refreshes.
 - Pasting cards into a list keeps existing block IDs unique even with card history disabled.
 - Repeating an archive action before the board refreshes leaves neighboring cards and lists in place.
 - Moving a card from the menu, quick actions or table now respects list completion rules. A repeated quick action leaves the next card in place.

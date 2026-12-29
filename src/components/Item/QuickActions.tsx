@@ -181,7 +181,7 @@ function actionButton(
       return {
         icon: 'lucide-copy',
         label: t('Duplicate card'),
-        run: () => boardModifiers.duplicateEntity(path),
+        run: () => boardModifiers.duplicateEntity(path, item.id),
       };
     default:
       return null;

@@ -231,7 +231,7 @@ describe('card relations: cards leaving the board', () => {
     const b = stateManager.state;
     stateManager.setState(addRelation(b, card(b, 0, 0), blocks, card(b, 0, 1)));
 
-    modifiers(stateManager).duplicateEntity([0, 0]);
+    modifiers(stateManager).duplicateEntity([0, 0], stateManager.state.children[0].children[0].id);
 
     // The copy is inserted before the original.
     const s = stateManager.state;

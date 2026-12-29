@@ -261,8 +261,8 @@ describe('epics: cards leaving the board', () => {
     b = addToEpic(b, card(b, 0, 0), card(b, 0, 2));
     stateManager.setState(b);
 
-    modifiers(stateManager).duplicateEntity([0, 2]);
-    modifiers(stateManager).duplicateEntity([0, 0]);
+    modifiers(stateManager).duplicateEntity([0, 2], stateManager.state.children[0].children[2].id);
+    modifiers(stateManager).duplicateEntity([0, 0], stateManager.state.children[0].children[0].id);
     const s = stateManager.state;
     // Copies are inserted before the originals.
     expect(epicOfCard(s, card(s, 0, 0))).toBeUndefined();

@@ -155,25 +155,17 @@ export function useItemMenu({
         .addItem((i) => {
           i.setIcon('lucide-copy')
             .setTitle(t('Duplicate card'))
-            .onClick(() => boardModifiers.duplicateEntity(path));
+            .onClick(() => boardModifiers.duplicateEntity(path, item.id));
         })
         .addItem((i) => {
           i.setIcon('lucide-list-start')
             .setTitle(t('Insert card before'))
-            .onClick(() =>
-              boardModifiers.insertItems(path, [stateManager.getNewItem('', ' ', true)])
-            );
+            .onClick(() => boardModifiers.insertAdjacent(path, item.id, 'before'));
         })
         .addItem((i) => {
           i.setIcon('lucide-list-end')
             .setTitle(t('Insert card after'))
-            .onClick(() => {
-              const newPath = [...path];
-
-              newPath[newPath.length - 1] = newPath[newPath.length - 1] + 1;
-
-              boardModifiers.insertItems(newPath, [stateManager.getNewItem('', ' ', true)]);
-            });
+            .onClick(() => boardModifiers.insertAdjacent(path, item.id, 'after'));
         })
         .addItem((i) => {
           i.setIcon('lucide-arrow-up')
