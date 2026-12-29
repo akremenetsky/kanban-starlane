@@ -149,6 +149,7 @@ const lang: Partial<Lang> = {
   Dropped: 'Снята',
   'Edit goal': 'Изменить цель',
   'End date': 'Дата окончания',
+  'Explain the score or decision.': 'Поясните оценку или принятое решение.',
   'Events per week': 'События за неделю',
   'First day of planning week': 'Начало недели планирования',
   Folder: 'Папка',

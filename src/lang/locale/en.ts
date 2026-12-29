@@ -147,6 +147,7 @@ const en = {
   Dropped: 'Dropped',
   'Edit goal': 'Edit goal',
   'End date': 'End date',
+  'Explain the score or decision.': 'Explain the score or decision.',
   'Events per week': 'Events per week',
   'First day of planning week': 'First day of planning week',
   Folder: 'Folder',

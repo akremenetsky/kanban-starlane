@@ -60,7 +60,17 @@ function Editor({ store, goal, close }: { store: PlanningStore; goal?: Goal; clo
   const [area, setArea] = useState(goal?.areaId ?? data.areas[0]?.id ?? '');
   const [status, setStatus] = useState<Goal['status']>(goal?.status ?? 'active');
   const m = goal?.metric;
+  const targetValue =
+    m?.kind === 'weekly'
+      ? m.threshold
+      : m?.kind === 'maintenance'
+        ? m.max
+        : m && 'target' in m
+          ? m.target
+          : 1;
   const countsEvents = kind === 'weekly' || kind === 'cumulative';
+  // FormData reads the live fields. Only control inputs that change the form layout,
+  // otherwise a status change can reset unsaved edits to the original goal.
   const save = async (form: HTMLFormElement) => {
     const values = new FormData(form);
     const field = (key: string) => ((values.get(key) as string) ?? '').trim();
@@ -69,6 +79,12 @@ function Editor({ store, goal, close }: { store: PlanningStore; goal?: Goal; clo
       const target = form.querySelector<HTMLInputElement>('input[name="target"]');
       target.setCustomValidity(t('Target must differ from baseline.'));
       target.reportValidity();
+      return;
+    }
+    if (!field('reason') && (field('score') || status === 'achieved' || status === 'dropped')) {
+      const reason = form.querySelector<HTMLInputElement>('input[name="reason"]');
+      reason.setCustomValidity(t('Explain the score or decision.'));
+      reason.reportValidity();
       return;
     }
     try {
@@ -114,7 +130,7 @@ function Editor({ store, goal, close }: { store: PlanningStore; goal?: Goal; clo
         status,
         metric,
         period: period(span, field('anchor'), { weekStart, end: field('end') }),
-        confidence: field('confidence') as Goal['confidence'],
+        confidence: (field('confidence') || undefined) as Goal['confidence'],
         measurements: field('measurement')
           ? [...(goal?.measurements ?? []), { day: field('day'), value: n('measurement') }]
           : (goal?.measurements ?? []),
@@ -135,9 +151,9 @@ function Editor({ store, goal, close }: { store: PlanningStore; goal?: Goal; clo
     <form
       className={c('planning-form')}
       onInput={(e) => {
-        e.currentTarget
-          .querySelector<HTMLInputElement>('input[name="target"]')
-          ?.setCustomValidity('');
+        const form = e.currentTarget;
+        form.querySelector<HTMLInputElement>('input[name="target"]')?.setCustomValidity('');
+        form.querySelector<HTMLInputElement>('input[name="reason"]').setCustomValidity('');
       }}
       onSubmit={(e) => {
         e.preventDefault();
@@ -146,7 +162,12 @@ function Editor({ store, goal, close }: { store: PlanningStore; goal?: Goal; clo
     >
       <label>
         {t('Outcome')}
-        <input className={c('planning-outcome')} name="outcome" value={goal?.outcome} required />
+        <input
+          className={c('planning-outcome')}
+          name="outcome"
+          defaultValue={goal?.outcome}
+          required
+        />
       </label>
       <label>
         {t('Area')}
@@ -163,21 +184,21 @@ function Editor({ store, goal, close }: { store: PlanningStore; goal?: Goal; clo
         <>
           <label>
             {t('Area name')}
-            <input name="area" required value={t('Personal')} />
+            <input name="area" required defaultValue={t('Personal')} />
           </label>
           <label>
             {t('Icon')}
-            <input name="icon" value="✦" required />
+            <input name="icon" defaultValue="✦" required />
           </label>
           <label>
             {t('Color')}
-            <input name="color" type="color" value="#7260ba" />
+            <input name="color" type="color" defaultValue="#7260ba" />
           </label>
         </>
       )}
       <label>
         {t('Parent goal')}
-        <select name="parent" value={goal?.parentId ?? ''}>
+        <select name="parent" defaultValue={goal?.parentId ?? ''}>
           <option value="">{t('None')}</option>
           {data.goals
             .filter((g) => g.id !== goal?.id)
@@ -196,12 +217,12 @@ function Editor({ store, goal, close }: { store: PlanningStore; goal?: Goal; clo
       </label>
       <label>
         {t('Reference date')}
-        <input type="date" name="anchor" required value={goal?.period.start ?? today} />
+        <input type="date" name="anchor" required defaultValue={goal?.period.start ?? today} />
       </label>
       {span === 'custom' && (
         <label>
           {t('End date')}
-          <input type="date" name="end" required value={goal?.period.end} />
+          <input type="date" name="end" required defaultValue={goal?.period.end} />
         </label>
       )}
       <label>
@@ -223,7 +244,9 @@ function Editor({ store, goal, close }: { store: PlanningStore; goal?: Goal; clo
               step="any"
               required
               name="start"
-              value={m?.kind === 'numeric' ? m.start : m?.kind === 'maintenance' ? m.min : 0}
+              defaultValue={String(
+                m?.kind === 'numeric' ? m.start : m?.kind === 'maintenance' ? m.min : 0
+              )}
             />
           </label>
           <label>
@@ -231,7 +254,7 @@ function Editor({ store, goal, close }: { store: PlanningStore; goal?: Goal; clo
             <input
               required={kind === 'numeric'}
               name="unit"
-              value={m && 'unit' in m ? m.unit : kind === 'numeric' ? t('Units') : ''}
+              defaultValue={m && 'unit' in m ? m.unit : kind === 'numeric' ? t('Units') : ''}
             />
           </label>
           <label>
@@ -240,7 +263,7 @@ function Editor({ store, goal, close }: { store: PlanningStore; goal?: Goal; clo
           </label>
           <label>
             {t('Measurement date')}
-            <input type="date" required name="day" value={today} />
+            <input type="date" required name="day" defaultValue={today} />
           </label>
         </>
       )}
@@ -253,22 +276,14 @@ function Editor({ store, goal, close }: { store: PlanningStore; goal?: Goal; clo
             step={countsEvents ? 1 : 'any'}
             required
             name="target"
-            value={
-              m?.kind === 'weekly'
-                ? m.threshold
-                : m?.kind === 'maintenance'
-                  ? m.max
-                  : m && 'target' in m
-                    ? m.target
-                    : 1
-            }
+            defaultValue={String(targetValue)}
           />
         </label>
       )}
       {kind === 'numeric' && (
         <label>
           {t('Show linear pace')}
-          <input type="checkbox" name="linear" checked={m?.kind === 'numeric' && m.linear} />
+          <input type="checkbox" name="linear" defaultChecked={m?.kind === 'numeric' && m.linear} />
         </label>
       )}
       <label>
@@ -279,7 +294,8 @@ function Editor({ store, goal, close }: { store: PlanningStore; goal?: Goal; clo
       </label>
       <label>
         {t('Confidence')}
-        <select name="confidence" value={goal?.confidence ?? 'medium'}>
+        <select name="confidence" defaultValue={goal ? (goal.confidence ?? '') : 'medium'}>
+          <option value="">{t('None')}</option>
           {options(confidence())}
         </select>
       </label>
@@ -288,12 +304,19 @@ function Editor({ store, goal, close }: { store: PlanningStore; goal?: Goal; clo
         <input
           name="reason"
           required={status === 'dropped' || status === 'achieved'}
-          value={goal?.review?.reason}
+          defaultValue={goal?.review?.reason}
         />
       </label>
       <label>
         {t('Score (0–1)')}
-        <input type="number" name="score" min={0} max={1} step="any" value={goal?.review?.score} />
+        <input
+          type="number"
+          name="score"
+          min={0}
+          max={1}
+          step="any"
+          defaultValue={goal?.review?.score?.toString()}
+        />
       </label>
       <button type="submit" className={c('planning-save')}>
         {t('Save')}
@@ -418,9 +441,14 @@ export function Goals({ store }: { store: PlanningStore }) {
               )}
               {p.needsReview && <p>{t('Review overdue')}</p>}
               {goal.review && (
-                <p>
-                  {goal.review.reason} {goal.review.score}
-                </p>
+                <div>
+                  <p>{goal.review.reason}</p>
+                  {goal.review.score !== undefined && (
+                    <p>
+                      {t('Score (0–1)')} · {goal.review.score}
+                    </p>
+                  )}
+                </div>
               )}
               <button onClick={() => setEditing(goal.id)}>{t('Edit goal')}</button>
             </article>
