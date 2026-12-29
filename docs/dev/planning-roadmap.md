@@ -90,9 +90,12 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Offline recommendations | Merged #91, e6e735a. With Chromium offline on both desktop versions, create a goal, generate each provider prompt, replace the local advice at a shared timestamp and dismiss it. Compare the plan byte for byte after each provider. | Local fixtures only. External jobs and permissions are unverified. |
 | Archive marker parity | #92, c696406. Compare all bundled archive translations, formatted headings and separator adjacency with the plugin. A CLI test refuses an archived write on a disposable copy. | All bundled locales passed. |
 | Completion marker parity | #93, 7bbe975. Move a multiline card under all translated markers. Check nested lists, epics, history order, retry, descriptions and CRLF with the plugin. | No change to the serializer. |
-| Shared ID parser | fix/core-card-identity on #93. Multiline conflicts and duplicate IDs previously allowed wrong-target edits. The plugin and standalone reader share a micromark extension. Verify fenced code and refusal of custom Tasks marks. | Only unambiguous canonical IDs are writable. |
+| Shared ID parser | #94, 984b1d9. Multiline conflicts and duplicate IDs previously allowed wrong-target edits. The plugin and standalone reader share a micromark extension. Verify fenced code and refusal of custom Tasks marks. | Only unambiguous canonical IDs are writable. |
+| Metadata parity | feature/core-fixture-parity on #94. standaloneMetadata.test.ts compares local completion, raw relations and epics, archive refusal, history failure, linked order and explicit legacy migration. See standalone.test.ts for canonical round trips, moves and reopen. | Characterization only. Linked transfers, custom Tasks execution and archive mutations still require the plugin. |
 
-**Next engineering action:** verify metadata preservation, linked lanes and legacy migration across adapters.
+**Next engineering action:** reconcile the core parity PRs starting at #92. Continue section 1
+with typed complete/reopen results, command identity and capability checks. Compare UI,
+standalone and simulated agent calls before extracting more operations.
 Real delivery and scheduled job checks remain separate and require explicit authorization.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
 #48 already contains #44 and #47.
@@ -126,7 +129,7 @@ Do not replay the separate UI worktrees. The combined code is in Git.
 - [x] Establish workspace packages and a host-independent TypeScript core. Keep the plugin
       entry, manifest ID, release workflow and plugin build outputs stable. Extend CI checks
       to cover new packages. Prove that importing the core requires neither Obsidian nor a DOM.
-- [ ] Characterize current parse, save, move, check, archive, relation, epic and history behavior.
+- [x] Characterize current parse, save, move, check, archive, relation, epic and history behavior.
       Compare the same fixtures through the plugin and standalone adapters. Include malformed
       blocks, legacy inputs, linked lanes and Tasks statuses. Preserve unchanged bytes.
 - [ ] Define typed command results, board and card identity, actor, clock, operation ID,
