@@ -6,6 +6,24 @@ import { cls, expectEventually } from './helpers';
 
 export const plan = 'Activity/Planning.md';
 
+export async function seedInterview(board: string, history: boolean) {
+  await browser.executeObsidian(
+    async ({ app }, board, history) => {
+      await app.vault.process(app.vault.getFileByPath(board), (md) =>
+        md
+          .replace('"show-checkboxes":true', '"show-checkboxes":true,"card-history":' + history)
+          .replace('[ ] First card', '[x] Interview ^event1')
+          .replace(
+            '%% kanban-starlane:settings',
+            '%% kanban-starlane:history\n```\n{"event1":[{"type":"checked","at":"2025-05-07T12:00:00Z","mark":"x"}]}\n```\n%%\n\n%% kanban-starlane:settings'
+          )
+      );
+    },
+    board,
+    history
+  );
+}
+
 export async function setupGoal(links: PlanningData['links']) {
   await browser.executeObsidian(async ({ app }, links) => {
     const store = (app.plugins.plugins['kanban-starlane'] as KanbanPlugin).planning;

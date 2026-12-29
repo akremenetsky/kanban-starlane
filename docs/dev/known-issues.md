@@ -11,6 +11,7 @@ what users expect. Each item is a candidate task; fixing one means updating its 
 | Diff/patch | `diffApply` mutates non-plain objects (class instances) on the old state in place. | not yet |
 | Drag & drop | Real pointer drags are only covered by `linkedLanes.e2e.ts`; other drags are verified by hand. The edge auto-scroll loop is unit-tested on `ScrollManager` with a fake scroll box. | `scrollManager.test.ts` |
 | Drag & drop | Auto-scroll near a board edge is fast (up to 8 px a frame), so on wide boards it is hard to stop one or two lists over. Inherited (upstream #1110, #1166). | — |
+| Offline board renames | A rename back to a missing path can omit a metadata change notification. Planning now checks the indexed destination on rename. Another file reusing the path and ID remains indistinguishable from a restore. | `goalOffline.e2e.ts` |
 | Goal activity | Disabled card history used to contribute old events. Re-enabling history restores the saved evidence without filling gaps. | `goalHistory.e2e.ts` |
 | Weekly focus | Obsidian reads the view type during base construction. The weekly view now provides it through a prototype getter so that sidebar styles apply from first render. | `weeklyPane.e2e.ts` |
 | Opening | Closing a board right after an edit and reopening it at once can read the file while Obsidian writes it; the empty data makes `setViewData` switch the leaf to markdown. Inherited. | — (seen in `linkedLanes.e2e.ts`, which now waits for the save) |

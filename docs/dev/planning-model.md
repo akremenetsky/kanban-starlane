@@ -119,6 +119,12 @@ note, applies the operations in order and checks its revision again before writi
 Removed references stay removed. A different file occupying a rename path blocks
 the retry.
 
+A rename outside a running plugin has no observed source and destination pair.
+Keep the stored path unchanged. A rename into a missing referenced path can
+restore an already indexed board without another metadata event. Resolve each
+block ID uniquely on that board before using its history for goal activity.
+A matching title alone provides no evidence of identity.
+
 ### Local planning recovery
 
 Before attempting the planning write, store the ordered updates with Obsidian's

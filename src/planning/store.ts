@@ -240,7 +240,9 @@ export class PlanningStore implements PlanCardAccess {
     if (!this.configured || this.stopped || folder !== this.folder) return;
     while (this.writing !== undefined) await this.writing;
     const manager = this.boards.get(oldPath);
-    if (!manager || this.stopped || folder !== this.folder) return;
+    if (this.stopped || folder !== this.folder) return;
+    // Renaming an already indexed board back to a missing path may emit no metadata change.
+    if (!manager) return this.indexed(path).catch(() => this.notify());
     this.boards.set(path, manager);
     this.boards.delete(oldPath);
     this.notify();
@@ -580,11 +582,15 @@ export class PlanningStore implements PlanCardAccess {
       if (manager.getSetting('card-history') === false) continue;
       for (const [blockId, events] of Object.entries(manager.state.data.history ?? {})) {
         const card = { board, blockId };
+        // A manual edit can leave history behind after the card ID disappears.
+        const found = this.locate(card);
+        if (!found) continue;
         const goalId = this.get(board, blockId).goalId;
         if (!goalId) continue;
+        const doneMarks = manager.state.data.doneMarks ?? [getTaskStatusDone(this.plugin.app)];
         const eligible =
-          this.data.links.some((l) => same(l.card, card) && l.qualifies) &&
-          this.describe(card)?.done;
+          doneMarks.includes(found.item.data.checkChar) &&
+          this.data.links.some((l) => same(l.card, card) && l.qualifies);
         for (const event of events) {
           const when = moment(event.at);
           if (when.isValid())
@@ -593,11 +599,7 @@ export class PlanningStore implements PlanCardAccess {
               card,
               day: when.format('YYYY-MM-DD'),
               qualifies: Boolean(
-                eligible &&
-                event.type === 'checked' &&
-                (manager.state.data.doneMarks ?? [getTaskStatusDone(this.plugin.app)]).includes(
-                  event.mark
-                )
+                eligible && event.type === 'checked' && doneMarks.includes(event.mark)
               ),
             });
         }
