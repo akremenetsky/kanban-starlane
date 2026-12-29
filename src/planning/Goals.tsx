@@ -64,8 +64,12 @@ function Editor({ store, goal, close }: { store: PlanningStore; goal?: Goal; clo
     const field = (key: string) => ((values.get(key) as string) ?? '').trim();
     const n = (key: string) => Number(field(key));
     try {
-      const unit = field('unit'),
-        weekStart = store.plugin.settings['planning-week-start'] ?? 1;
+      const unit = field('unit');
+      // Editing an outcome must not regroup past events when the global default changes.
+      const weekStart =
+        m?.kind === 'weekly'
+          ? (m.weekStart ?? 1)
+          : (store.plugin.settings['planning-week-start'] ?? 1);
       const metric: Metric =
         kind === 'numeric'
           ? { kind, unit, start: n('start'), target: n('target'), linear: values.has('linear') }

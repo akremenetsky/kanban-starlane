@@ -136,6 +136,38 @@ describe('goal progress', () => {
     });
     expect(goalProgress(weekly, day, sessions).thisWeek).toBe(6);
   });
+  it('counts partial Sunday weeks across the year boundary without lowering the threshold', () => {
+    const weekly: Goal = {
+      ...goal,
+      period: { start: '2026-12-31', end: '2027-01-03' },
+      metric: { kind: 'weekly', threshold: 2, weekStart: 0 },
+    };
+    const sessions = [
+      event(1, '2026-12-30'),
+      event(2, '2026-12-31'),
+      event(3, '2027-01-02'),
+      event(4, '2027-01-03'),
+      event(5, '2027-01-04'),
+    ];
+    expect(goalProgress(weekly, '2027-01-04', sessions)).toMatchObject({
+      value: 1,
+      weeks: 2,
+      thisWeek: 1,
+      activityCount: 3,
+      lastActivity: '2027-01-03',
+    });
+    const open = { ...weekly, period: { start: '2026-12-31' } };
+    expect(goalProgress(open, '2027-01-02', sessions)).toMatchObject({
+      weeks: 1,
+      value: 1,
+      thisWeek: 2,
+    });
+    expect(goalProgress(open, '2027-01-04', sessions)).toMatchObject({
+      weeks: 2,
+      value: 2,
+      thisWeek: 2,
+    });
+  });
   it('handles maintenance and milestones without pace', () => {
     expect(
       goalProgress(
