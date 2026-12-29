@@ -4,3 +4,4 @@ export * from './board.js';
 export * from './policy.js';
 export * from './session.js';
 export * from './statusCommand.js';
+export * from './history.js';

@@ -5,6 +5,7 @@ import { FileAccessor } from 'src/parsers/helpers/strings';
 import { KanbanSettings } from 'src/settings/types';
 
 import type { CardSize } from '../../packages/core/src/cards';
+import type { CardEvent } from '../../packages/core/src/history';
 
 export enum LaneSort {
   TitleAsc,
@@ -121,35 +122,7 @@ export interface ErrorReport {
   stack: string;
 }
 
-/** What happened to a card. Lane titles are stored as they were at that moment. */
-export type CardEventType =
-  | 'created'
-  | 'edited'
-  | 'moved'
-  | 'checked'
-  | 'unchecked'
-  | 'archived'
-  | 'restored'
-  | 'timer-start'
-  | 'timer-stop';
-
-export interface CardEvent {
-  /** Local time with UTC offset, e.g. `2026-09-26T10:31:05+03:00`. */
-  at: string;
-  type: CardEventType;
-  /** Optional attribution and retry identity from the standalone adapter. */
-  actor?: string;
-  operationId?: string;
-  /** `created`, `archived`, `restored`: the lane of the card. */
-  lane?: string;
-  /** `moved`: the lanes it moved between. */
-  from?: string;
-  to?: string;
-  /** `moved` from another board: that board's path. */
-  board?: string;
-  /** `checked`: the status character (`x`, `/`, ...). */
-  mark?: string;
-}
+export type { CardEvent, CardEventType } from '../../packages/core/src/history';
 
 /** Card events by the card's block id, oldest first. */
 export type CardHistory = Record<string, CardEvent[]>;

@@ -99,12 +99,11 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Shared desktop version | Merged #100, dda70da. WebdriverIO and the Linux crash probe now read scripts/obsidian-version.mjs. Both interruption points passed on 1.8.7 and 1.16.2 with one planning write and a blocked CLI write before recovery. | Process exit only. Power loss and independent synced copies remain outside the probe. |
 | Standalone write journal | #101, 71ac829 and 2fddabb. recovery.test.mjs interrupts real CLI children immediately before and after rename. Check temporary bytes and lock ownership. Preserve concurrent edits. | No automatic lock expiry. |
 | Operator recovery | #102, 344626e. Use [inspection and release](standalone.md#inspect-an-interrupted-write) after a local writer exits. Guarded and unguarded retries passed before and after rename. Ten conflict cases preserve the board and recovery evidence. | No agent recovery tool. Incomplete journals and unverified files need manual review. |
-| Concurrent standalone processes | feature/standalone-crash-parity on #102. Hold a real MCP child at rename. Reject a live recovery and CLI writes to both the locked board and a second guarded board. After exit recover and retry once. With history disabled a committed write is recognized by revision and stale retries fail. Six targeted desktop spec runs passed on 1.8.7 and 1.16.2. | Local cooperating processes only. See [limits](standalone.md). |
+| Concurrent standalone processes | Merged #103. Hold a real MCP child at rename. Reject a live recovery and CLI writes to both the locked board and a second guarded board. After exit recover and retry once. With history disabled a committed write is recognized by revision and stale retries fail. Six targeted desktop spec runs passed on 1.8.7 and 1.16.2. | Local cooperating processes only. See [limits](standalone.md). |
+| Shared card events | refactor/core-card-events after #103. Both hosts derive placement and status events in core. Test same-title lanes, archive dates and transfers. | Identity matching, edit coalescing and persistence remain host responsibilities. |
 
-**Next engineering action:** reconcile #101 onward. Continue section 1 by extracting the
-remaining board operations and history generation. Start with same-board movement and
-preserve Tasks integration, block IDs and linked ownership. Keep standalone multi-file
-changes disabled.
+**Next engineering action:** extract same-board movement and resolve Tasks once per move.
+Keep standalone multi-file changes disabled.
 Real delivery and scheduled job checks remain separate and require explicit authorization.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
 #48 already contains #44 and #47.

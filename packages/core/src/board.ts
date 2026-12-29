@@ -4,7 +4,8 @@ import { visit } from 'unist-util-visit';
 import { parse } from 'yaml';
 
 import { blockidExtension, blockidFromMarkdown } from './blockId.js';
-import { statusEvent, statusMark, statusTransition } from './cards.js';
+import { statusMark, statusTransition } from './cards.js';
+import { cardEvents } from './history.js';
 import { isRecordOfArrays, jsonBlock } from './jsonBlock.js';
 
 // Legacy files used UI translations. Parity tests check these against all bundled locales.
@@ -257,10 +258,16 @@ export function prepareStatusEdit(
   const at = clock()
     .toISOString()
     .replace(/\.\d{3}Z$/, '+00:00');
+  const before = { laneId: card.lane, laneTitle: card.lane, mark: card.mark, text: card.text };
+  const lane = move ? target.title : card.lane;
+  const events = cardEvents(before, { ...before, laneId: lane, laneTitle: lane, mark }, at);
   history[cmd.blockId] = [
     ...(Object.prototype.hasOwnProperty.call(history, cmd.blockId) ? history[cmd.blockId] : []),
-    ...(move ? [{ at, type: 'moved', from: card.lane, to: target.title, actor: cmd.actor }] : []),
-    { ...statusEvent(at, mark), actor: cmd.actor, operationId: cmd.operationId },
+    ...events.map((event) =>
+      event.type === 'moved'
+        ? { ...event, actor: cmd.actor }
+        : { ...event, actor: cmd.actor, operationId: cmd.operationId }
+    ),
   ];
   const eol = source.includes('\r\n') ? '\r\n' : '\n';
   const block = historyCodec.toCodeblock(history, undefined).slice(2).split('\n').join(eol);
