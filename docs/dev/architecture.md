@@ -234,3 +234,17 @@ even before a standalone build. The block ID tokenizer, card-size tags, estimate
 lossless JSON block codec are shared. Obsidian resolves Tasks statuses and supplies file access.
 `npm run test:core` builds and runs the package in plain Node without the Vitest host shims.
 It runs as part of `npm run check`. See the [remaining extraction work](planning-roadmap.md).
+
+### Complete and reopen
+
+An ordinary status edit uses `statusMark`, `statusTransition` and `statusEvent` in the core.
+The UI checks the live item ID and prior mark at the rendered position before calling Tasks.
+Tasks may supply a custom cycle or a successor. Board modifiers route only the original,
+and the normal state diff records the user's changes. UI actions use the live board session
+and do not add agent attribution or operation IDs to a user's file.
+
+The CLI and MCP pass a trusted policy, board snapshot, status command and clock to
+`prepareStatusCommand`. Unsupported recurrence, archived cards and custom marks
+require the host. The adapter checks the grant and revision again before replacing
+a changed file. Only a matching recorded event can acknowledge a stale retry.
+See [local commands](standalone.md) for the result contract and storage limits.

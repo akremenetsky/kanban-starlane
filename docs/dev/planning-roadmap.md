@@ -93,9 +93,13 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Shared ID parser | Merged #94, 984b1d9. Multiline conflicts and duplicate IDs previously allowed wrong-target edits. The plugin and standalone reader share a micromark extension. Verify fenced code and refusal of custom Tasks marks. | Only unambiguous canonical IDs are writable. |
 | Metadata parity | Merged #95, f7230bd. standaloneMetadata.test.ts compares local completion, raw relations and epics, archive refusal, history failure, linked order and explicit legacy migration. See standalone.test.ts for canonical round trips, moves and reopen. | Characterization only. Linked transfers, custom Tasks execution and archive mutations still require the plugin. |
 | Status results | #96, 83fb041. Bind the authorized actor and requested board to a versioned snapshot. Distinguish applied, unchanged and replayed results. Check conflicting IDs, stale retries, history disabled and clock use in commands.test.mjs. | No persistent receipt without a history event. |
-| Live status actions | fix/live-status-commands on #96. Share ordinary mark selection and standalone capability checks. Two synchronous quick actions used to replace a neighbor after a move. Check the live ID and mark before Tasks. Verify newer text survives. | UI identity is local to the current board instance. No new IDs in Markdown. |
+| Live status actions | #97, f470891. Share ordinary mark selection and standalone capability checks. Two synchronous quick actions used to replace a neighbor after a move. Check the live ID and mark before Tasks. Verify newer text survives. | UI identity is local to the current board instance. No new IDs in Markdown. |
+| Supported command permissions | feature/status-policy-parity on #97. commands.test.mjs and core.test.mjs verify all profiles, malformed overrides, exact approval, revocation, replay and denied linked sources. cardHistory.e2e.ts compares CLI completion, MCP replay and reopen, and UI reopen on both desktop versions. | Applies to list, complete and reopen only. External filesystem access bypasses grants. |
 
-**Next engineering action:** check trusted permissions and compare simulated MCP and CLI commands against saved host results.
+**Next engineering action:** reconcile #96 onward. Investigate the separate latest-version
+[scheduled run](https://github.com/akremenetsky/kanban-starlane/actions/runs/52527880178)
+on Obsidian 1.16.2 (44 of 50 specs passed before this group, including failures locating
+view actions). Continue section 1 with durable storage coordination and crash recovery.
 Real delivery and scheduled job checks remain separate and require explicit authorization.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
 #48 already contains #44 and #47.
@@ -132,7 +136,7 @@ Do not replay the separate UI worktrees. The combined code is in Git.
 - [x] Characterize current parse, save, move, check, archive, relation, epic and history behavior.
       Compare the same fixtures through the plugin and standalone adapters. Include malformed
       blocks, legacy inputs, linked lanes and Tasks statuses. Preserve unchanged bytes.
-- [ ] Define typed command results, board and card identity, actor, clock, operation ID,
+- [x] Define typed command results, board and card identity, actor, clock, operation ID,
       revision and capability checks. Extract an end-to-end complete/reopen command before
       migrating the rest. Compare outcomes for UI, standalone and simulated agent calls.
 - [x] Reject cooperating CLI and MCP writes during an opted-in local Starlane session.
@@ -181,7 +185,7 @@ fails explicitly without a partial write.
       Test offline writes, retries and refusal with a guarded open board (commands.test.mjs,
       cardHistory.e2e.ts and writerGuard.e2e.ts).
 - [ ] Extend command coverage to other supported mutations and verify each host capability.
-- [ ] Enforce permission profiles, source allowlists, overrides and confirmation across adapters.
+- [x] Enforce permission profiles, source allowlists, overrides and confirmation across adapters.
       Test denied operations, revoked grants, missing approvals, replay, stale approval and
       unauthorized linked sources. Do not depend on prompt compliance.
 
