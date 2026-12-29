@@ -32,6 +32,16 @@ Set **Default goal period** in plugin settings. New goals start with that choice
 dates before saving. **Custom dates** includes both endpoints. **Open ended**
 has no end date. Saved goals keep their dates when the default changes.
 
+## Link goals across periods
+
+Choose **Parent goal** when creating or editing a goal. For example, link a
+quarterly milestone to an annual outcome. The parent lists its immediate children
+with their individual statuses. Open each goal's card for its own measurements.
+Progress stays independent, even when two targets use the same unit.
+
+Choose **None** to detach a goal. Moving it keeps its children attached.
+The parent picker excludes the goal and all its descendants to prevent loops.
+
 ## Keep the week beside a board
 
 Choose **Pin week** from the command palette or from Planning. The star tab in

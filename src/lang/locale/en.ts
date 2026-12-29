@@ -178,6 +178,7 @@ const en = {
   'Open planning': 'Open planning',
   Outcome: 'Outcome',
   'Outside range': 'Outside range',
+  'Child goals': 'Child goals',
   'Parent goal': 'Parent goal',
   Paused: 'Paused',
   Period: 'Period',

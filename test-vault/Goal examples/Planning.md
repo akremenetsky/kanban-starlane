@@ -8,6 +8,9 @@ original completion date stays February 10, 2025.
 Look for the blue Product marker on each goal. Create another Product goal,
 select Month and change the reference date to preview the calendar boundaries.
 
+Look under Publish the first edition for the defects goal. Edit the publication
+goal and verify that its child is absent from the parent choices.
+
 Review the defects goal. Zero defects beats the target of two, so the goal
 shows 120% and a full bar.
 
@@ -57,6 +60,7 @@ shows 120% and a full bar.
       }
     },
     {
+      "parentId": "release",
       "id": "defects",
       "areaId": "product",
       "outcome": "Reduce defects before release",
