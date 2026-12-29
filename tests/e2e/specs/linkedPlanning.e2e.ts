@@ -1,4 +1,5 @@
 import { browser, expect } from '@wdio/globals';
+import { obsidianPage } from 'wdio-obsidian-service';
 
 import {
   card,
@@ -19,8 +20,9 @@ const linked = 'Boards/Linked.md';
 const other = 'Boards/Basic.md';
 const path = 'Focus/Planning.md';
 
-it('distinguishes inherited and direct goals across linked lanes and a board transfer', async () => {
+beforeEach(async () => {
   await resetWorkspace();
+  await obsidianPage.resetVault();
   const epicBlock =
     '%% kanban-starlane:epics\n```\n{\n"epic01":{"color":"green","cards":["member1"]}\n}\n```\n%%\n\n';
   await browser.executeObsidian(
@@ -66,6 +68,9 @@ it('distinguishes inherited and direct goals across linked lanes and a board tra
     linked,
     epicBlock
   );
+});
+
+it('distinguishes inherited and direct goals across linked lanes and a board transfer', async () => {
   await openBoard(linked);
   await expectEventually(() => cardTitles(0), ['Local', 'D1_A_1', 'Release', 'Draft']);
   async function inspectGoal(index: number, expected: string) {
@@ -114,4 +119,91 @@ it('distinguishes inherited and direct goals across linked lanes and a board tra
     { goalId: 'g1', card: { board: other, blockId: 'member1' } },
   ]);
   expect(data.weeks[0].outcomes[0].cards).toEqual([{ board: other, blockId: 'member1' }]);
+});
+
+it('keeps weekly focus, filters and edits scoped to a blocked linked epic member', async () => {
+  const relations =
+    '%% kanban-starlane:relations\n```\n{"gate01":[{"type":"blocks","card":"member1"}]}\n```\n%%\n\n';
+  const priority = {
+    tagKey: '#urgent',
+    color: '',
+    backgroundColor: 'rgba(233, 49, 71, 1)',
+    highlight: true,
+  };
+  await browser.executeObsidian(
+    async ({ app }, owner, linked, relations, priority) => {
+      await app.vault.process(app.vault.getFileByPath(owner), (md) =>
+        md
+          .replace('Draft ^member1', 'Draft #urgent @{2030-10-14} ^member1\n- [ ] Approval ^gate01')
+          .replace('%% kanban-starlane:epics', relations + '%% kanban-starlane:epics')
+          .replace(
+            '"show-checkboxes":true',
+            '"show-checkboxes":true,"tag-colors":' + JSON.stringify([priority])
+          )
+      );
+      await app.vault.process(app.vault.getFileByPath(linked), (md) =>
+        md
+          .replace('D1_A_1', 'Plain ^plain1')
+          .replace('"linked-lanes":', '"quick-actions":["focus"],"linked-lanes":')
+      );
+    },
+    owner,
+    linked,
+    relations,
+    priority
+  );
+  const original = await readFile(linked);
+  await openBoard(linked);
+  const title = 'Draft #urgent';
+  const member = await card(0, title);
+  const star = cls('item-title-wrapper') + ' ' + cls('item-focus');
+  await member.$(star).waitForDisplayed();
+  expect((await member.getCSSProperty('border-left-color')).parsed.hex).toBe('#e93147');
+  expect((await member.getCSSProperty('border-bottom-color')).parsed.hex).toBe('#e5484d');
+  for (const id of ['epic', 'blocked', 'date', 'relations']) {
+    await expectEventually(
+      async () => (await member.$(`[data-chip="${id}"]`).getCSSProperty('visibility')).value,
+      'visible'
+    );
+  }
+  const plain = await card(0, 'Plain');
+  await plain.moveTo();
+  await plain.$('[data-action="focus"]').click();
+  await plain.$(star).waitForDisplayed();
+  expect(await plain.$(cls('item-header') + ', ' + cls('item-footer')).isExisting()).toBe(false);
+
+  const filter = browser.$('.view-action[aria-label="Filter"]');
+  await filter.click();
+  await browser.$('[aria-label="All goals"]').selectByVisibleText('Publish');
+  await expectEventually(() => cardTitles(0), ['Release', title]);
+  await browser.$('[aria-label="All goals"]').selectByVisibleText('All goals');
+  await expectEventually(() => cardTitles(0), ['Local', 'Plain', 'Release', title, 'Approval']);
+  await browser.$('[aria-label="All epics"]').selectByVisibleText('Release');
+  await expectEventually(() => cardTitles(0), ['Release', title]);
+  await browser.$(cls('filter-focus')).click();
+  await expectEventually(() => cardTitles(0), [title]);
+  await (await card(0, title)).$(star).click();
+  await expectEventually(() => cardTitles(0), []);
+  await filter.click();
+  const draft = await card(0, title);
+  await draft.moveTo();
+  await draft.$('[data-action="focus"]').click();
+  await draft.$(star).waitForDisplayed();
+  expect(await (await card(0, 'Local')).$(star).isExisting()).toBe(false);
+  expect(await draft.$(cls('item-input')).isExisting()).toBe(false);
+  await draft.$(cls('item-title')).doubleClick();
+  await draft.$(cls('item-input') + ' .cm-content').waitForDisplayed();
+  await browser.keys('Home');
+  await browser.keys('New ');
+  await browser.keys('Enter');
+  await waitForFile(owner, (md) => md.includes('New Draft #urgent @{2030-10-14} ^member1'));
+  expect(await readFile(linked)).toBe(original);
+  const edited = 'New ' + title;
+  await dragCardUntil(
+    () => card(0, edited),
+    async () => lane(1).$(cls('lane-items')),
+    'above',
+    async () => /## B\n\n- \[ \] New Draft/.test(await readFile(owner))
+  );
+  await (await card(1, edited)).$(star).waitForDisplayed();
 });
