@@ -2,7 +2,7 @@ import type { StatusCommand } from '@starlane/core';
 
 const { createHash } = process.getBuiltinModule('node:crypto');
 const { open, lstat, readFile, unlink } = process.getBuiltinModule('node:fs/promises');
-const { dirname } = process.getBuiltinModule('node:path');
+const paths = process.getBuiltinModule('node:path');
 const { hostname } = process.getBuiltinModule('node:os');
 
 export const revision = (text: string) => createHash('sha256').update(text).digest('hex');
@@ -37,7 +37,7 @@ export function journal(
 // Sync directory entries where Node supports opening directories.
 export async function syncParent(path: string) {
   if (process.platform === 'win32') return;
-  const dir = await open(dirname(path), 'r');
+  const dir = await open(paths.dirname(path), 'r');
   try {
     await dir.sync();
   } finally {
