@@ -73,6 +73,9 @@ destination needs to assign it a new block ID.
 Reopening an interview removes its credit while it is open. Completing it again
 restores one credit. Archiving a completed interview keeps its credit. For weekly
 goals the first qualifying completion in the goal period determines the week.
+A weekly goal keeps the first day of the week it had when you created it.
+Changing the planning default applies to new goals. A partial week at either
+end of a period has the same target as a full week.
 
 ## Repair links after moving a card
 
