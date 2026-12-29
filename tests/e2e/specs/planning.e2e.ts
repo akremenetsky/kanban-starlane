@@ -1,7 +1,14 @@
 import { browser, expect } from '@wdio/globals';
 import { obsidianPage } from 'wdio-obsidian-service';
 
-import { cls, expectEventually, openBoard, resetWorkspace, waitForFile } from '../helpers';
+import {
+  cls,
+  expectEventually,
+  openBoard,
+  openMarkdownReport,
+  resetWorkspace,
+  waitForFile,
+} from '../helpers';
 
 describe('Planning workspace', function () {
   beforeEach(async function () {
@@ -69,7 +76,7 @@ describe('Planning workspace', function () {
     await browser.$(cls('planning-review-save')).click();
     await waitForFile(path, (md) => md.includes('Protect mornings'));
     const report = browser.$(cls('planning-report'));
-    await report.$('summary').click();
+    await openMarkdownReport();
     expect(await report.$('textarea').getValue()).toContain('Protect mornings');
     expect(await report.$('textarea').getValue()).toContain('Release the prototype');
     await report.$('select').selectByAttribute('value', 'lane');
@@ -81,7 +88,7 @@ describe('Planning workspace', function () {
     expect(filtered).not.toContain('Work');
     expect(filtered).toContain('Basic');
     await browser.$(cls('planning-review-period')).selectByAttribute('value', 'month');
-    await browser.$(cls('planning-report')).$('summary').click();
+    await openMarkdownReport();
     expect(await browser.$(cls('planning-report')).$('textarea').getValue()).not.toContain(
       'Protect mornings'
     );
@@ -327,7 +334,7 @@ describe('Goal measurements in the review', () => {
     expect(text).not.toContain('99 bugs');
     expect(text).toContain('No measurement in this period');
     const report = browser.$(cls('planning-report'));
-    await report.$('summary').click();
+    await openMarkdownReport();
     expect(await report.$('textarea').getValue()).toContain('Fix defects');
   });
 });

@@ -1,7 +1,7 @@
 import { browser, expect } from '@wdio/globals';
 import type KanbanPlugin from 'src/plugin/KanbanPlugin';
 
-import { cls, expectEventually, readFile, resetWorkspace } from '../helpers';
+import { cls, expectEventually, openMarkdownReport, readFile, resetWorkspace } from '../helpers';
 
 it('reports overlapping intervals once across boards and respects selection in Markdown', async () => {
   await resetWorkspace();
@@ -68,7 +68,7 @@ it('reports overlapping intervals once across boards and respects selection in M
   expect(await panel.getText()).toContain('Cards without recorded intervals · 1');
   expect(await panel.getText()).toContain('Unfinished timers · 2');
   const report = browser.$(cls('planning-report'));
-  await report.$('summary').click();
+  await openMarkdownReport();
   const markdown = () => report.$('textarea').getValue();
   expect(await markdown()).toContain('Tracked time · 03:00:00');
   await report.$$('input')[0].click();
