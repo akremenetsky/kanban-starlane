@@ -80,9 +80,11 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Goal review | Merged #81, e3ba3c7, 84 desktop runs passed. fix/goal-review-scores on #80. goalReview.e2e.ts reproduced silently discarded scores and a status change resetting confidence, target and outcome. Both desktop versions preserve a zero score, reason, area and period on a dropped goal and show the saved values on reopen. Fourteen focused runs passed on the final change. | Scores are optional. A score requires a reason. |
 | Areas and periods | #82, ef87642, feature/goal-areas on merged #79–81. goalPeriods.e2e.ts checks the half-year default, a leap month override and a shared Product area on both desktop versions. | The note stores inclusive dates, not a preset. |
 | Goal hierarchy | Merged #83, 0fb3d91. 88 desktop runs passed. feature/goal-hierarchy on #82. goalHierarchy.e2e.ts exercises three levels, moving a subtree and independent child measurements. Core tests cover note order and cycle rejection. | No metric aggregation. |
-| Weekly rollover | feature/weekly-rollover on merged #82–83. weeklyRollover.e2e.ts covers two owners sharing a title and block ID, completion filtering, an unchanged previous plan and optional outcome goals in the pinned pane. | Merge only matching result and goal. Never copy card links. |
+| Weekly rollover | #84, a0ba204, feature/weekly-rollover on merged #82–83. weeklyRollover.e2e.ts covers two owners sharing a title and block ID, completion filtering, an unchanged previous plan and optional outcome goals in the pinned pane. | Merge only matching result and goal. Never copy card links. |
+| Weekly checks | feature/week-attention on #84. Ten focused runs on both desktop versions cover inherited actions, a stale reading, a quiet epic, pinned editing and unchanged storage. Core cases cover the inclusive seven-day boundary and incomplete histories. | Epics only on planning-referenced boards. |
 
-**Next engineering action:** reconcile weekly rollover and complete the section 5 inactivity indicators.
+**Next engineering action:** reconcile the weekly PRs starting at #84. Continue section 5
+with measured time. Review the timer roadmap before reporting measured hours.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
 #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
@@ -206,7 +208,7 @@ fails explicitly without a partial write.
 
 ## 5. Week, Today and review
 
-- [ ] Select weekly outcomes and original tasks across boards, with or without goals. Keep
+- [x] Select weekly outcomes and original tasks across boards, with or without goals. Keep
       the pane and full view consistent. Support manual rollover and flag inactive work.
 - [x] Capture the morning plan. Track work added later, removals, reopening and carry-over.
       Verify eight planned, six added, four planned and five added tasks completed. Report
