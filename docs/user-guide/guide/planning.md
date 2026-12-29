@@ -75,6 +75,15 @@ including today. Halfway through, 50% or more is **On track**, 35% to just
 under 50% is **Slightly behind**, and anything lower is **Behind**.
 Open-ended goals have no pace comparison.
 
+### Dated readings
+
+The baseline and target must differ. A decreasing target works just like an
+increasing one. Choose **Edit goal** to add a value and its measurement date.
+Open **Measurements** to see readings by date, newest first. If you enter
+a correction for the same day, both entries remain visible. The last entry
+for that day takes precedence. Readings after today or outside the goal period
+stay in the history and do not affect the current result.
+
 ## How completed cards count
 
 Two interviews with the same title can both count if you link each card as an event.

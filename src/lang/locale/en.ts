@@ -213,6 +213,7 @@ const en = {
   'Start day': 'Start day',
   Status: 'Status',
   'Suggested reserve': 'Suggested reserve',
+  'Target must differ from baseline.': 'Target must differ from baseline.',
   Target: 'Target',
   'Weeks meeting target': 'Weeks meeting target',
   'This week': 'This week',

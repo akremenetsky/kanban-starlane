@@ -75,10 +75,11 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Weekly calendar | #76, e293c5f, fix/weekly-goal-calendar on #75. Editing a Sunday goal under a Monday default previously rewrote weekStart to 1. weeklyGoals.e2e.ts on both versions keeps six sessions in one of two weeks and none in the next. Unit tests cover partial weeks, the year boundary and open periods. | Legacy weekly goals without a stored week start use Monday. |
 | Event targets | #77, c7dab76, feature/goal-event-targets on #76. weeklyGoals.e2e.ts distinguishes weeks meeting target from events this week. eventTargets.e2e.ts verifies positive integer targets and fractional numeric values. Six focused runs passed across both versions. | Existing metric schema and core validation. |
 | Ranges and milestones | Merged #78, 7eb843f, feature/goal-range-milestones on #77. goalOutcomes.e2e.ts verifies missing data, 5 at the upper limit, 2.5 below the minimum, an omitted unit and a milestone review retaining the original date on both versions. First-run setup opened test-vault/Goal examples/Planning.md unchanged on both versions. 504 Vitest and ten Node tests and the docs build passed. | The stored achievement date and the goal lifecycle remain separate from period credit. |
-| Numeric progress | feature/numeric-goal-progress on main. numericProgress.e2e.ts on both versions verifies decreasing targets, 120% and −20% with bounded bars, the inclusive 15-point pace gap, distinct colors and no pace for open periods. | Display percentages round to one decimal place. The core keeps full precision. |
+| Numeric progress | #79, f43dc3b, 80 desktop runs passed. feature/numeric-goal-progress on main. numericProgress.e2e.ts on both versions verifies decreasing targets, 120% and −20% with bounded bars, the inclusive 15-point pace gap, distinct colors and no pace for open periods. | Display percentages round to one decimal place. The core keeps full precision. |
+| Dated readings | feature/goal-readings on #79. Six focused runs passed. goalReadings.e2e.ts checks equal target feedback, same-day corrections, units and unchanged storage order. | Sorting is display-only. |
 
 **Next engineering action:** #71–78 merged in order through 7d90407. Continue section 4
-with dated readings, equal baseline and target validation, confidence and goal reviews.
+with confidence and goal reviews.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
 #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.

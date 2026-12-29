@@ -65,6 +65,12 @@ function Editor({ store, goal, close }: { store: PlanningStore; goal?: Goal; clo
     const values = new FormData(form);
     const field = (key: string) => ((values.get(key) as string) ?? '').trim();
     const n = (key: string) => Number(field(key));
+    if (kind === 'numeric' && n('start') === n('target')) {
+      const target = form.querySelector<HTMLInputElement>('input[name="target"]');
+      target.setCustomValidity(t('Target must differ from baseline.'));
+      target.reportValidity();
+      return;
+    }
     try {
       const unit = field('unit');
       // Editing an outcome must not regroup past events when the global default changes.
@@ -128,6 +134,11 @@ function Editor({ store, goal, close }: { store: PlanningStore; goal?: Goal; clo
   return (
     <form
       className={c('planning-form')}
+      onInput={(e) => {
+        e.currentTarget
+          .querySelector<HTMLInputElement>('input[name="target"]')
+          ?.setCustomValidity('');
+      }}
       onSubmit={(e) => {
         e.preventDefault();
         void save(e.currentTarget);
@@ -393,11 +404,16 @@ export function Goals({ store }: { store: PlanningStore }) {
                   <summary>
                     {t('Measurements')} · {p.lastMeasurement ?? '—'}
                   </summary>
-                  {goal.measurements.map(({ day, value }, i) => (
-                    <p key={day + i}>
-                      {day} · {value}
-                    </p>
-                  ))}
+                  {/* The last reading entered on a date determines that day's result. */}
+                  {goal.measurements
+                    .slice()
+                    .reverse()
+                    .sort((a, b) => b.day.localeCompare(a.day))
+                    .map(({ day, value }, i) => (
+                      <p key={day + i}>
+                        {day} · {value} {'unit' in m && m.unit}
+                      </p>
+                    ))}
                 </details>
               )}
               {p.needsReview && <p>{t('Review overdue')}</p>}
