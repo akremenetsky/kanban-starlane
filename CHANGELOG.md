@@ -26,6 +26,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ### Fixed
+- Exclude saved events from goal totals and last activity while card history is disabled on their board.
 - Restore pending planning link repairs on the same device after restarting Obsidian.
 - Retry planning links after a board rename conflicts with an external edit of the plan.
 - Follow consecutive board renames while a planning edit is being saved.

@@ -45,6 +45,9 @@ to the compact checklist. Closing the tab leaves the plan intact.
   the epic or the card itself. This also works on linked boards.
   Choose the event option only if completing that card counts toward the metric.
   Each distinct occurrence needs its own card. History must be enabled to count events.
+  Turning off **Card history** on a board excludes its saved events from goal totals
+  and last activity. Turning it back on includes those records again. Changes made
+  while recording was off have no event timestamps.
 - References use the original board path and a Markdown block ID. Linking may add an ID.
   A missing or ambiguous card cannot be checked from Planning. Use the board to resolve it.
   Use board view to manage links. Table view has no planning controls.
