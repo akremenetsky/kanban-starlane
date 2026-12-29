@@ -59,6 +59,7 @@ function Editor({ store, goal, close }: { store: PlanningStore; goal?: Goal; clo
   const [area, setArea] = useState(goal?.areaId ?? data.areas[0]?.id ?? '');
   const [status, setStatus] = useState<Goal['status']>(goal?.status ?? 'active');
   const m = goal?.metric;
+  const countsEvents = kind === 'weekly' || kind === 'cumulative';
   const save = async (form: HTMLFormElement) => {
     const values = new FormData(form);
     const field = (key: string) => ((values.get(key) as string) ?? '').trim();
@@ -236,7 +237,8 @@ function Editor({ store, goal, close }: { store: PlanningStore; goal?: Goal; clo
           {kind === 'maintenance' ? t('Maximum') : t('Target')}
           <input
             type="number"
-            step="any"
+            min={countsEvents ? 1 : undefined}
+            step={countsEvents ? 1 : 'any'}
             required
             name="target"
             value={
@@ -313,8 +315,6 @@ export function Goals({ store }: { store: PlanningStore }) {
           const p = goalProgress(goal, today, activities),
             area = data.areas.find((a) => a.id === goal.areaId),
             m = goal.metric;
-          const target =
-            m.kind === 'cumulative' ? m.target : m.kind === 'weekly' ? p.weeks : undefined;
           return (
             <article key={goal.id}>
               <small>
@@ -329,11 +329,19 @@ export function Goals({ store }: { store: PlanningStore }) {
               <p>
                 {goal.period.start} — {goal.period.end ?? t('Open ended')}
               </p>
-              {p.value !== undefined && (
+              {m.kind === 'weekly' && (
                 <b>
-                  {p.value}
-                  {target !== undefined ? ' / ' + target : ''}{' '}
-                  {'unit' in m ? m.unit : kinds()[m.kind]}
+                  {t('Weeks meeting target')} · {p.value} / {p.weeks}
+                </b>
+              )}
+              {m.kind === 'cumulative' && (
+                <b>
+                  {p.value} / {m.target} {t('Total events')}
+                </b>
+              )}
+              {(m.kind === 'numeric' || m.kind === 'maintenance') && p.value !== undefined && (
+                <b>
+                  {p.value} {m.unit}
                 </b>
               )}
               {m.kind === 'numeric' && (

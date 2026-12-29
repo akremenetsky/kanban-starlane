@@ -216,6 +216,7 @@ const lang: Partial<Lang> = {
   Status: 'Состояние',
   'Suggested reserve': 'Рекомендуемый резерв',
   Target: 'Плановое значение',
+  'Weeks meeting target': 'Недель с выполненной нормой',
   'This week': 'На этой неделе',
   'Total completed': 'Всего выполнено',
   'Total events': 'События за весь период',

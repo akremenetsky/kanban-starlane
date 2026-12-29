@@ -73,6 +73,12 @@ destination needs to assign it a new block ID.
 Reopening an interview removes its credit while it is open. Completing it again
 restores one credit. Archiving a completed interview keeps its credit. For weekly
 goals the first qualifying completion in the goal period determines the week.
+For **Events per week**, set the number of events required in each week.
+**Weeks meeting target** counts weeks, while **This week** shows events.
+With a target of three, six practice sessions in week one and none in week two
+give you 1/2 weeks and 0/3 events this week. Use **Total events** to count all
+six sessions across the period. Both targets must be positive whole numbers.
+
 A weekly goal keeps the first day of the week it had when you created it.
 Changing the planning default applies to new goals. A partial week at either
 end of a period has the same target as a full week.
