@@ -26,6 +26,16 @@ connectivity, start jobs or store what you typed. Instructions cannot restrict a
 direct file access. Configure permissions in the trusted tools. To disconnect, stop the
 scheduled jobs and revoke access separately in your agent and tools.
 
+## Check reminders
+
+When repeating setup, inspect all jobs for the workspace, including paused reminders.
+Reuse the existing job for each routine and leave paused jobs paused. If a duplicate,
+unexpected recipient or missing permission appears, use manual planning while you review it.
+
+The optional [offline setup check](https://github.com/akremenetsky/kanban-starlane/blob/main/agent-kit/verification.md)
+compares a redacted snapshot with your choices. It cannot contact the provider or confirm
+live delivery. Check the actual private test message and next run with your provider.
+
 ## Local recommendations
 
 With a separate grant, your assistant can maintain one plain-text recommendation in

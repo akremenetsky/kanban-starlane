@@ -1,0 +1,43 @@
+{
+  "expected": {
+    "provider": "hermes",
+    "workspace": "sample",
+    "recipient": "personal",
+    "testId": "probe-42",
+    "timeZone": "Europe/Paris",
+    "profile": "Advisor",
+    "readOnly": true,
+    "disconnect": false,
+    "sources": ["project"],
+    "routines": [{ "key": "Morning", "nextLocal": "2027-01-06T09:00" }]
+  },
+  "observed": {
+    "at": "2027-01-05T12:00:00Z",
+    "provider": "hermes",
+    "scheduler": true,
+    "inventoryComplete": true,
+    "access": "verified",
+    "delivery": {
+      "private": true,
+      "recipient": "personal",
+      "testId": "probe-42",
+      "confirmed": true
+    },
+    "jobs": [
+      {
+        "id": "sample-1",
+        "workspace": "sample",
+        "recipient": "personal",
+        "private": true,
+        "key": "Morning",
+        "enabled": true,
+        "verifiedInJob": true,
+        "profile": "Advisor",
+        "readOnly": true,
+        "sources": ["project"],
+        "timeZone": "Europe/Paris",
+        "nextRun": "2027-01-06T08:00:00Z"
+      }
+    ]
+  }
+}
