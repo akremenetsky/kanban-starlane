@@ -6,6 +6,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 ## Unreleased
 
 ### Added
+- Move ordinary cards between lists on one board through CLI and MCP without changing their status.
 - Inspect interrupted standalone writes and release verified leftovers locally without rewriting a board.
 - CLI and MCP distinguish a saved status change, an already matching status and a replay of a recorded operation.
 - Review tracked time in Planning and Markdown reports. Count overlaps once and identify missing or unfinished intervals.
