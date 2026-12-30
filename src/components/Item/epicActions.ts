@@ -4,7 +4,7 @@ import { t } from 'src/lang/helpers';
 import { EpicColor, Item } from 'src/model/types';
 import { StateManager } from 'src/state/StateManager';
 import { BoardModifiers } from 'src/state/boardModifiers';
-import { boardEpics, epicOfCard, epicOfMember } from 'src/state/cardEpics';
+import { ResolvedEpic, boardEpics, epicOfCard, epicOfMember } from 'src/state/cardEpics';
 import { placements } from 'src/state/cardHistory';
 
 import { CardPickerModal } from './cardPicker';
@@ -51,40 +51,66 @@ export function pickEpicMember(
   if (!canEditEpics(stateManager)) return;
   const board = stateManager.state;
   const own = epicOfCard(board, epic);
-  const inEpic = new Set(own?.members.map((m) => m.item.id));
+  const inEpic = new Set(own?.members.filter((m) => !m.board).map((m) => m.item.id));
   const cards = placements(board).filter(
     (p) =>
       p.laneIndex >= 0 &&
       p.item.id !== epic.id &&
       !inEpic.has(p.item.id) &&
-      !epicOfCard(board, p.item)
+      !epicOfCard(board, p.item) &&
+      !epicOfMember(board, p.item)?.cross
   );
-  new CardPickerModal(stateManager, epic, cards, (member) =>
-    boardModifiers.addToEpic(epic, member, epicOfMember(board, member)?.id ?? null)
+  new CardPickerModal(
+    stateManager,
+    epic,
+    cards,
+    (member) => boardModifiers.addToEpic(epic, member, epicOfMember(board, member)?.id ?? null),
+    {},
+    {
+      retainBoard: (file) => boardModifiers.retainBoard(file),
+      filter: (other, member) => !epicOfCard(other, member) && !epicOfMember(other, member),
+      onPick: (other, member) => boardModifiers.joinExternalEpic(stateManager, epic, other, member),
+    }
   ).open();
 }
 
-/** Opens a picker of the board's epics; the card joins the picked one. */
+/** Local membership can move directly. Joining across boards requires a free card. */
 export function pickEpic(stateManager: StateManager, boardModifiers: BoardModifiers, item: Item) {
   if (!canEditEpics(stateManager)) return;
   const board = stateManager.state;
-  const current = epicOfMember(board, item)?.id;
+  const current = epicOfMember(board, item);
+  if (current?.cross) return;
   const ids = new Set(
     boardEpics(board)
-      .filter((e) => e.id !== current && !e.archived)
+      .filter((e) => e.id !== current?.id && !e.archived)
       .map((e) => e.item.id)
   );
   const epics = placements(board).filter((p) => ids.has(p.item.id));
+  const texts = {
+    placeholder: t('Choose an epic'),
+    empty: t('No other epics on this board'),
+  };
   new CardPickerModal(
     stateManager,
     item,
     epics,
-    (epic) => boardModifiers.addToEpic(epic, item, current ?? null),
-    {
-      placeholder: t('Choose an epic'),
-      empty: t('No other epics on this board'),
-    }
+    (epic) => boardModifiers.addToEpic(epic, item, current?.id ?? null),
+    texts,
+    current
+      ? undefined
+      : {
+          ...texts,
+          retainBoard: (file) => boardModifiers.retainBoard(file),
+          filter: (other, epic) => !!epicOfCard(other, epic),
+          onPick: (other, epic) => boardModifiers.joinExternalEpic(other, epic, stateManager, item),
+        }
   ).open();
+}
+
+/** Remove exactly the membership shown when opening the menu or popover. */
+export function leaveEpic(boardModifiers: BoardModifiers, item: Item, epic: ResolvedEpic) {
+  if (epic.cross) void boardModifiers.leaveExternalEpic(epic.cross);
+  else boardModifiers.removeFromEpic(item, epic.id);
 }
 
 /**
@@ -117,15 +143,16 @@ export function addEpicItems(
   }
 
   const parent = epicOfMember(board, item);
-  menu.addItem((i) =>
-    i
-      .setIcon('lucide-layers')
-      .setTitle(t('Make epic'))
-      .onClick(
-        () => canEditEpics(stateManager) && boardModifiers.markEpic(path, item, parent?.id ?? null)
-      )
-  );
-  if (boardEpics(board).some((e) => !e.archived)) {
+  if (!parent?.cross) {
+    menu.addItem((i) =>
+      i
+        .setIcon('lucide-layers')
+        .setTitle(t('Make epic'))
+        .onClick(
+          () =>
+            canEditEpics(stateManager) && boardModifiers.markEpic(path, item, parent?.id ?? null)
+        )
+    );
     menu.addItem((i) =>
       i
         .setIcon('lucide-folder-input')
@@ -138,7 +165,7 @@ export function addEpicItems(
       i
         .setIcon('lucide-folder-output')
         .setTitle(t('Remove from epic'))
-        .onClick(() => canEditEpics(stateManager) && boardModifiers.removeFromEpic(item, parent.id))
+        .onClick(() => canEditEpics(stateManager) && leaveEpic(boardModifiers, item, parent))
     );
   }
 }

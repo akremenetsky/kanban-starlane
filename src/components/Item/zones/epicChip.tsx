@@ -18,8 +18,14 @@ import {
   isMemberDone,
 } from 'src/state/cardEpics';
 
-import { plainCardTitle, revealCard } from '../cardPicker';
-import { epicColorLabel, epicColorValue, pickEpic, pickEpicMember } from '../epicActions';
+import { boardLabel, plainCardTitle, revealCard, revealExternalCard } from '../cardPicker';
+import {
+  epicColorLabel,
+  epicColorValue,
+  leaveEpic,
+  pickEpic,
+  pickEpicMember,
+} from '../epicActions';
 import { planAction } from '../planActions';
 import { CardChip, ChipSource } from './chips';
 import { useBoardSelector } from './useBoardSelector';
@@ -29,12 +35,17 @@ export function sameEpic(a: ResolvedEpic | undefined, b: ResolvedEpic | undefine
   if (!a || !b) return a === b;
   return (
     a.id === b.id &&
+    a.board === b.board &&
+    a.cross === b.cross &&
+    a.weights === b.weights &&
     a.item === b.item &&
     a.color === b.color &&
     a.archived === b.archived &&
     a.members.length === b.members.length &&
     a.members.every(
       (m, i) =>
+        m.board === b.members[i].board &&
+        m.cross === b.members[i].cross &&
         m.doneMarks === b.members[i].doneMarks &&
         m.separateArchive === b.members[i].separateArchive &&
         m.item === b.members[i].item &&
@@ -58,10 +69,16 @@ function sameCardEpics(a: CardEpics, b: CardEpics) {
 export function useCardEpics(stateManager: StateManager, item: Item): CardEpics {
   return useBoardSelector(
     stateManager,
-    (board) =>
-      board.data.epics ? { own: epicOfCard(board, item), parent: epicOfMember(board, item) } : {},
+    (board) => ({ own: epicOfCard(board, item), parent: epicOfMember(board, item) }),
     sameCardEpics
   );
+}
+
+function cardLabel({ board, item }: { board?: string; item: Item }, compact = false) {
+  const title = plainCardTitle(item);
+  if (!board) return title;
+  const path = boardLabel(board);
+  return `${compact ? path.split('/').pop() : path} · ${title}`;
 }
 
 /** `3 / 5` and, when members have sizes, `· 8 / 13` by weight. */
@@ -124,7 +141,11 @@ function EpicPopover({
       {epic.members.length > 0 && (
         <div className={c('epic-members')}>
           {epic.members.map((m) => (
-            <div key={m.item.id} className={c('relation')} data-done={isMemberDone(m) || undefined}>
+            <div
+              key={`${m.board ?? ''}:${m.item.id}`}
+              className={c('relation')}
+              data-done={isMemberDone(m) || undefined}
+            >
               <Icon name={isMemberDone(m) ? 'lucide-check-circle-2' : 'lucide-circle'} />
               <button
                 type="button"
@@ -132,17 +153,21 @@ function EpicPopover({
                 disabled={m.archived}
                 onClick={() => {
                   close();
-                  revealCard(container, m.item);
+                  if (m.board) void revealExternalCard(stateManager, m.board, m.item);
+                  else revealCard(container, m.item);
                 }}
               >
-                {plainCardTitle(m.item)}
+                {cardLabel(m)}
               </button>
               {m.archived && <span className={c('relation-note')}>{t('in archive')}</span>}
               <button
                 type="button"
                 className={`${c('relation-remove')} clickable-icon`}
                 aria-label={t('Remove from epic')}
-                onClick={() => boardModifiers.removeFromEpic(m.item, epic.id)}
+                onClick={() => {
+                  if (m.cross) void boardModifiers.leaveExternalEpic(m.cross);
+                  else boardModifiers.removeFromEpic(m.item, epic.id);
+                }}
               >
                 <Icon name="lucide-x" />
               </button>
@@ -213,30 +238,33 @@ function MemberPopover({
         disabled={epic.archived}
         onClick={() => {
           close();
-          revealCard(container, epic.item);
+          if (epic.board) void revealExternalCard(stateManager, epic.board, epic.item);
+          else revealCard(container, epic.item);
         }}
       >
-        {plainCardTitle(epic.item)}
+        {cardLabel(epic)}
       </button>
       {epic.archived && <span className={c('relation-note')}>{t('in archive')}</span>}
       <div className={c('epic-summary')}>{progressText(progress, withWeight)}</div>
+      {!epic.cross && (
+        <button
+          type="button"
+          className={c('relations-add')}
+          onClick={() => {
+            close();
+            pickEpic(stateManager, boardModifiers, item);
+          }}
+        >
+          <Icon name="lucide-folder-input" />
+          <span>{t('Move to another epic')}</span>
+        </button>
+      )}
       <button
         type="button"
         className={c('relations-add')}
         onClick={() => {
           close();
-          pickEpic(stateManager, boardModifiers, item);
-        }}
-      >
-        <Icon name="lucide-folder-input" />
-        <span>{t('Move to another epic')}</span>
-      </button>
-      <button
-        type="button"
-        className={c('relations-add')}
-        onClick={() => {
-          close();
-          boardModifiers.removeFromEpic(item, epic.id);
+          leaveEpic(boardModifiers, item, epic);
         }}
       >
         <Icon name="lucide-folder-output" />
@@ -325,8 +353,7 @@ export const useEpicChips: ChipSource = (item, stateManager) => {
   }
 
   if (parent) {
-    const progress = epicProgress(parent, weights);
-    const title = plainCardTitle(parent.item);
+    const progress = epicProgress(parent, parent.weights ?? weights);
     const chip: CardChip = {
       id: 'epic',
       zone: 'header',
@@ -334,11 +361,11 @@ export const useEpicChips: ChipSource = (item, stateManager) => {
       content: (
         <>
           <span className={c('epic-dot')} />
-          <span className={c('item-chip-label')}>{title}</span>
+          <span className={c('item-chip-label')}>{cardLabel(parent, true)}</span>
         </>
       ),
       color: epicColorValue(parent.color),
-      tooltip: `${t('Epic')}: ${title}`,
+      tooltip: `${t('Epic')}: ${cardLabel(parent)}`,
       popover: (close) => (
         <MemberPopover
           {...base}

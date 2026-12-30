@@ -150,6 +150,11 @@ The previous handoff recorded owner authorization for pushing, ordinary PRs and 
 #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
 
+The [card roadmap](card-roadmap.md#integration-handoff) continues on separate
+branches after PR #120. Cross-board relations are on `feature/cross-board-relations`
+at 869e134, followed by `feature/cross-board-epics`. Keep their integration separate
+from the earlier authorization for PR #120.
+
 ### Where to resume in the code
 
 - The desktop UI writes open boards through `src/view/KanbanView.tsx` and

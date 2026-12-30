@@ -6,6 +6,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 ## Unreleased
 
 ### Added
+- Group cards from several boards under one epic. Track their combined progress with the epic's size weights. Sync `Starlane/Card links.md` with the boards to keep these connections.
 - Link cards on different boards and open either card from the relation. Blocked indicators follow completion on the blocking card's board.
 - Archive or restore a single card through CLI and MCP. Restoration keeps its checkbox and links, even in a completing list. The tools refuse changes that would trim other archived cards.
 - Edit an ordinary card's text through CLI or MCP. The command checks the original title and board revision, keeps the checkbox and records the author in History when enabled.

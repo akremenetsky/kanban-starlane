@@ -73,8 +73,12 @@ size** to the [quick actions](../settings/quick-actions.md).
 
 ## Card relations
 
-Link two cards of the same board: right-click a card → **Add relation**, pick the kind of
-relation, then pick the other card. The kinds read from both sides:
+Right-click a card, select **Add relation** and choose how the cards are related. Pick the
+other card from the list. If it lives on a different board, select **Choose another board**,
+pick the board, then the card.
+
+For example, if you need a build before you can publish an installer, choose **Blocked by**
+on the publishing card and select the build card. Each card shows its side of the relation.
 
 | On this card | On the other card |
 |---|---|
@@ -92,21 +96,25 @@ keeps an unfinished dependency active. You can still move or check a blocked car
 If someone archives or replaces a card while you are choosing a relation, the board
 skips that choice. Reopen the picker to see the current cards.
 
-The footer shows how many relations a card has. Click the number (or **Blocked**) to see them:
-click a card there to scroll the board to it, `×` to remove the relation, **Add relation** to add
-another. Relations to archived cards stay in the list, marked *in archive*. Deleting a card
-removes its relations; a duplicated card has none.
+The footer shows how many relations a card has. Click the number or **Blocked** to see them.
+Cards on other boards show their board path. Click a card to jump to it, **×** to remove the
+relation or **Add relation** to add another. Archived cards stay in the list, marked *in archive*.
+Deleting a card removes its relations. A duplicate starts without relations.
 
-Relations are kept in a hidden block at the end of the board file, so the card text does not
-change. See [Card relations](../settings/card-relations.md) to switch them off, and add **Add
-relation** to the [quick actions](../settings/quick-actions.md) to relate cards in one click.
+Starlane saves relations made on one board in a hidden block in its file. It saves relations
+created across boards in `Starlane/Card links.md`. Sync this note with your boards. Linking a
+card that has no block ID adds one to its text.
+
+See [Card relations](../settings/card-relations.md) to switch them off, and add **Add relation**
+to the [quick actions](../settings/quick-actions.md) to relate cards in one click.
 
 ## Epics
 
-An epic is a card that groups other cards of the board, for example a feature and its tasks.
+An epic groups cards from one or more boards, for example a feature and its tasks.
 Right-click a card → **Epic** → **Make epic**. To add a card to it, right-click that card →
 **Epic** → **Add to epic** and pick the epic, or right-click the epic → **Epic** → **Add cards
-to epic** and pick the card.
+to epic** and pick the card. To pick a card or epic on a different board, select
+**Choose another board** first. See [Cards on other boards](../settings/epics.md#cards-on-other-boards).
 
 If another edit moves the card to a different epic while the picker is open,
 the newer assignment stays in place. Reopen the picker to change it.
@@ -118,17 +126,19 @@ much of the total weight is done (`8 / 13`). By default, archived members count 
 [Keep archived tasks open](archive.md#completion-and-archiving) counts only completed
 members. Hover the progress for the breakdown by size.
 
-Click the progress (or **Epic**) to see the epic's cards: click one to scroll the board to it,
-`×` to take it out of the epic, **Add cards to epic** to add more. There you also pick the
-epic's colour and **Remove epic** (its cards stay, they just belong to no epic). Click the epic's
-name on one of its cards to jump to the epic, move the card to another epic or take it out.
+Click the progress or **Epic** to see the epic's cards. Click a card to jump to it, **×** to
+take it out of the epic or **Add cards to epic** to add more. Here you can also pick the epic's
+colour or choose **Remove epic** to disband the group and keep all its cards.
 
-A card belongs to one epic at most: adding it to another epic moves it. An epic has no size of
-its own — making a card with a size an epic removes its size — and the list's size total does not
-count epics, only their cards. Deleting an epic card removes the epic; a duplicated card is in
-no epic.
+A card can belong to one epic. Click the epic's name on the card to jump to the epic or
+choose **Remove from epic**. On the same board, **Move to another epic** changes the group
+directly. When switching across boards, remove the card from its current epic first.
 
-Epics are kept in a hidden block at the end of the board file, so the card text does not change.
+Making a card an epic removes its size. The list's size total excludes epic cards.
+Deleting an epic card removes the epic. A duplicate starts outside any epic.
+
+Starlane saves epics and their local members in the board file. Memberships created across
+boards share the same `Starlane/Card links.md` note as [card relations](#card-relations).
 See [Epics](../settings/epics.md) to switch them off, and add **Epic** to the
 [quick actions](../settings/quick-actions.md) to reach these actions in one click.
 
