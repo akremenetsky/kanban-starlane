@@ -10,7 +10,7 @@ By default, tags stay in the card's body and clicking one searches the whole vau
 - Show tags on a line below the card text instead of inside it —
   [Show tags below the card text](../settings/tags.md#show-tags-below-the-card-text).
 - Show only the cards with some tags — the
-  [filter](cards-and-lists.md#filtering-by-tags-and-boards) in the board header.
+  [filter](search.md#filtering-by-tags-and-boards) in the board header.
 - Make clicking a tag filter the board instead of searching the vault —
   [Tag click action](../settings/tags.md#tag-click-action).
 - Give specific tags a color, or control how lists are sorted by tag —

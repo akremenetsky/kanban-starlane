@@ -7,7 +7,7 @@ the card count.
 ## Card sizes
 
 On by default. The size is written into the card's text as a tag, `#size/M`, so it stays with
-the card when you copy it, works in the [tag filter](../guide/cards-and-lists.md#filtering-by-tags-and-boards)
+the card when you copy it, works in the [tag filter](../guide/search.md#filtering-by-tags-and-boards)
 and in Obsidian's search (`tag:#size/M`). On the card the tag itself is hidden; the footer
 shows the size instead.
 

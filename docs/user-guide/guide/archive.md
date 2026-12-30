@@ -35,7 +35,7 @@ goal event. Changing the switch leaves checkboxes and history intact.
 
 ## Restore with the optional local tools
 
-If you use the experimental CLI or MCP tools, close Obsidian on the vault
+Use the [experimental CLI or MCP tools](../automation/tools.md) on an isolated copy. Close Obsidian
 before using `archive` or `restore`. Both work on one ordinary card with a
 unique block ID. Choose the destination list on the same board when restoring.
 The card goes to the top with its original checkbox, even in a list that

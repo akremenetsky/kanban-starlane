@@ -3,6 +3,18 @@
 Kanban Starlane is in Obsidian's community plugin store. You can also install it with BRAT or by
 hand.
 
+## Release and preview features
+
+| Version | What you can try |
+| --- | --- |
+| [0.4.0](https://github.com/akremenetsky/kanban-starlane/releases/tag/0.4.0) | Boards, linked lists and relations and epics within a single board |
+| [Development build](https://github.com/akremenetsky/kanban-starlane/blob/main/CHANGELOG.md#unreleased) | Tour, timers, cross-board relations and epic membership, planning and assistant setup |
+
+Check your installed version in **Settings → Community plugins**. Installing a published
+release with BRAT or by hand gives you the files for that release. Developers can follow
+the [build instructions](https://github.com/akremenetsky/kanban-starlane#development)
+to try the source in the repository's test vault.
+
 ## Community plugins (recommended)
 
 1. Open **Settings → Community plugins** and turn off *Restricted mode* if it is on.

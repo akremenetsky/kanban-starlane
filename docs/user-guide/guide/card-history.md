@@ -13,6 +13,7 @@ Right-click a card, or open its `⋮` menu, and choose **History**.
 The window opens with a summary — how long the card has been in its current list — followed by
 every recorded event, newest first:
 
+- Starts and stops of [card timers](timers.md)
 - **Created in list "…"**
 - **Edited**
 - **Moved: "From" → "To"** (or **Moved from board "…": "From" → "To"** for a card that came from
@@ -20,7 +21,7 @@ every recorded event, newest first:
 - **Marked as done** / **Marked as not done**
 - **Archived from list "…"** / **Restored from archive to list "…"**
 
-Changes made with the optional CLI or MCP tools show the name configured for
+Changes made with the optional [CLI or MCP tools](../automation/tools.md) show the name configured for
 the tool. After a card returns from the archive, you can see who archived it,
 who restored it and which lists they used. Retrying a recorded command leaves
 its entry unchanged.

@@ -1,6 +1,6 @@
 # Card relations
 
-You can [link cards](../guide/cards-and-lists.md#card-relations) on the same board or on
+You can [link cards](../projects/relations.md) on the same board or on
 different boards in your vault. The available relations are *blocks*, *relates to*,
 *duplicates*, *causes* and *depends on*.
 

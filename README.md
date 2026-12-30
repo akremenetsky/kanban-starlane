@@ -45,8 +45,8 @@ that came in later. You can also track measurable goals, time a card, and link d
 or group cards into epics across boards. Planning works without an AI assistant.
 
 [Plan your first week](docs/user-guide/guide/planning.md#start-with-one-outcome) ·
-[Card timers](docs/user-guide/guide/cards-and-lists.md#card-timers) ·
-[Cross-board links](docs/user-guide/guide/cards-and-lists.md#card-relations)
+[Card timers](docs/user-guide/guide/timers.md) ·
+[Cross-board links](docs/user-guide/projects/relations.md)
 
 ### Optional AI assistants
 
@@ -55,9 +55,9 @@ In the preview, **Set up a secretary** prepares instructions for **Hermes Agent*
 summary you choose to share. The wizard sends nothing and grants no access. Configure
 file permissions, schedules and notification delivery separately in your agent.
 
-[Assistant setup](docs/user-guide/guide/secretary.md) · [Agent kit](agent-kit/README.md)
+[Assistant setup](docs/user-guide/automation/setup.md) · [Agent kit](agent-kit/README.md)
 
-The experimental [CLI and MCP server](docs/dev/standalone.md) are separate builds for
+The experimental [CLI and MCP server](docs/user-guide/automation/tools.md) are separate builds for
 working with ordinary cards. Use them on an isolated copy with Obsidian closed.
 
 ## Installation

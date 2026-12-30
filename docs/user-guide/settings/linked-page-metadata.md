@@ -2,8 +2,8 @@
 
 Displays [frontmatter](https://help.obsidian.md/Advanced+topics/YAML+front+matter) and
 [Dataview](https://blacksmithgu.github.io/obsidian-dataview/data-annotation/) fields of the
-first note linked in a card. See [Linked page metadata](../guide/linked-page-metadata.md) for a
-walkthrough, and [FAQ: frontmatter limitations](../faq.md) for quirks to watch out for.
+last note linked in a card. See [Linked page metadata](../guide/linked-page-metadata.md) for a
+walkthrough, and [FAQ: frontmatter limitations](../faq.md#frontmatter-limitations-and-gotchas) for quirks to watch out for.
 
 Add a row per metadata key you want shown. Each row has:
 
