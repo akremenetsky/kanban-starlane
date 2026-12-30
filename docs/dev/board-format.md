@@ -123,7 +123,7 @@ its first event). One card per line, events oldest first:
 
 | `type` | Fields | Meaning |
 |---|---|---|
-| `created` | `lane` | Card added in the plugin |
+| `created` | `lane` | Card added in the plugin or through a standalone command |
 | `timer-start` / `timer-stop` | — | Start or stop this card's timer. Pair by history order, using the offsets in `at`. |
 | `edited` | — | Text changed; edits less than 2 minutes apart are one event (the last time is kept) |
 | `moved` | `from`, `to`, `board`? | Moved between lanes; `board` = path of the board it came from |
@@ -131,7 +131,7 @@ its first event). One card per line, events oldest first:
 | `archived` / `restored` | `lane` | Moved to / out of the archive |
 
 - `at` is local time with UTC offset. Lane titles are stored as they were at that moment.
-- Only changes made in the plugin are recorded, not edits of the markdown.
+- The plugin and standalone commands record changes. Direct Markdown edits produce no events.
 - Deleting a card deletes its entry; moving a card to another board moves the entry there.
 - Unknown `type`s and fields must be kept (read tolerantly). If the JSON cannot be read or
   is not `{ id: [{at, type, ...}] }`, the block is kept verbatim and nothing new is recorded
@@ -245,10 +245,11 @@ digits or hyphens. A second ID in a continuation or another occurrence in the Ma
 tree makes that ID unavailable for standalone changes. Fenced code is literal.
 The plugin still reads existing cards as before. No IDs are assigned or repaired on read.
 
-### Optional standalone status event metadata
+### Optional standalone event metadata
 
 The [experimental standalone adapter](standalone.md) adds `actor` and `operationId` to
-new checked, unchecked and explicitly requested moved events. Both fields are strings.
+new created, checked, unchecked and explicitly requested moved events. Both fields are strings.
+Creation uses the requested ID and stores the original list in `lane`. The title stays on the card.
 For automatic completion routing, the move carries the same timestamp and actor,
 and only the status event carries the operation ID. The history dialog shows the recorded actor beside the action.
 This is attribution supplied by the local policy and editable in Markdown. It does not

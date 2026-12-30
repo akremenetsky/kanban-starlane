@@ -5,9 +5,11 @@ import { parse } from 'yaml';
 
 import { blockidExtension, blockidFromMarkdown } from './blockId.js';
 import { completionChange, requireOrdinaryCard, statusMark, statusTransition } from './cards.js';
+import { insertCards } from './creation.js';
 import { cardEvents } from './history.js';
-import { isRecordOfArrays, jsonBlock } from './jsonBlock.js';
 import { moveCard } from './movement.js';
+import { validateCreateFields } from './policy.js';
+import { boardMetadata, recordedOperation, reservedForCreation } from './standaloneMetadata.js';
 
 // Legacy files used UI translations. Parity tests check these against all bundled locales.
 const archiveHeadings = new Set([
@@ -32,29 +34,6 @@ const completeMarkers = new Set([
   '完成',
 ]);
 
-interface Event {
-  from?: string;
-  to?: string;
-  at: string;
-  type: string;
-  mark?: string;
-  operationId?: string;
-  actor?: string;
-}
-type History = Record<string, Event[]>;
-const historyMarker = '%% kanban-starlane:history';
-const historyCodec = jsonBlock(historyMarker, (v): v is History =>
-  isRecordOfArrays(
-    v,
-    (e) =>
-      typeof e === 'object' &&
-      e !== null &&
-      'at' in e &&
-      typeof e.at === 'string' &&
-      'type' in e &&
-      typeof e.type === 'string'
-  )
-);
 export interface SourceCard {
   id?: string;
   lane: string;
@@ -114,15 +93,21 @@ export function readBoard(source: string) {
       beforeList = true;
       const heading = toString(node, { includeImageAlt: false });
       archived = nodes[index - 1]?.type === 'thematicBreak' && archiveHeadings.has(heading);
+      // Obsidian excludes a final block ID before interpreting the lane's WIP limit.
+      const last = node.children.at(-1);
+      const label =
+        last?.type === 'blockid'
+          ? source.slice(offset, start + last.position!.start.offset!).trimEnd()
+          : line;
       lane = archived
         ? heading
         : node.depth === 2
-          ? line.replace(/^##\s+/, '').replace(/\s+\(\d+\)$/, '')
+          ? label.replace(/^##\s+/, '').replace(/\s*\(\d+\)$/, '')
           : '';
       // The plugin consumes one list per lane. Do not move across unsupported headings.
       if (
         !archived &&
-        (!lane || !line.startsWith('## ') || /<br|\s#+$|\s$|[^ ]\(\d+\)$/i.test(line))
+        (!lane || !label.startsWith('## ') || /<br|\s#+$|\s$|[^ ]\(\d+\)$/i.test(line))
       )
         ordinaryLayout = false;
       if (lane && !archived) lanes.push({ title: lane });
@@ -161,7 +146,15 @@ export function readBoard(source: string) {
       });
     }
   }
-  return { source, cards, footer, lanes, ordinaryLayout };
+  return {
+    source,
+    cards,
+    footer,
+    lanes,
+    ordinaryLayout,
+    blockIds: new Set(counts.keys()),
+    frontmatter: meta,
+  };
 }
 
 export interface StatusRequest {
@@ -204,6 +197,12 @@ export function prepareStatusEdit(
 
 type MoveRequest = Omit<StatusRequest, 'done'> & { destination: string };
 
+function findLane(lanes: ReturnType<typeof readBoard>['lanes'], title: string) {
+  const matches = lanes.filter((l) => l.title === title);
+  if (matches.length !== 1) throw Error('Missing or ambiguous list');
+  return matches[0];
+}
+
 /** Separate explicit movement from completion routing so approval cannot change a checkbox. */
 function moveTarget(
   board: ReturnType<typeof readBoard>,
@@ -213,13 +212,8 @@ function moveTarget(
 ) {
   const { lanes, ordinaryLayout } = board;
   if (!ordinaryLayout || 'linked-lanes' in options) throw Error('Requires host integration');
-  const find = (title: string) => {
-    const matches = lanes.filter((l) => l.title === title);
-    if (matches.length !== 1) throw Error('Missing or ambiguous list');
-    return matches[0];
-  };
-  const from = find(card.lane),
-    to = find(destination);
+  const from = findLane(lanes, card.lane),
+    to = findLane(lanes, destination);
   if (from === to) return;
   if (
     completionChange(
@@ -296,37 +290,13 @@ export function prepareBoardEdit(
       text: card.text,
     });
   const tail = source.slice(footer);
-  const settings =
-    /^%% kanban-starlane:settings\r?\n\x60{3}\r?\n([\s\S]*?)\r?\n\x60{3}\r?\n%%\s*$/.exec(
-      tail.slice(tail.lastIndexOf('%% kanban-starlane:settings'))
-    );
-  if (!settings) throw Error('Cannot verify board settings');
-  const options: unknown = JSON.parse(settings[1]);
-  if (!options || typeof options !== 'object' || Array.isArray(options))
-    throw Error('Invalid settings');
-  const { value, raw } = historyCodec.extract(tail);
-  if (
-    raw !== undefined ||
-    tail.includes(historyMarker) !== Boolean(value) ||
-    tail.split(historyMarker).length > 2
-  )
-    throw Error('Cannot verify history');
-  const history: History = { ...value };
+  const { options, history, recordHistory, render } = boardMetadata(tail, board.frontmatter);
   const type = explicit ? 'moved' : cmd.done ? 'checked' : 'unchecked';
-  let recorded = false;
-  for (const [id, events] of Object.entries(history)) {
-    for (const event of events) {
-      if (event.operationId !== cmd.operationId || event.actor !== cmd.actor) continue;
-      if (
-        recorded ||
-        id !== cmd.blockId ||
-        event.type !== type ||
-        (explicit && event.to !== cmd.destination)
-      )
-        throw Error('Operation ID was reused');
-      recorded = true;
-    }
-  }
+  const recorded = recordedOperation(
+    history,
+    cmd,
+    (event) => event.type === type && (!explicit || event.to === cmd.destination)
+  );
   if (recorded) return { source, outcome: 'replayed' };
   // Only a recorded retry can succeed against an older revision.
   if (!revisionMatches) throw Error('Stale revision');
@@ -363,11 +333,8 @@ export function prepareBoardEdit(
     changed = without.slice(0, at) + row + without.slice(at);
     if (explicit) verifyMove(board, changed, card, target.title);
   }
-  if ('card-history' in options && options['card-history'] === false)
-    return { source: changed, outcome: 'applied' };
-  const at = clock()
-    .toISOString()
-    .replace(/\.\d{3}Z$/, '+00:00');
+  if (!recordHistory) return { source: changed, outcome: 'applied' };
+  const at = eventTime(clock);
   const before = { laneId: card.lane, laneTitle: card.lane, mark: card.mark, text: card.text };
   const lane = move ? target.title : card.lane;
   const events = cardEvents(before, { ...before, laneId: lane, laneTitle: lane, mark }, at);
@@ -380,10 +347,95 @@ export function prepareBoardEdit(
     ),
   ];
   const eol = source.includes('\r\n') ? '\r\n' : '\n';
-  const block = historyCodec.toCodeblock(history, undefined).slice(2).split('\n').join(eol);
-  const stripped = historyCodec.strip(tail);
   return {
-    source: changed.slice(0, footer) + block + (value ? '' : eol + eol) + stripped,
+    source: changed.slice(0, footer) + render(eol),
     outcome: 'applied',
   };
+}
+
+function eventTime(clock: () => Date) {
+  return clock()
+    .toISOString()
+    .replace(/\.\d{3}Z$/, '+00:00');
+}
+
+type CreateRequest = MoveRequest & { title: string };
+
+/** Create one open, attributed card without changing the rendering of neighboring Markdown. */
+export function prepareCreateEdit(
+  source: string,
+  cmd: CreateRequest,
+  clock: () => Date,
+  revisionMatches: boolean
+): StatusEdit {
+  validateCreateFields(cmd);
+  if (!cmd.actor || !cmd.operationId) throw Error('Invalid or ambiguous request');
+  requireOrdinaryCard(' ', false, cmd.title);
+  const board = readBoard(source);
+  const { lanes, cards, footer, blockIds } = board;
+  const tail = source.slice(footer);
+  const { options, history, recordHistory, render } = boardMetadata(tail, board.frontmatter);
+  const body = cmd.title + ' ^' + cmd.blockId;
+  const recorded = recordedOperation(
+    history,
+    cmd,
+    (event) =>
+      event.type === 'created' &&
+      event.lane === cmd.destination &&
+      cards.some((card) => card.id === cmd.blockId && card.text.slice(6) === body)
+  );
+  if (recorded) return { source, outcome: 'replayed' };
+  if (!revisionMatches) throw Error('Stale revision');
+  const lane = findLane(lanes, cmd.destination);
+  if (
+    !board.ordinaryLayout ||
+    lane.shouldMarkItemsComplete ||
+    'linked-lanes' in options ||
+    lane.insert === undefined
+  )
+    throw Error('Requires host integration');
+
+  const text = '- [ ] ' + body;
+  const eol = source.includes('\r\n') ? '\r\n' : '\n';
+  if (!source.startsWith(eol + eol, lane.insert)) throw Error('Requires host integration');
+  const offset = lane.insert + 2 * eol.length;
+  const reserved = reservedForCreation(tail, blockIds, history);
+  // The approved ID cannot be substituted. Match the shared insertion result against the reparse.
+  const children = cards
+    .filter((card) => !card.archived && card.lane === cmd.destination)
+    .map((card) => ({ id: String(card.offset), data: { blockId: card.id }, text: card.text }));
+  const [expected] = insertCards(
+    [{ id: lane.title, children }],
+    0,
+    0,
+    [{ id: cmd.blockId, data: { blockId: cmd.blockId }, text }],
+    reserved,
+    () => {
+      throw Error('Block ID already reserved');
+    }
+  );
+  const row = text + eol;
+  const changed = source.slice(0, offset) + row + source.slice(offset);
+  const after = readBoard(changed);
+  const actual = after.cards.filter((card) => !card.archived && card.lane === cmd.destination);
+  if (
+    !after.ordinaryLayout ||
+    after.footer !== footer + row.length ||
+    after.cards.length !== cards.length + 1 ||
+    actual.length !== expected.children.length ||
+    actual.some(
+      (card, i) =>
+        card.text !== expected.children[i].text || card.id !== expected.children[i].data.blockId
+    )
+  )
+    throw Error('Requires host integration');
+
+  if (!recordHistory) return { source: changed, outcome: 'applied' };
+  const snapshot = { laneId: lane.title, laneTitle: lane.title, mark: ' ', text: cmd.title };
+  history[cmd.blockId] = cardEvents(undefined, snapshot, eventTime(clock)).map((event) => ({
+    ...event,
+    actor: cmd.actor,
+    operationId: cmd.operationId,
+  }));
+  return { source: changed.slice(0, after.footer) + render(eol), outcome: 'applied' };
 }

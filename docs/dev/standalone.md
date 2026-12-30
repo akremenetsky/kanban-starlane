@@ -1,7 +1,7 @@
 # Local commands (experimental)
 
 Run `npm run build:tools` from the repository. The ordinary Obsidian plugin needs none of
-these tools. The standalone adapter currently supports listing top-level cards and lists, completing,
+these tools. The standalone adapter currently supports listing top-level cards and lists, creating, completing,
 reopening and moving an ordinary card with a unique block ID. Use an isolated copy of the board with
 Obsidian closed. A board using custom Tasks behavior requires the host. Do not enable the
 adapter on such boards. For ordinary tasks it honors a board's optional completion destination.
@@ -36,7 +36,7 @@ node packages/mcp/dist/index.js policy.json
 ~~~
 
 The MCP process accepts one JSON-RPC message per line on stdio. Tool names are `list`,
-`complete`, `reopen` and `move`. Only the CLI needs the action in the JSON object. A write needs
+`complete`, `reopen`, `move` and `create`. Only the CLI needs the action in the JSON object. A write needs
 the returned revision, a unique operation ID, owning board and block ID. For a confirmed
 operation the user must put the exact request under `approval` in the protected policy:
 
@@ -45,14 +45,42 @@ operation the user must put the exact request under `approval` in the protected 
 ~~~
 
 The adapter treats every write as proactive because a model cannot attest to direct user
-intent. Advisor and Assistant require confirmation. Autonomous permits ordinary status
-changes and same-board moves. Optional `overrides` keys are `list`, `complete`, `reopen`
-and `move`. Each value must be
+intent. Advisor denies creation and requires confirmation for status changes and moves.
+Assistant requires confirmation for all writes. Autonomous permits all four supported writes.
+Optional `overrides` keys are `list`, `complete`, `reopen`, `move` and `create`. Each value must be
 `allow`, `deny` or `confirm`. Only `allow` permits listing. A malformed override or unknown
 action key invalidates the policy. A grant on a linked view never grants access to
 a source board. Remove a board to revoke
 access. A policy file is not a sandbox. Do not give the agent unrestricted shell access,
 raw write access or control over the process arguments. Use a dedicated OS boundary.
+
+## Create one card
+
+Copy `test-vault/Boards/Welcome.md` to `Example.md` in a disposable vault. Use the
+policy above with the path to that vault. List the board and replace the placeholder
+in the following proposal with its revision. As the operator, add the exact proposal
+to the policy under `approval` for the Assistant profile. Send the same JSON as the
+second CLI argument after the policy path.
+
+~~~json
+{"action":"create","board":"Example.md","revision":"<from list>","blockId":"review-1","operationId":"create-1","destination":"Ideas","title":"Review the budget"}
+~~~
+
+The card appears first under the description in **Ideas**, with an open checkbox.
+Use the exact list title without its WIP limit. Choose a fresh block ID of up to 128
+ASCII letters, digits or hyphens without the caret. Existing cards, archive entries,
+history, relations and epics can reserve IDs. A collision requires a new proposal.
+The tool never assigns a replacement ID on its own.
+
+Supply a single trimmed line. Leave recurrence, comments, embedded block IDs,
+HTML line breaks and Markdown links to Obsidian. The tool refuses completing lists,
+ambiguous destinations, linked ordering and unverifiable metadata. The board's
+`card-history` setting in YAML takes precedence over the JSON footer for all writes.
+
+Retry with the same request. With history enabled, expect `replayed` and one
+**Created in list** event. After a title change, inspect the current card before
+proposing anything else. For a ready-made result, open
+`test-vault/Boards/Standalone creation.md` in the project's test vault.
 
 ## Move one card
 
@@ -80,7 +108,9 @@ CLI and MCP write replies include `changed`, the current board `revision` and an
 - `unchanged` means the requested status or placement already held at the supplied revision.
   There is no write or new history record.
 - `replayed` means the trusted actor's operation was already recorded for this card and
-  action, including the destination of a move. A later edit may have changed the card again.
+  action, including the original destination of a move or creation. For creation the
+  current card title must also match. History does not store earlier titles.
+  A later edit may have changed the card again.
   Read the current board before proposing another operation. Conflicting or repeated history identities fail closed.
 
 Commands lock the file among cooperating CLI and MCP writers, validate the source revision,
@@ -88,7 +118,8 @@ sync a temporary file, recheck the grant and source and replace the original by 
 Before staging a write, the adapter syncs a versioned journal in the existing
 `.starlane-lock` file next to the board. It records the local host and process, actor,
 request, before and after revisions and a random token. The token identifies the
-temporary file and any session writer reservation. Board text stays out of the journal.
+temporary file and any session writer reservation. The journal contains the proposed
+title and destination for a creation. Protect the journal like the board itself.
 The adapter verifies lock ownership and staged contents before replacement and checks
 ownership before cleanup. A changed temporary file is left for manual inspection.
 Parent directories are synced on supported Unix filesystems. This does not guarantee
@@ -111,7 +142,8 @@ changing files. It requires list access and authorization for the original reque
 node packages/cli/dist/recover.js policy.json Example.md
 ~~~
 
-Compare the board, action, destination (for moves), block ID, operation ID and revision with your records.
+Compare the board, action, block ID, operation ID and revision with your records.
+Check the destination for moves and creations, and the proposed title for creations.
 A `pending` result means the board still has the original bytes. A `committed` result
 means it has the intended new bytes. If these match your expectations, replace
 `TOKEN_FROM_INSPECTION` with the returned token to release this operation.

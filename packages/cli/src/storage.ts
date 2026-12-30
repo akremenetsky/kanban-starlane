@@ -34,7 +34,11 @@ export function journal(
       operationId,
       blockId,
       revision: before,
-      ...(action === 'move' ? { action, destination: request.destination } : { action }),
+      ...(action === 'create'
+        ? { action, destination: request.destination, title: request.title }
+        : action === 'move'
+          ? { action, destination: request.destination }
+          : { action }),
     },
     after: revision(next),
   };

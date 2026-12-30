@@ -9,6 +9,7 @@ import { Board, CardEvent, CardHistory, Item } from 'src/model/types';
 import { generateInstanceId } from 'src/shared/ids';
 import { moment } from 'src/shared/moment';
 
+import { reservedBlockIds as reserveIds } from '../../packages/core/src/creation';
 import { cardEvents } from '../../packages/core/src/history';
 
 function snapshot({ laneId, laneTitle, item }: Placement) {
@@ -59,18 +60,8 @@ export function usedBlockIds(board: Board) {
  * a new card with that id would inherit its history, relations or epic.
  */
 export function reservedBlockIds(board: Board): Set<string> {
-  const ids = usedBlockIds(board);
   const { history, relations, epics } = board.data;
-  for (const id of Object.keys(history ?? {})) ids.add(id);
-  for (const [id, list] of Object.entries(relations ?? {})) {
-    ids.add(id);
-    for (const r of list) ids.add(r.card);
-  }
-  for (const [id, epic] of Object.entries(epics ?? {})) {
-    ids.add(id);
-    for (const card of epic.cards) ids.add(card);
-  }
-  return ids;
+  return reserveIds(usedBlockIds(board), history, relations, epics);
 }
 
 /** A block id not in `used` (see `reservedBlockIds`); it is added to `used`. */

@@ -8,6 +8,7 @@ import {
   jsonBlock,
   moveCard,
   parseSizeTag,
+  reservedBlockIds,
   sizeTotals,
   statusTransition,
 } from '../../packages/core/dist/index.js';
@@ -189,4 +190,20 @@ test('move approval always binds the exact destination independently of status g
     assert.throws(() => authorize(policy, { ...request, revision: 'v2' }));
     assert.throws(() => authorize({ ...policy, overrides: { move: 'deny' } }, request));
   }
+});
+
+test('both hosts reserve identities still named by metadata even without a live card', () => {
+  const used = new Set(['open', 'archived']);
+  const reserved = reservedBlockIds(
+    used,
+    { past: [] },
+    { source: [{ card: 'target' }] },
+    { epic: { cards: ['member', 'open'] } }
+  );
+  assert.deepEqual(
+    reserved,
+    new Set(['open', 'archived', 'past', 'source', 'target', 'epic', 'member'])
+  );
+  assert.deepEqual(used, new Set(['open', 'archived']));
+  assert.deepEqual(reservedBlockIds(used), used);
 });

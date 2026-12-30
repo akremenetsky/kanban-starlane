@@ -84,6 +84,32 @@ async function withOfflineBoard<T>(
   }
 }
 
+async function openReplayedBoard(board: string, action: 'create' | 'move', args: object) {
+  const saved = await withOfflineBoard(async ({ run, agent, read }) => {
+    const { revision } = run({ action: 'list' });
+    const request = { revision, ...args };
+    const result = run({ action, ...request });
+    expect(result.outcome).toBe('applied');
+    const original = await read();
+    expect(agent(action, request)).toEqual({
+      changed: false,
+      outcome: 'replayed',
+      revision: result.revision,
+    });
+    expect(await read()).toBe(original);
+    return original;
+  });
+  await browser.executeObsidian(
+    async ({ app }, file, md) => {
+      await app.vault.create(file, md);
+    },
+    board,
+    saved
+  );
+  await openBoard(board);
+  return saved;
+}
+
 describe('card history', function () {
   beforeEach(async function () {
     await resetWorkspace();
@@ -160,35 +186,37 @@ describe('card history', function () {
     ]);
   });
 
-  it('opens a CLI move replayed through MCP and keeps its attribution after a desktop edit', async () => {
-    const moved = await withOfflineBoard(async ({ run, agent, read }) => {
-      const { revision } = run({ action: 'list' });
-      const request = {
-        revision,
-        operationId: 'move-offline',
-        blockId: 'k3f9a2',
-        destination: 'Doing',
-      };
-      const result = run({ action: 'move', ...request });
-      expect(result.outcome).toBe('applied');
-      const saved = await read();
-      expect(agent('move', request)).toEqual({
-        changed: false,
-        outcome: 'replayed',
-        revision: result.revision,
-      });
-      expect(await read()).toBe(saved);
-      return saved;
+  it('keeps one CLI creation through an MCP retry, desktop completion and reload', async () => {
+    const title = 'Review the budget';
+    const board = 'Created.md';
+    const created = await openReplayedBoard(board, 'create', {
+      operationId: 'create-offline',
+      blockId: 'new123',
+      destination: 'Todo',
+      title,
     });
-    const board = 'Moved.md';
-    await browser.executeObsidian(
-      async ({ app }, file, md) => {
-        await app.vault.create(file, md);
-      },
-      board,
-      moved
-    );
+    await expectEventually(() => cardTitles(0), [title, 'Write report', 'No history yet']);
+    await (await card(0, title)).$('input[type=checkbox]').click();
+    const saved = await waitForFile(board, (md) => md.includes('[x] Review the budget ^new123'));
+    expect(saved.match(/\^new123/g)).toHaveLength(1);
+    expect(saved.match(/"operationId":"create-offline"/g)).toHaveLength(1);
+    expect(saved).toContain(created.match(/\{[^{}]*"operationId":"create-offline"[^{}]*\}/)[0]);
+    await resetWorkspace();
     await openBoard(board);
+    await openHistory(0, title);
+    await expectEventually(historyLines, [
+      'Marked as done',
+      'Created in list «Todo» · Test secretary',
+    ]);
+  });
+
+  it('opens a CLI move replayed through MCP and keeps its attribution after a desktop edit', async () => {
+    const board = 'Moved.md';
+    await openReplayedBoard(board, 'move', {
+      operationId: 'move-offline',
+      blockId: 'k3f9a2',
+      destination: 'Doing',
+    });
     await expectEventually(() => cardTitles(0), ['No history yet']);
     await expectEventually(() => cardTitles(1), ['Write report']);
     await (await card(1, 'Write report')).$('input[type=checkbox]').click();

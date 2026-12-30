@@ -24,7 +24,7 @@ what users expect. Each item is a candidate task; fixing one means updating its 
 | Linked lanes | If a linked board or lane is missing, moving cards in that combined lane does not update its stored order (so positions of the missing board's cards are kept for when it comes back). | `linkedDrop.test.ts` › keeps stored positions … not available |
 | Linked lanes | Board and list views show linked cards. The table shows own cards. While a whole lane is dragged, its preview shows own cards only. | — |
 | Linked lanes | Remembering some positions gives linked cards block ids (`^id`) in their file, even if only this board's order changed. Block ids are not shown on boards. | `linkedDrop.test.ts` › keeps an interleaving … in D1 only |
-| Card history | Only changes made in the plugin are recorded; editing the markdown directly is not. Moving a card by cutting/pasting its line to another board loses its history. | `cardHistory.test.ts` › does not record changes read from the file |
+| Card history | The plugin and standalone commands record changes. Direct Markdown edits produce no events. Cutting and pasting a card to another board loses its history. | `cardHistory.test.ts` › does not record changes read from the file |
 | Card history | A history block that cannot be read (bad JSON, wrong shape) is kept as is, and that board records nothing new until it is fixed; a card dragged onto such a board loses its history. | `parse.test.ts` › keeps an unreadable history block |
 | Card history | Splitting a card records the parts as new cards; the original's history is dropped. | — |
 | Code review | The review scanner is at zero findings except one accepted in `scripts/scanner/accepted.json`: the settings tab does not implement `getSettingDefinitions()` (Obsidian 1.13 settings search), because a non-empty result replaces `display()` and would need the tab rebuilt on the declarative API; the product owner chose to keep the current tab (2026-10-03). The scanner lints with its own tool versions and the newest TypeScript they accept (6.x, where `esModuleInterop` and `strict` default to on), so 0.1.2 shipped 185 findings that the project's TypeScript 5.9 did not show; `lint:scanner` now uses the same versions (`scripts/scanner/package.json`) and `tsconfig.json` sets `strict: false` explicitly. The manual review may still mention `fs` (copying files pasted from the OS clipboard in `dropAndPaste.ts`), vault enumeration (finding boards for linked lanes and migration) and `new Function` (a bundled dependency). | `npm run lint:scanner` |
@@ -50,6 +50,13 @@ Covered by `recommendation.test.ts` and `recommendations.e2e.ts`.
 Two clicks before the next render could replace the neighboring card after a completion
 move. The handler checks the live card identity and mark before invoking Tasks and uses
 the current text. Covered by `quickActions.e2e.ts` and `completionRules.test.ts`.
+
+## Resolved standalone creation discrepancies
+
+A block ID at the end of a heading could hide a duplicate list title from the standalone
+reader. See `standaloneCreate.test.ts`. A subsequent move or status change could ignore
+`card-history: false` in frontmatter. The sequence in `tests/core/create.test.mjs` checks
+that all three operations leave the history block untouched.
 
 ## Resolved header conflict in Obsidian 1.16.2
 

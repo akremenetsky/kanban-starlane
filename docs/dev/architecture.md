@@ -244,8 +244,11 @@ coalesces edits. Standalone attaches the actor and stores the retry ID on the st
 
 ### Creation, duplication and splitting
 
-Core `insertCards` reserves IDs across a batch. The adapter supplies IDs in use on the
-board and parses the card text. `duplicateEntry` copies a card or list before the original
+Core `reservedBlockIds` combines the IDs in use with references from history, relations and
+epics. Both readers use the same metadata validators. Core `insertCards` reserves IDs across
+a batch. The plugin can allocate fresh IDs. Standalone creation rejects collisions and
+checks the saved Markdown layout against the expected insertion before staging a write.
+`duplicateEntry` copies a card or list before the original
 and clears copied block IDs. `splitCard` edits the first line through the host parser,
 then inserts the remaining lines as open cards. History observes one edit and new cards.
 
@@ -279,8 +282,8 @@ Tasks may supply a custom cycle or a successor. Board modifiers route only the o
 and the normal state diff records the user's changes. UI actions use the live board session
 and do not add agent attribution or operation IDs to a user's file.
 
-The CLI and MCP pass a trusted policy, board snapshot, status command and clock to
-`prepareStatusCommand`. Unsupported recurrence, archived cards and custom marks
+The CLI and MCP pass a trusted policy, board snapshot, typed command and clock to
+`prepareWriteCommand` for creation, moves and status changes. Unsupported recurrence, archived cards and custom marks
 require the host. The adapter checks the grant and revision again before replacing
 a changed file. Only a matching recorded event can acknowledge a stale retry.
 See [local commands](standalone.md) for the result contract and storage limits.

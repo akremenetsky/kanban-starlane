@@ -7,6 +7,26 @@ interface Lane {
   children: Card[];
 }
 
+/** An absent card can still own history, relations or epic membership after a Markdown edit. */
+export function reservedBlockIds(
+  used: ReadonlySet<string>,
+  history?: object,
+  relations?: Record<string, { card: string }[]>,
+  epics?: Record<string, { cards: string[] }>
+): Set<string> {
+  const ids = new Set(used);
+  for (const id of Object.keys(history ?? {})) ids.add(id);
+  for (const [id, list] of Object.entries(relations ?? {})) {
+    ids.add(id);
+    for (const relation of list) ids.add(relation.card);
+  }
+  for (const [id, epic] of Object.entries(epics ?? {})) {
+    ids.add(id);
+    for (const card of epic.cards) ids.add(card);
+  }
+  return ids;
+}
+
 function withoutBlockId<T extends Card>(item: T): T {
   const data = { ...item.data };
   delete data.blockId;

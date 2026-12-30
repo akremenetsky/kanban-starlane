@@ -20,14 +20,16 @@ every recorded event, newest first:
 - **Marked as done** / **Marked as not done**
 - **Archived from list "…"** / **Restored from archive to list "…"**
 
-Only the *fact* that something happened is recorded, not what changed — for example, an edit
-shows as **Edited**, not the new text. Edits made within two minutes of each other count as one
-event.
+For a card created through the optional local CLI or MCP tools, **Created in list**
+also shows the name configured for the tool. Later changes keep the original entry.
+
+An edit appears as **Edited**. History omits the text of the change. Edits made
+within two minutes of each other count as one event.
 
 ## What's not recorded
 
-- Changes made by editing the board's **markdown** directly are not recorded — only actions
-  taken through the plugin's UI are (the plugin can't tell who made a text edit, or when).
+- Editing the board's **Markdown** directly leaves no event. The plugin can't tell who
+  made a text edit or when.
 - Deleting a card deletes its history along with it. Dragging a card to another board keeps its
   history and moves it there too.
 

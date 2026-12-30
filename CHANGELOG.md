@@ -6,6 +6,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 ## Unreleased
 
 ### Added
+- Create an open card at the top of a list through CLI or MCP and see the recorded author in History.
 - Move ordinary cards between lists on one board through CLI and MCP without changing their status.
 - Inspect interrupted standalone writes and release verified leftovers locally without rewriting a board.
 - CLI and MCP distinguish a saved status change, an already matching status and a replay of a recorded operation.
@@ -39,6 +40,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ### Fixed
+- Standalone commands respect the board's YAML history setting and recognize duplicate list names with heading IDs.
 - An open delete menu can no longer remove a different card after a move. Editing a board preserves history left by earlier Markdown edits.
 - Splitting a card keeps its status, history, block ID, relations and epic membership on the first part.
 - Repeated clicks on Duplicate no longer copy the new card before the board refreshes.

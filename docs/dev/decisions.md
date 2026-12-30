@@ -3,6 +3,17 @@
 Short records of decisions that shape the project. Newest first. Add an entry when a
 decision is not obvious from the code (format changes, dependencies, trade-offs).
 
+## 2026-12-30 — Create one ordinary card with an explicit identity
+
+The caller proposes an unused block ID, a single-line title and an exact destination.
+Bind confirmation to all three. A collision requires a new proposal because substituting
+another ID could break the caller's references. Insert at the top, below the description,
+and leave completing lists and linked ordering to Obsidian.
+
+Use the existing `created` event for retry detection. Check its original lane and the
+current card text so the history block needs no copy of the title. A different current
+title requires inspection. The local recovery journal holds the proposal until cleanup.
+
 ## 2026-12-30 — Bind standalone moves to one destination
 
 A move grant covers moving the original card to the top of a named list on its own board.

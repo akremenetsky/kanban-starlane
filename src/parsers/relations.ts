@@ -1,13 +1,8 @@
 import { RELATIONS_BLOCK_MARKER } from 'src/constants';
 import { Board, CardRelations } from 'src/model/types';
 
+import { isRelation } from '../../packages/core/src/metadata';
 import { isRecordOfArrays, jsonBlock } from './helpers/jsonBlock';
-
-function isRelation(e: unknown): boolean {
-  if (!e || typeof e !== 'object') return false;
-  const { type, card } = e as { type?: unknown; card?: unknown };
-  return typeof type === 'string' && typeof card === 'string';
-}
 
 const relationsBlock = jsonBlock(RELATIONS_BLOCK_MARKER, (v): v is CardRelations =>
   isRecordOfArrays(v, isRelation)

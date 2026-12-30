@@ -5,17 +5,22 @@ const { createInterface } = process.getBuiltinModule('node:readline');
 
 const config = process.argv[2];
 if (!config) throw Error('Expected a local policy file');
-const tools = ['list', 'complete', 'reopen', 'move'].map((action) => {
+const status =
+  'Set an ordinary card status using its owning board, stable ID, current revision and unique request ID';
+const tools = Object.entries({
+  list: 'List lanes, owned cards and the revision of one authorized board',
+  complete: status,
+  reopen: status,
+  move: 'Move one ordinary card to the top of another list on its owning board by exact destination title, preserving status',
+  create:
+    'Add one open card with a plain single-line title and a new block ID at the top of an ordinary non-completing list by exact destination title',
+}).map(([action, description]) => {
   const names = action === 'list' ? ['board'] : ['board', 'blockId', 'revision', 'operationId'];
-  if (action === 'move') names.push('destination');
+  if (action === 'move' || action === 'create') names.push('destination');
+  if (action === 'create') names.push('title');
   return {
     name: action,
-    description:
-      action === 'list'
-        ? 'List lanes, owned cards and the revision of one authorized board'
-        : action === 'move'
-          ? 'Move one ordinary card to the top of another list on its owning board by exact destination title, preserving status'
-          : 'Set an ordinary card status using its owning board, stable ID, current revision and unique request ID',
+    description,
     inputSchema: {
       type: 'object',
       properties: Object.fromEntries(names.map((key) => [key, { type: 'string' }])),
