@@ -14,10 +14,12 @@ const tools = Object.entries({
   move: 'Move one ordinary card to the top of another list on its owning board by exact destination title, preserving status',
   create:
     'Add one open card with a plain single-line title and a new block ID at the top of an ordinary non-completing list by exact destination title',
+  edit: 'Replace the exact single-line title of one ordinary card by block ID, preserving the checkbox. Omit the checkbox and block ID from both titles.',
 }).map(([action, description]) => {
   const names = action === 'list' ? ['board'] : ['board', 'blockId', 'revision', 'operationId'];
   if (action === 'move' || action === 'create') names.push('destination');
-  if (action === 'create') names.push('title');
+  if (action === 'edit') names.push('expectedTitle');
+  if (action === 'create' || action === 'edit') names.push('title');
   return {
     name: action,
     description,

@@ -65,7 +65,7 @@ type StatusHost =
 
 /** Operations on these cards require the host to interpret status and recurrence. */
 export function requireOrdinaryCard(mark: string, archived: boolean, text: string) {
-  if (archived || !['x', ' '].includes(mark) || /🔁|\[repeat::/i.test(text))
+  if (archived || !['x', ' '].includes(mark) || /🔁|[([]\s*repeat\s*::/i.test(text))
     throw Error('Requires host integration');
 }
 

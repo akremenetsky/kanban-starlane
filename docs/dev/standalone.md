@@ -1,9 +1,9 @@
 # Local commands (experimental)
 
 Run `npm run build:tools` from the repository. The ordinary Obsidian plugin needs none of
-these tools. The standalone adapter currently supports listing top-level cards and lists, creating, completing,
-reopening and moving an ordinary card with a unique block ID. Use an isolated copy of the board with
-Obsidian closed. A board using custom Tasks behavior requires the host. Do not enable the
+these tools. The adapter lists top-level cards and lists. It can create, edit, complete,
+reopen and move an ordinary card with a unique block ID. Use an isolated copy of the
+board with Obsidian closed. A board using custom Tasks behavior requires the host. Do not enable the
 adapter on such boards. For ordinary tasks it honors a board's optional completion destination.
 It can move the card to the top of a uniquely named completing list on the same board.
 Reopening leaves it there. Linked transfers, arbitrary reordering and global Obsidian
@@ -36,7 +36,7 @@ node packages/mcp/dist/index.js policy.json
 ~~~
 
 The MCP process accepts one JSON-RPC message per line on stdio. Tool names are `list`,
-`complete`, `reopen`, `move` and `create`. Only the CLI needs the action in the JSON object. A write needs
+`complete`, `reopen`, `move`, `create` and `edit`. Only the CLI needs the action in the JSON object. A write needs
 the returned revision, a unique operation ID, owning board and block ID. For a confirmed
 operation the user must put the exact request under `approval` in the protected policy:
 
@@ -45,9 +45,9 @@ operation the user must put the exact request under `approval` in the protected 
 ~~~
 
 The adapter treats every write as proactive because a model cannot attest to direct user
-intent. Advisor denies creation and requires confirmation for status changes and moves.
-Assistant requires confirmation for all writes. Autonomous permits all four supported writes.
-Optional `overrides` keys are `list`, `complete`, `reopen`, `move` and `create`. Each value must be
+intent. Advisor denies creation and requires confirmation for status changes, moves and edits.
+Assistant requires confirmation for all writes. Autonomous permits all five supported writes.
+Optional `overrides` keys are `list`, `complete`, `reopen`, `move`, `create` and `edit`. Each value must be
 `allow`, `deny` or `confirm`. Only `allow` permits listing. A malformed override or unknown
 action key invalidates the policy. A grant on a linked view never grants access to
 a source board. Remove a board to revoke
@@ -82,6 +82,38 @@ Retry with the same request. With history enabled, expect `replayed` and one
 proposing anything else. For a ready-made result, open
 `test-vault/Boards/Standalone creation.md` in the project's test vault.
 
+## Edit one card
+
+Continue the creation example or copy `test-vault/Boards/Standalone creation.md`
+to `Example.md` in a disposable vault. Run `list` again. Look for the card with
+`id` equal to `review-1`. Its `text` is `- [ ] Review the budget ^review-1`.
+Copy the exact text between the checkbox and block ID into `expectedTitle`.
+Include any tags or dates you want to keep in the replacement `title`.
+
+~~~json
+{"action":"edit","board":"Example.md","revision":"<from list>","blockId":"review-1","operationId":"edit-1","expectedTitle":"Review the budget","title":"Review the travel budget"}
+~~~
+
+Use the revision from the latest listing. For the Assistant profile, approve
+that entire request in the protected policy. Pass it to the CLI or call the
+MCP tool `edit` with the same fields except `action`. A new proposal needs
+a new operation ID and its own approval.
+
+Use ordinary lists and a single trimmed line for both titles. Leave multiline
+cards, comments, HTML line breaks, embedded IDs, inline Markdown links,
+recurring tasks and custom checkbox marks to Obsidian. The card stays in
+place with the same checkbox and block ID. An exact match between the current,
+expected and proposed titles leaves the file and history untouched.
+
+Retry the same request with its original revision. The result is `replayed` if
+this is the card's latest recorded text edit and the replacement is still current.
+A later checkbox change is fine. A later text edit requires a fresh listing and review,
+even if the title has since changed back.
+History records the actor and operation ID but cannot verify the previous text.
+With history disabled a successful edit makes the original revision stale.
+See `test-vault/Boards/Standalone editing.md` for the result of a CLI edit
+followed by an MCP retry.
+
 ## Move one card
 
 `list` includes a `lanes` array with titles and completion flags, including empty lists.
@@ -105,10 +137,10 @@ Each write permission is independent. A grant to complete a task cannot authoriz
 CLI and MCP write replies include `changed`, the current board `revision` and an `outcome`.
 
 - `applied` means the adapter persisted a transition. Only this result has `changed: true`.
-- `unchanged` means the requested status or placement already held at the supplied revision.
+- `unchanged` means the requested status, placement or text already held at the supplied revision.
   There is no write or new history record.
 - `replayed` means the trusted actor's operation was already recorded for this card and
-  action, including the original destination of a move or creation. For creation the
+  action, including the original destination of a move or creation. For creation and text edits the
   current card title must also match. History does not store earlier titles.
   A later edit may have changed the card again.
   Read the current board before proposing another operation. Conflicting or repeated history identities fail closed.
@@ -119,7 +151,8 @@ Before staging a write, the adapter syncs a versioned journal in the existing
 `.starlane-lock` file next to the board. It records the local host and process, actor,
 request, before and after revisions and a random token. The token identifies the
 temporary file and any session writer reservation. The journal contains the proposed
-title and destination for a creation. Protect the journal like the board itself.
+title and destination for a creation and both titles for an edit. Protect the journal
+like the board itself.
 The adapter verifies lock ownership and staged contents before replacement and checks
 ownership before cleanup. A changed temporary file is left for manual inspection.
 Parent directories are synced on supported Unix filesystems. This does not guarantee
@@ -144,6 +177,7 @@ node packages/cli/dist/recover.js policy.json Example.md
 
 Compare the board, action, block ID, operation ID and revision with your records.
 Check the destination for moves and creations, and the proposed title for creations.
+For edits, verify both `expectedTitle` and `title` against the approved proposal.
 A `pending` result means the board still has the original bytes. A `committed` result
 means it has the intended new bytes. If these match your expectations, replace
 `TOKEN_FROM_INSPECTION` with the returned token to release this operation.

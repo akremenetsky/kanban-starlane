@@ -12,8 +12,8 @@ import {
   prepareStatusCommand,
   prepareWriteCommand,
 } from '../../packages/core/dist/index.js';
+import { source, toolFixture } from './toolFixture.mjs';
 
-const source = await readFile('tests/fixtures/boards/card-history.md', 'utf8');
 const request = { blockId: 'k3f9a2', operationId: 'r1', actor: 'test', done: true };
 const clock = () => new Date(0);
 test('rejects unsupported inputs without writing', () => {
@@ -330,32 +330,6 @@ test('access to a linked view never authorizes edits to its source cards', async
   assert.equal(await readFile(join(dir, board), 'utf8'), linked);
   assert.equal(await readFile(join(dir, 'Boards/Work.md'), 'utf8'), source);
 });
-
-async function toolFixture(t) {
-  const { spawnSync } = await import('node:child_process');
-  const vault = await mkdtemp(join(tmpdir(), 'sl-tools-'));
-  t.after(() => rm(vault, { recursive: true, force: true }));
-  const board = 'Board.md',
-    file = join(vault, board),
-    config = join(vault, 'policy.json');
-  await writeFile(file, source);
-  const policy = { vault, boards: [board], actor: 'local', profile: 'assistant' };
-  const grant = (changes) => writeFile(config, JSON.stringify({ ...policy, ...changes }));
-  await grant({});
-  const listed = await command(config, { action: 'list', board });
-  const run = (tool, input, extra = []) => {
-    const child = spawnSync(
-      process.execPath,
-      ['packages/' + tool + '/dist/index.js', config, ...extra],
-      { input, encoding: 'utf8' }
-    );
-    assert.equal(child.status, 0, child.stderr);
-    return JSON.parse(child.stdout);
-  };
-  const mcp = (method, params) =>
-    run('mcp', JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) + '\n').result;
-  return { board, file, config, grant, listed, run, mcp };
-}
 
 test('CLI moves once to an approved lane and MCP recognizes the original destination on retry', async (t) => {
   const { board, file, config, grant, listed, run, mcp } = await toolFixture(t);

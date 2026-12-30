@@ -6,6 +6,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 ## Unreleased
 
 ### Added
+- Edit an ordinary card's text through CLI or MCP. The command checks the original title and board revision, keeps the checkbox and records the author in History when enabled.
 - Create an open card at the top of a list through CLI or MCP and see the recorded author in History.
 - Move ordinary cards between lists on one board through CLI and MCP without changing their status.
 - Inspect interrupted standalone writes and release verified leftovers locally without rewriting a board.

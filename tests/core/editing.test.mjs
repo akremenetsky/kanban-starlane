@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { editCardText, matchesCardText } from '../../packages/core/dist/index.js';
+import { editCardText, matchesCardText, prepareTextEdit } from '../../packages/core/dist/index.js';
 
 const live = {
   id: 'current',
@@ -101,4 +102,114 @@ test('resolve host text only once and only after matching the live card', () => 
     editCardText(lanes, path, live, () => 'Report', unexpected),
     'unchanged'
   );
+});
+
+const source = readFileSync('tests/fixtures/boards/card-history.md', 'utf8');
+const request = {
+  blockId: 'k3f9a2',
+  expectedTitle: 'Write report',
+  title: 'Проверить отчёт #work',
+  actor: 'local',
+  operationId: 'edit-1',
+};
+const clock = () => new Date('2026-09-25T15:10:10Z');
+const noClock = () => assert.fail('unexpected clock read');
+
+test('standalone edit splices only the chosen title and preserves an adjacent edit and CRLF', () => {
+  const original = source.replaceAll('\n', '\r\n').replace('No history yet', 'Write report ^other');
+  const result = prepareTextEdit(original, request, clock, true);
+  const receipt = {
+    at: '2026-09-25T15:10:10+00:00',
+    type: 'edited',
+    actor: 'local',
+    operationId: 'edit-1',
+  };
+  assert.deepEqual(result, {
+    outcome: 'applied',
+    source: original
+      .replace(request.expectedTitle, request.title)
+      .replace('"edited"}]', '"edited"},' + JSON.stringify(receipt) + ']'),
+  });
+  const checked = result.source.replace('[ ] ' + request.title, '[x] ' + request.title);
+  assert.deepEqual(prepareTextEdit(checked, request, noClock, false), {
+    source: checked,
+    outcome: 'replayed',
+  });
+  for (const changed of [
+    checked.replace(request.title, 'Later edit'),
+    checked.replace('"type":"edited","actor"', '"type":"checked","actor"'),
+    checked.replace(
+      JSON.stringify(receipt),
+      [receipt, receipt].map((e) => JSON.stringify(e)).join(',')
+    ),
+  ])
+    assert.throws(() => prepareTextEdit(changed, request, noClock, false), /Operation ID/);
+  assert.throws(
+    () => prepareTextEdit(checked, { ...request, title: 'Other' }, noClock, false),
+    /Operation ID/
+  );
+});
+
+test('new edits require the approved source title even when the proposed text already matches', () => {
+  const unchanged = { ...request, title: request.expectedTitle };
+  assert.deepEqual(prepareTextEdit(source, unchanged, noClock, true), {
+    source,
+    outcome: 'unchanged',
+  });
+  assert.throws(() => prepareTextEdit(source, unchanged, noClock, false), /Stale revision/);
+  assert.throws(
+    () => prepareTextEdit(source, { ...unchanged, expectedTitle: 'Earlier' }, noClock, true),
+    /Card title changed/
+  );
+  const disabled = source.replace(
+    'kanban-starlane: board',
+    'kanban-starlane: board\ncard-history: false'
+  );
+  const result = prepareTextEdit(disabled, request, noClock, true);
+  assert.equal(result.source, disabled.replace(request.expectedTitle, request.title));
+  assert.throws(() => prepareTextEdit(result.source, request, noClock, false), /Stale revision/);
+});
+
+test('standalone edits require a unique ordinary card and an ordinary replacement', () => {
+  for (const board of [
+    source.replace('[ ] Write', '[/] Write'),
+    source.replace('^k3f9a2', '^k3f9a2\n    continuation'),
+    source.replace('^k3f9a2', '^k3f9a2\n    detail ^other'),
+    source.replace('No history yet', 'Another ^k3f9a2'),
+    source.replace('^k3f9a2', ''),
+    source.replace('"type":"created"', '"invalid":"created"'),
+    source.replace('## Todo', '### Todo'),
+  ])
+    assert.throws(() => prepareTextEdit(board, request, clock, true));
+  assert.throws(
+    () =>
+      prepareTextEdit(
+        source,
+        { ...request, blockId: 'm1x2c3', expectedTitle: 'Old card' },
+        clock,
+        true
+      ),
+    /Requires host/
+  );
+  for (const title of [
+    'Daily 🔁',
+    '[repeat:: daily]',
+    'Daily (repeat:: every week)',
+    'Daily [Repeat:: every week]',
+    'Daily ( REPEAT :: every week )',
+    'A\n- [x] B',
+    'Text ^other',
+    '%% hidden %%',
+    'A<br>B',
+  ]) {
+    assert.throws(() => prepareTextEdit(source, { ...request, title }, clock, true));
+    assert.throws(() =>
+      prepareTextEdit(
+        source.replace(request.expectedTitle, title),
+        { ...request, expectedTitle: title },
+        clock,
+        true
+      )
+    );
+  }
 });

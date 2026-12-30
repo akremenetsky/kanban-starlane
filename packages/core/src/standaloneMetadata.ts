@@ -90,3 +90,10 @@ export function recordedOperation(
   }
   return recorded;
 }
+
+/** Store command times in UTC with the same explicit offset as desktop history. */
+export function eventTime(clock: () => Date) {
+  return clock()
+    .toISOString()
+    .replace(/\.\d{3}Z$/, '+00:00');
+}

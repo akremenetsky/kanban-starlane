@@ -84,7 +84,7 @@ async function withOfflineBoard<T>(
   }
 }
 
-async function openReplayedBoard(board: string, action: 'create' | 'move', args: object) {
+async function openReplayedBoard(board: string, action: 'create' | 'move' | 'edit', args: object) {
   const saved = await withOfflineBoard(async ({ run, agent, read }) => {
     const { revision } = run({ action: 'list' });
     const request = { revision, ...args };
@@ -208,6 +208,39 @@ describe('card history', function () {
       'Marked as done',
       'Created in list «Todo» · Test secretary',
     ]);
+  });
+
+  it('keeps an offline text edit separate from the next desktop edit after an MCP retry', async () => {
+    const board = 'Edited.md';
+    const title = 'Review report';
+    const edited = await openReplayedBoard(board, 'edit', {
+      operationId: 'edit-offline',
+      blockId: 'k3f9a2',
+      expectedTitle: 'Write report',
+      title,
+    });
+    await expectEventually(() => cardTitles(0), [title, 'No history yet']);
+    expect(await readFile(board)).toBe(edited);
+    await (await card(0, title)).$(cls('item-title')).doubleClick();
+    const input = await browser.$(cls('item-input') + ' .cm-content');
+    await browser.waitUntil(() => input.isFocused());
+    await browser.keys('Home');
+    await browser.keys('Today: ');
+    await browser.keys('Enter');
+    const saved = await waitForFile(board, (md) => md.includes('[ ] Today: Review report ^k3f9a2'));
+    expect(saved.match(/"operationId":"edit-offline"/g)).toHaveLength(1);
+    expect(saved).toContain(edited.match(/\{[^{}]*"operationId":"edit-offline"[^{}]*\}/)[0]);
+    await resetWorkspace();
+    await openBoard(board);
+    await expectEventually(() => cardTitles(0), ['Today: Review report', 'No history yet']);
+    await openHistory(0, 'Today: Review report');
+    await expectEventually(historyLines, [
+      'Edited',
+      'Edited · Test secretary',
+      'Edited',
+      'Created in list «Todo»',
+    ]);
+    expect(await readFile(board)).toBe(saved);
   });
 
   it('opens a CLI move replayed through MCP and keeps its attribution after a desktop edit', async () => {

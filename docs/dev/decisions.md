@@ -3,6 +3,18 @@
 Short records of decisions that shape the project. Newest first. Add an entry when a
 decision is not obvious from the code (format changes, dependencies, trade-offs).
 
+## 2026-12-30 — Edit one ordinary title offline
+
+Use the owning board, its revision, the block ID and the exact old and new titles
+for approval. Preserve the mark and the position. Parse the result again before
+writing so a new title cannot change the identity of another card. Leave multiline
+cards, recurrence and custom status handling to the host.
+
+Keep the existing history format. The temporary recovery journal holds both titles.
+The latest recorded edit and a matching current title acknowledge a retry without
+another write. An earlier edit cannot confirm a later replacement. History alone
+cannot verify the previous title, so never reuse an operation ID for a new proposal.
+
 ## 2026-12-30 — Validate the original text before editing a live card
 
 A position can hold a different card by the time a picker, menu or editor submits.

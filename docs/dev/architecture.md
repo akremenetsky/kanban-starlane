@@ -259,7 +259,14 @@ cannot silently overwrite a newer edit. Escape discards the in-memory draft.
 The owning manager rejects text edits while rendering an incoming file revision.
 A change to the board or its Markdown during a host callback invalidates the result.
 Only the latest pending load can publish its board. Background writes retain their
-existing revision check in `vault.process`. No standalone text command is exposed.
+existing revision check in `vault.process`.
+
+For an offline `edit`, `prepareTextEdit` checks both titles and resolves one
+canonical single-line card by its block ID. It compares the exact original row,
+replaces it in place and parses the result again. Verify that the new row still
+belongs to the same list and that the other cards and their IDs are unchanged.
+Use `cardEvents` for the edit and keep its operation ID separate from UI edits.
+See [the request and retry rules](standalone.md#edit-one-card).
 
 ### Creation, duplication and splitting
 
@@ -302,7 +309,7 @@ and the normal state diff records the user's changes. UI actions use the live bo
 and do not add agent attribution or operation IDs to a user's file.
 
 The CLI and MCP pass a trusted policy, board snapshot, typed command and clock to
-`prepareWriteCommand` for creation, moves and status changes. Unsupported recurrence, archived cards and custom marks
+`prepareWriteCommand` for creation, text edits, moves and status changes. Unsupported recurrence, archived cards and custom marks
 require the host. The adapter checks the grant and revision again before replacing
 a changed file. Only a matching recorded event can acknowledge a stale retry.
 See [local commands](standalone.md) for the result contract and storage limits.

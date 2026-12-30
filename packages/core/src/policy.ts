@@ -1,4 +1,4 @@
-const actions = ['list', 'complete', 'reopen', 'move', 'create'] as const;
+const actions = ['list', 'complete', 'reopen', 'move', 'create', 'edit'] as const;
 export type Action = (typeof actions)[number];
 export type Access = 'deny' | 'confirm' | 'allow';
 export interface Policy {
@@ -28,7 +28,12 @@ export interface CreateCommand extends WriteTarget {
   destination: string;
   title: string;
 }
-export type WriteCommand = StatusCommand | MoveCommand | CreateCommand;
+export interface EditCommand extends WriteTarget {
+  action: 'edit';
+  expectedTitle: string;
+  title: string;
+}
+export type WriteCommand = StatusCommand | MoveCommand | CreateCommand | EditCommand;
 export type Request = { board: string; action: 'list' } | WriteCommand;
 
 function defaultAccess(profile: Policy['profile'], action: Action): Access {
@@ -38,27 +43,50 @@ function defaultAccess(profile: Policy['profile'], action: Action): Access {
   return 'confirm';
 }
 
-/** Require one ordinary line and a new, explicit Markdown identity. */
-export function validateCreateFields({
-  blockId,
-  destination,
-  title,
-}: Pick<CreateCommand, 'blockId' | 'destination' | 'title'>) {
+function validateBlockId(blockId: string) {
   if (
     typeof blockId !== 'string' ||
     !/^[A-Za-z0-9-]{1,128}$/.test(blockId) ||
     blockId in Object.prototype
   )
     throw Error('Expected canonical block ID');
-  // Control characters split lines and unpaired surrogates cannot round-trip through UTF-8.
-  const singleLine = (value: string) =>
+}
+
+// Control characters split lines and unpaired surrogates cannot round-trip through UTF-8.
+function singleLine(value: string) {
+  return (
     typeof value === 'string' &&
     !!value &&
     value.trim() === value &&
-    !/[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]/u.test(value);
-  if (!singleLine(destination)) throw Error('Expected destination list');
+    !/[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]/u.test(value)
+  );
+}
+
+function validateTitle(title: string) {
   if (!singleLine(title) || /%%|<br\b|(?:^|\s)\^\S|\]\s*(?:\(|\[)/i.test(title))
     throw Error('Expected single-line card title');
+}
+
+/** Require one ordinary line and a new, explicit Markdown identity. */
+export function validateCreateFields({
+  blockId,
+  destination,
+  title,
+}: Pick<CreateCommand, 'blockId' | 'destination' | 'title'>) {
+  validateBlockId(blockId);
+  if (!singleLine(destination)) throw Error('Expected destination list');
+  validateTitle(title);
+}
+
+/** An ordinary edit must support both the previous title and its proposed replacement. */
+export function validateEditFields({
+  blockId,
+  expectedTitle,
+  title,
+}: Pick<EditCommand, 'blockId' | 'expectedTitle' | 'title'>) {
+  validateBlockId(blockId);
+  validateTitle(expectedTitle);
+  validateTitle(title);
 }
 
 /** Only use policy supplied by the trusted local adapter. An agent cannot assert user intent. */
@@ -108,6 +136,7 @@ export function authorize(policy: Policy, request: Request) {
   )
     throw Error('Expected destination list');
   if (request.action === 'create') validateCreateFields(request);
+  if (request.action === 'edit') validateEditFields(request);
   if (access === 'allow') return;
   const approved = policy.approval;
   if (
@@ -120,8 +149,10 @@ export function authorize(policy: Policy, request: Request) {
     approved.operationId !== request.operationId ||
     ((request.action === 'move' || request.action === 'create') &&
       (!('destination' in approved) || approved.destination !== request.destination)) ||
-    (request.action === 'create' &&
-      (approved.action !== 'create' || approved.title !== request.title))
+    ((request.action === 'create' || request.action === 'edit') &&
+      (!('title' in approved) || approved.title !== request.title)) ||
+    (request.action === 'edit' &&
+      (approved.action !== 'edit' || approved.expectedTitle !== request.expectedTitle))
   )
     throw Error('Requires trusted approval');
 }

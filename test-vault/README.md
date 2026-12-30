@@ -16,6 +16,7 @@ and use `git checkout test-vault` to get the original notes back.
 
 | Note | What to try |
 |---|---|
+| `Boards/Standalone editing.md` | In Ideas, open **History** on **Review the travel budget**. A CLI edit and an MCP retry left one **Edited** entry by **Test secretary**. Edit it in Obsidian and reopen the board. Both edits should appear above the original creation. |
 | `Boards/Standalone creation.md` | Open **History** on **Review the budget** in Ideas. A CLI creation and retry left one entry by **Test secretary**. Start a timer, edit the title twice within two minutes and reopen the board. Check for one **Edited** entry above the timer start and creation. Stop the timer when finished. |
 | `Boards/Standalone creation.md` in two panes | Start editing **Review the budget** in the first pane. Save a different title in the second. Press Enter in the first pane. Check that a warning appears and you can still copy your draft. Press Esc to see the second title, then edit it again. |
 | `Boards/Welcome.md` | Basic board: drag cards, add/edit cards, WIP limit, the "Complete" lane, archive. **List descriptions**: double-click one to edit, lane menu (⋮) → *Add description* on *Done*, or add a list with a description |

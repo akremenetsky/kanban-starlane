@@ -9,7 +9,12 @@ import { insertCards } from './creation.js';
 import { cardEvents } from './history.js';
 import { moveCard } from './movement.js';
 import { validateCreateFields } from './policy.js';
-import { boardMetadata, recordedOperation, reservedForCreation } from './standaloneMetadata.js';
+import {
+  boardMetadata,
+  eventTime,
+  recordedOperation,
+  reservedForCreation,
+} from './standaloneMetadata.js';
 
 // Legacy files used UI translations. Parity tests check these against all bundled locales.
 const archiveHeadings = new Set([
@@ -351,12 +356,6 @@ export function prepareBoardEdit(
     source: changed.slice(0, footer) + render(eol),
     outcome: 'applied',
   };
-}
-
-function eventTime(clock: () => Date) {
-  return clock()
-    .toISOString()
-    .replace(/\.\d{3}Z$/, '+00:00');
 }
 
 type CreateRequest = MoveRequest & { title: string };

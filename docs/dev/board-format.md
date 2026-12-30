@@ -252,7 +252,9 @@ The plugin still reads existing cards as before. No IDs are assigned or repaired
 ### Optional standalone event metadata
 
 The [experimental standalone adapter](standalone.md) adds `actor` and `operationId` to
-new created, checked, unchecked and explicitly requested moved events. Both fields are strings.
+new `created`, `edited`, `checked`, `unchecked` and explicitly requested `moved` events.
+Both fields are strings. A text edit preserves the checkbox and block ID. The
+`edited` event contains no copies of the original or replacement text.
 Creation uses the requested ID and stores the original list in `lane`. The title stays on the card.
 For automatic completion routing, the move carries the same timestamp and actor,
 and only the status event carries the operation ID. The history dialog shows the recorded actor beside the action.

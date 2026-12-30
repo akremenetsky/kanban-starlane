@@ -1,4 +1,5 @@
 // Fault injection inside a disposable CLI child only. Never patch the test runner.
+import { dirname, join } from 'node:path';
 import process from 'node:process';
 
 const fs = process.getBuiltinModule('node:fs/promises');
@@ -15,6 +16,12 @@ fs.open = async (path, ...args) => {
       await sync();
       if (fault === 'temp') await fs.writeFile(path, 'new external contents');
       if (fault === 'board') await fs.appendFile(board, '\nExternal edit\n');
+      if (fault === 'change-approval') {
+        const config = join(dirname(board), 'policy.json');
+        const policy = JSON.parse(await fs.readFile(config, 'utf8'));
+        policy.approval.title = 'Approved a different edit';
+        await fs.writeFile(config, JSON.stringify(policy));
+      }
       if (fault === 'lock') {
         await fs.unlink(board + '.starlane-lock');
         await fs.writeFile(board + '.starlane-lock', 'another writer');

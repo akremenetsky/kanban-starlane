@@ -14,6 +14,21 @@ export async function read(file: string) {
   return text;
 }
 
+/** Keep the journal and the operator report limited to the fields of the requested action. */
+export function actionFields(request: WriteCommand) {
+  const { action } = request;
+  switch (action) {
+    case 'create':
+      return { action, destination: request.destination, title: request.title };
+    case 'move':
+      return { action, destination: request.destination };
+    case 'edit':
+      return { action, expectedTitle: request.expectedTitle, title: request.title };
+    default:
+      return { action };
+  }
+}
+
 export function journal(
   request: WriteCommand,
   actor: string,
@@ -21,7 +36,7 @@ export function journal(
   guarded: boolean,
   next: string
 ) {
-  const { board, action, operationId, blockId, revision: before } = request;
+  const { board, operationId, blockId, revision: before } = request;
   return {
     version: 1,
     token,
@@ -34,11 +49,7 @@ export function journal(
       operationId,
       blockId,
       revision: before,
-      ...(action === 'create'
-        ? { action, destination: request.destination, title: request.title }
-        : action === 'move'
-          ? { action, destination: request.destination }
-          : { action }),
+      ...actionFields(request),
     },
     after: revision(next),
   };

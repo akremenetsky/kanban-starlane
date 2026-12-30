@@ -63,6 +63,13 @@ are visible, Escape closes the menu first. The next Escape cancels the edit.
 `cardEditing.test.ts` covers newer marks, overlapping loads,
 callbacks during parsing and block IDs reserved by earlier relations.
 
+## Standalone text edit retries
+
+The board records the actor and operation ID but omits the previous and current
+titles. Matching any old edit on the card could misattribute a later replacement
+to the earlier request. Check the latest recorded text edit and the live title
+together. See `tests/core/edit.test.mjs`. A direct Markdown change leaves no event.
+
 ## Resolved standalone creation discrepancies
 
 A block ID at the end of a heading could hide a duplicate list title from the standalone

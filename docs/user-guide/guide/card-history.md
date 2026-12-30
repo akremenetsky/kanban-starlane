@@ -20,8 +20,9 @@ every recorded event, newest first:
 - **Marked as done** / **Marked as not done**
 - **Archived from list "…"** / **Restored from archive to list "…"**
 
-For a card created through the optional local CLI or MCP tools, **Created in list**
-also shows the name configured for the tool. Later changes keep the original entry.
+When the optional CLI or MCP tools create or edit a card, **Created in list** and
+**Edited** show the name configured for the tool. Each saved command has its own
+entry. Retrying the same command leaves that entry unchanged.
 
 An edit appears as **Edited**. History omits the text of the change. If you
 edit a card several times with less than two minutes between edits, History shows
