@@ -130,7 +130,8 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Status routing and recurrence | Local branch `refactor/core-status-routing`, f2a2faa on 3cabead. Core validates the selection, preserves identity across Tasks rebuilds and routes the completed occurrence. On both desktop versions the old handler overwrote a neighbor after a move inside Tasks. Reproduced inherited block IDs with recording off. 153 Node tests, 669 Vitest tests, docs and all 59 pinned desktop specs passed. On Obsidian 1.8.7 and 1.16.2, five focused specs and four Tasks 8.4.0 integrations passed per version. Verified owner routing, one daily successor, alternate DONE, interrupted transfers, malformed results and standalone timestamp parity. | Tasks still resolves custom cycles and recurrence in the host. No new standalone capability or syntax. Try `Boards/Status routing.md` on a disposable copy. |
 | Final board audit | Local branch `refactor/core-board-audit`, f75f341 on f2a2faa. Centralized live menu selection, list reordering, transfer insertion and removal, external drops and the archive limit. Reproduced wrong-card moves, a missing linked send action, a stale list drag, null collapse flags, a reused external block ID and source removal during a reload. 162 Node tests, 684 Vitest tests, docs and all 63 pinned desktop specs passed. Seven focused specs and four Tasks 8.4.0 integrations passed on each of Obsidian 1.8.7 and 1.16.2. | The plugin owns the clock, Tasks, view state, settings, storage and journal recovery. No new file syntax or standalone capability. |
 | Section 1 exit | `standaloneExit.e2e.ts` runs CLI completion, an MCP replay and a refused recurrence before Obsidian opens a disposable vault. The desktop test repeats the operation through the UI on a second board. Verified exact bytes, matching event times, actor, operation ID, dependency and both resolved links. | The test runner initially has a separate profile open. The target vault has no live writer. |
-| Standalone archive and restore | Local branch `feature/standalone-archive` on f75f341. [Archive and restore](standalone.md#archive-and-restore-one-card) share placement and event rules with the plugin. Verified archive limits, attribution, stale and recorded retries, changed grants after staging and interruption before and after rename. 186 Node tests, 687 Vitest tests, all 64 pinned desktop specs and the docs build passed. Five focused specs passed per version on Obsidian 1.8.7 and 1.16.2, including an unfinished blocker restored to a completing list. | The two actions preserve the checkbox. No deletion, standalone transfer or recurrence. Only board-local preferences are visible. See `Boards/Standalone archive.md`. |
+| Standalone archive and restore | Local branch `feature/standalone-archive`, b2d6254 on f75f341. [Archive and restore](standalone.md#archive-and-restore-one-card) share placement and event rules with the plugin. Verified archive limits, attribution, stale and recorded retries, changed grants after staging and interruption before and after rename. 186 Node tests, 687 Vitest tests, all 64 pinned desktop specs and the docs build passed. Five focused specs passed per version on Obsidian 1.8.7 and 1.16.2, including an unfinished blocker restored to a completing list. | The two actions preserve the checkbox. No deletion, standalone transfer or recurrence. Only board-local preferences are visible. See `Boards/Standalone archive.md`. |
+| Secretary access and shutdown | Local branch `test/planning-delivery` on b2d6254. Reproduced ambiguous job aliases, unchecked access in manual mode, hidden recipient and permission errors on duplicate jobs, and invalid dates and zones with missing jobs. All 27 agent kit tests passed. | [Offline snapshots](../../agent-kit/verification.md) use fictional receipts. Actual delivery, next run, rerun, revocation and stopping jobs require isolated provider profiles. |
 
 **Next engineering action:** PR #120 remains open at 7abb580 with two failed
 desktop tests. The isolated fix is a83bf19 on `fix/desktop-list-ci`. It passed
@@ -138,12 +139,11 @@ desktop tests. The isolated fix is a83bf19 on `fix/desktop-list-ci`. It passed
 review declined the remote update. Get explicit owner authorization before pushing.
 The local linked list branch includes both fixes and a separate regression test.
 
-Continue section 6. The offline setup comparisons in #115 use fictional
-receipts. Real delivery and scheduled job checks require explicit authorization
-and isolated provider profiles. Do not send, schedule or connect a real provider
-without it. Independently check the release workflow and the current local desktop
+The owner skipped live delivery and scheduling on 2026-12-30. Do not send,
+schedule or connect a real provider. Keep section 6 checks on the computer.
+Check the release workflow and the current local desktop
 install and upgrade against [the rehearsal](testing.md#desktop-upgrade-rehearsal).
-Verify actual mobile installation separately. Keep multi-file standalone writes
+Defer device testing until requested. Keep multi-file standalone writes
 and publication out of scope.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
 #48 already contains #44 and #47.
@@ -321,9 +321,11 @@ fails explicitly without a partial write.
       [Kit 1.0.0](../../agent-kit/README.md) · prompt assembly checks in `tests/unit/agentKit.test.ts`.
 - [x] Generate a scoped provider prompt in the optional wizard without enabling jobs
       (secretary.e2e.ts).
-- [ ] Verify permissions, schedule and delivery checks. Verify a real test
-      notification and next run per supported platform, manual fallback, rerunning setup
-      without duplicate jobs, permission revocation and stopping scheduled jobs.
+- [x] Check redacted snapshots offline for access, receipt, next run, duplicates,
+      manual fallback and shutdown, including every active copy of a requested job.
+- **Skipped by the owner on 2026-12-30.** Live provider checks for a private test
+  notification, next run, manual fallback, setup rerun without duplicates,
+  permission revocation and stopping jobs. No platform has a verified live receipt.
 - [x] Read scoped Markdown recommendations as plain text and allow dismissal (recommendations.e2e.ts).
 - [x] Verify expiry, offline use,
       malformed content, no note and switching providers without losing planning data.

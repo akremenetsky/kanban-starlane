@@ -1,5 +1,10 @@
 const routines = ['Morning', 'Weekly focus', 'Weekly review', 'Period close'];
-const text = (value) => typeof value === 'string' && value.trim().length > 0;
+// Aliases are compared literally. Padding can make an active job look unrelated.
+const text = (value) =>
+  typeof value === 'string' &&
+  value.length > 0 &&
+  value.trim() === value &&
+  !/[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]/u.test(value);
 const unique = (values) => values.every(text) && new Set(values).size === values.length;
 
 // UTC with whole seconds keeps verification independent of the machine's clock and locale.
@@ -10,23 +15,37 @@ function instant(value) {
     return date;
 }
 
-function localMinute(date, timeZone) {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(date);
+// Check the calendar fields without applying the local machine's time zone.
+function calendarMinute(value) {
+  return text(value) && !!instant(value + ':00Z');
+}
+
+function localClock(timeZone) {
+  // A fixed UTC offset cannot describe the agreed zone across seasonal clock changes.
+  if (/^[+-]/.test(timeZone)) throw Error('Invalid setup snapshot');
+  try {
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+  } catch {
+    throw Error('Invalid setup snapshot');
+  }
+}
+
+function localMinute(date, clock) {
+  const parts = clock.formatToParts(date);
   const part = (name) => parts.find((p) => p.type === name).value;
   return `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}`;
 }
 
-function checkJob(job, routine, expected, at) {
+function checkJob(job, routine, expected, at, clock) {
   const issues = [];
-  if (job.enabled === false) return ['paused'];
   if (job.enabled !== true) return ['unknown state'];
   if (job.private !== true || job.recipient !== expected.recipient)
     issues.push('check private recipient');
@@ -46,7 +65,7 @@ function checkJob(job, routine, expected, at) {
     !next ||
     next <= at ||
     next.getUTCSeconds() !== 0 ||
-    localMinute(next, expected.timeZone) !== routine.nextLocal
+    localMinute(next, clock) !== routine.nextLocal
   )
     issues.push('wrong next run');
   return issues;
@@ -67,18 +86,20 @@ export function inspectSetup({ expected, observed }) {
     !Array.isArray(expected.routines) ||
     (expected.disconnect && expected.routines.length > 0) ||
     !unique(expected.routines.map((r) => r.key)) ||
-    !expected.routines.every((r) => routines.includes(r.key) && text(r.nextLocal)) ||
+    !expected.routines.every((r) => routines.includes(r.key) && calendarMinute(r.nextLocal)) ||
     !Array.isArray(observed.jobs)
   )
     throw Error('Invalid setup snapshot');
 
+  const clock = localClock(expected.timeZone);
   const issues = [];
   const requested = expected.routines.length > 0;
+  const needsGrant = requested || expected.sources.length > 0;
   if (observed.provider !== expected.provider) issues.push('check provider');
   if (expected.disconnect) {
     if (observed.access !== 'revoked') issues.push('verify revocation');
   } else if (observed.access === 'revoked') issues.push('access revoked');
-  else if (requested && (observed.access !== 'verified' || !expected.sources.length))
+  else if (needsGrant && (!expected.sources.length || observed.access !== 'verified'))
     issues.push('verify access');
   if (requested) {
     if (observed.scheduler !== true) issues.push('scheduler unavailable');
@@ -106,13 +127,19 @@ export function inspectSetup({ expected, observed }) {
   for (const key of routines) {
     const routine = expected.routines.find((r) => r.key === key);
     const matches = jobs.filter((job) => job.key === key);
+    const unpaused = matches.filter((job) => job.enabled !== false);
     if (matches.length > 1) issues.push(key + ': duplicate jobs');
     if (!routine) {
-      if (matches.some((job) => job.enabled !== false)) issues.push(key + ': still enabled');
+      if (unpaused.length) issues.push(key + ': still enabled');
     } else if (!matches.length) issues.push(key + ': missing job');
-    else if (matches.length === 1)
-      for (const issue of checkJob(matches[0], routine, expected, at))
-        issues.push(key + ': ' + issue);
+    else if (!unpaused.length) issues.push(key + ': paused');
+    else {
+      // A duplicate must not mask an old recipient or a broader grant on another active job.
+      const findings = new Set(
+        unpaused.flatMap((job) => checkJob(job, routine, expected, at, clock))
+      );
+      for (const issue of findings) issues.push(key + ': ' + issue);
+    }
   }
   return { asOf: observed.at, mode: requested && !issues.length ? 'consistent' : 'manual', issues };
 }

@@ -15,9 +15,11 @@ The example creates no jobs. To rehearse a failure, edit a disposable copy and c
 ## Prepare a snapshot
 
 Use a separate file per provider and workspace. Redact paths, job IDs, recipients and board
-names with consistent local aliases. Keep secrets, note contents and raw logs out of the
-snapshot. Gather observations independently of the planning prompt. Only perform an actual
-test delivery or schedule change with explicit permission.
+names with consistent local aliases. Use single-line aliases without control characters or
+leading or trailing whitespace. The checker compares them literally. A malformed workspace
+alias makes the inventory unreliable, even during shutdown. Keep secrets, note contents
+and raw logs out of the snapshot. Gather observations independently of the planning prompt.
+Only perform an actual test delivery or schedule change with explicit permission.
 
 **Expected** describes the agreement. Copy the sample and replace these fields.
 
@@ -26,9 +28,9 @@ test delivery or schedule change with explicit permission.
 | `provider` | `hermes`, `openclaw` or `generic` |
 | `workspace`, `recipient` | A workspace alias and the selected private recipient alias |
 | `testId` | A fresh, harmless label agreed for this delivery test |
-| `timeZone` | The agreed IANA time zone, e.g. `Europe/Paris` |
+| `timeZone` | The agreed IANA time zone, e.g. `Europe/Paris`. Numeric offsets such as `+01:00` are invalid. |
 | `profile`, `readOnly` | `Advisor`, `Assistant` or `Autonomous`, and the boolean Forbid all edits preference |
-| `sources` | Unique aliases for the approved boards. A manual summary needs no board grant. |
+| `sources` | Unique aliases for the approved boards. Use `[]` for a manual summary without board access. Any selected boards require access evidence even when no jobs are requested. |
 | `routines` | One entry per requested job, or `[]` for manual mode. Each `key` is Morning, Weekly focus, Weekly review or Period close. Calculate `nextLocal` independently from the agreed calendar as `YYYY-MM-DDTHH:mm`. |
 | `disconnect` | Use `true` with `routines: []` to check both shutdown and grant revocation. Otherwise use `false`. |
 
@@ -54,12 +56,15 @@ test delivery or schedule change with explicit permission.
 ## Interpret the comparison
 
 Exit 0 means a matching snapshot or a clean manual configuration. Exit 1 lists mismatches
-and recommends manual operation. Exit 2 means invalid input. Use a private manual summary
+and recommends manual operation. Exit 2 means invalid input. The checker validates the
+agreed calendar dates and time zone even when jobs are missing. Use a private manual summary
 when evidence is missing. The check covers the next occurrence at minute precision.
 Review recurrence rules, period boundaries and ambiguous daylight-saving hours separately.
 
 Recheck after setup with a fresh inventory. Keep a matching job, leave paused jobs paused
-and investigate duplicate or missing jobs before proposing changes. When disconnecting,
+and investigate duplicate or missing jobs before proposing changes. For each requested
+routine the checker examines every enabled copy and reports each distinct mismatch once.
+Check all copies in the provider to identify the affected jobs. When disconnecting,
 stop jobs and revoke permissions independently. Compare again after each change.
 A clean disconnect reports `manual` with no issues. A remaining active job or grant
 requires follow-up even if the other was removed.

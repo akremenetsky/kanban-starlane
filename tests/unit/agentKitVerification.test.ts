@@ -107,6 +107,95 @@ it('compares separate workspace inventories and rejects unscoped jobs', () => {
   expect(inspectSetup(record).mode).toBe('manual');
 });
 
+it('does not let a malformed workspace alias hide a duplicate or a job left running', () => {
+  for (const workspace of ['sample ', ' sample', 'sample\nother']) {
+    const record = example();
+    const { expected, observed } = record;
+    const hidden = { ...observed.jobs[0], id: 'old', workspace };
+    observed.jobs.push(hidden);
+    expect(inspectSetup(record).issues).toContain('check job inventory');
+    expected.disconnect = true;
+    expected.routines = [];
+    observed.access = 'revoked';
+    observed.jobs = [hidden];
+    expect(inspectSetup(record).issues).toContain('check job inventory');
+  }
+});
+
+it('checks active duplicates for wrong delivery, permissions and schedule without repeating warnings', () => {
+  const record = example();
+  const { jobs } = record.observed;
+  for (const id of ['second', 'third']) {
+    const old = { ...jobs[0], id, recipient: 'previous' };
+    delete old.verifiedInJob;
+    delete old.nextRun;
+    jobs.push(old);
+  }
+  expect(inspectSetup(record).issues).toEqual([
+    'Morning: duplicate jobs',
+    'Morning: check private recipient',
+    'Morning: check scheduled access',
+    'Morning: wrong next run',
+  ]);
+  for (const job of jobs) job.enabled = false;
+  expect(inspectSetup(record).issues).toEqual(['Morning: duplicate jobs', 'Morning: paused']);
+});
+
+it('requires access evidence for selected boards even without a schedule', () => {
+  const record = example();
+  record.expected.routines = [];
+  record.observed.jobs = [];
+  delete record.observed.access;
+  expect(inspectSetup(record).issues).toEqual(['verify access']);
+  record.expected.sources = [];
+  expect(inspectSetup(record)).toMatchObject({ mode: 'manual', issues: [] });
+  record.expected.disconnect = true;
+  expect(inspectSetup(record).issues).toEqual(['verify revocation']);
+});
+
+it('validates the agreed calendar even if the scheduled job is missing', () => {
+  for (const nextLocal of ['2027-02-29T07:30', '2027-01-01T24:00', '2027-01-01T07:30Z']) {
+    const record = example();
+    record.observed.jobs = [];
+    record.expected.routines[0].nextLocal = nextLocal;
+    expect(() => inspectSetup(record)).toThrow(/Invalid setup snapshot/);
+  }
+  for (const timeZone of ['Invalid/Zone', '+01:00']) {
+    const record = example();
+    record.observed.jobs = [];
+    record.expected.timeZone = timeZone;
+    expect(() => inspectSetup(record)).toThrow(/Invalid setup snapshot/);
+  }
+});
+
+it('requires an unambiguous job identifier and source aliases within a workspace', () => {
+  const record = example();
+  record.observed.jobs[0].id += ' ';
+  expect(inspectSetup(record).issues).toContain('check job inventory');
+  record.expected.sources.push('project ');
+  expect(() => inspectSetup(record)).toThrow(/Invalid setup snapshot/);
+});
+
+it('keeps a disconnect unresolved until the inventory, stopped jobs and revocation are confirmed', () => {
+  const record = example();
+  const { expected, observed } = record;
+  expected.disconnect = true;
+  expected.routines = [];
+  delete observed.access;
+  delete observed.inventoryComplete;
+  delete observed.jobs[0].enabled;
+  expect(inspectSetup(record).issues).toEqual([
+    'verify revocation',
+    'check job inventory',
+    'Morning: still enabled',
+  ]);
+  observed.access = 'revoked';
+  observed.jobs = [];
+  expect(inspectSetup(record).issues).toEqual(['check job inventory']);
+  observed.inventoryComplete = true;
+  expect(inspectSetup(record)).toMatchObject({ mode: 'manual', issues: [] });
+});
+
 it('requires Gateway evidence specifically for OpenClaw', () => {
   const record = example('openclaw');
   delete record.observed.gateway;
@@ -147,6 +236,15 @@ it('reports separate CLI exit codes and never echoes the submitted data', () => 
   expect(mismatch.status).toBe(1);
   expect(JSON.parse(mismatch.stdout).issues).toEqual(['verify test receipt']);
   expect(mismatch.stdout + mismatch.stderr).not.toContain('secret');
+  record.observed.jobs.push({
+    ...record.observed.jobs[0],
+    id: 'second',
+    recipient: 'secret@example.invalid',
+  });
+  const duplicate = run(JSON.stringify(record));
+  expect(duplicate.status).toBe(1);
+  expect(JSON.parse(duplicate.stdout).issues).toContain('Morning: check private recipient');
+  expect(duplicate.stdout + duplicate.stderr).not.toContain('secret');
   for (const input of [
     'secret@example.invalid',
     '{}',

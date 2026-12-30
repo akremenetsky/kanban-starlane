@@ -42,6 +42,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ### Fixed
+- The offline secretary checker flags missing access evidence for selected boards, invalid schedules and ambiguous job names. It checks the recipient, permissions and next run of every active duplicate.
 - Standalone writes keep history in its original position when a hand-edited board stores relations before it.
 - If the source board starts loading a newer file while a transfer saves the destination, Starlane leaves the source intact for recovery.
 - A move from an old card menu or an interrupted list drag now stops if the selection has changed. Reordering lists keeps the correct lists collapsed in each pane.
