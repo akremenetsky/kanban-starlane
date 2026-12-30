@@ -146,6 +146,18 @@ then links to the new note.
 
 ![Card linking to its new note](../assets/new-note-from-card-result.png)
 
+## Adding and renaming lists
+
+Choose **Add a list** in the board header to add a list at the end. To place
+one next to an existing list, open that list's **⋮** menu and choose **Insert
+list before** or **Insert list after**. Type the new title in the pane where
+you opened the menu.
+
+Double-click a list heading to rename it. If another edit conflicts with your
+title or description, a warning appears and the editor stays open. Copy your
+draft before pressing **Esc** to see the latest version. You can then reopen
+the editor and combine the changes.
+
 ## List descriptions
 
 A list can have a short description under its title — what belongs in it, who works on it, a

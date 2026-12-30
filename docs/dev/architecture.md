@@ -268,6 +268,21 @@ belongs to the same list and that the other cards and their IDs are unchanged.
 Use `cardEvents` for the edit and keep its operation ID separate from UI edits.
 See [the request and retry rules](standalone.md#edit-one-card).
 
+### Adding and editing lists
+
+The core operations in `lanes.ts` append at the current end or insert relative to a
+rendered list. Check the position, instance ID and original title before using a
+menu action. The Markdown diff can reuse a position's ID across external changes.
+`updateLane` applies only the edited fields to the live list. A heading and its
+WIP limit form one edit. The adapter maintains each view's collapse positions,
+updates the completion destination and linked sources, and announces a successful
+rename once. The originating pane's ID is transient and never written to Markdown.
+
+`LaneEditor` captures the opening value and callback for Enter, mobile submit and
+outside clicks on descriptions. A conflicting submit leaves the draft open. Sort
+comparators run on a copy of the current cards. The core accepts only permutations
+of those cards. A direction-only change stays in memory.
+
 ### Creation, duplication and splitting
 
 Core `reservedBlockIds` combines the IDs in use with references from history, relations and

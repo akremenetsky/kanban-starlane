@@ -119,14 +119,15 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Standalone creation | Local branch `feature/standalone-create`, 1957328 on merged #119. Shared ID reservations and metadata checks, CLI and MCP approval, retry and interrupted-write recovery. 68 Node and 594 Vitest tests passed. Seven focused Obsidian specs passed on both 1.8.7 and 1.16.2, including a CLI creation replayed via MCP, completed in the UI and reopened with one attributed creation. See [example](standalone.md#create-one-card). | Single-line, ordinary open cards only. Changed titles and reserved IDs require inspection. |
 | Live text editing | Local branch `refactor/core-card-editing`, 52041e0 on 1957328. Shared text guards and edit coalescing. 76 Node and 605 Vitest tests and docs passed. All 56 pinned desktop specs passed. On both desktop versions `cardEditing.e2e.ts` verifies a stale date menu after a move, an external Markdown update during typing and two edits with a timer, relations and epic membership after reload. Both Tasks 8.4.0 integration specs passed on both versions. | A stale editor submission preserves the newer file. |
 | Inline draft conflicts | Local branch `fix/keep-conflicting-draft`, 343f20d on 52041e0. An external Markdown update reproduced the missing warning on 1.16.2. All four cases in `cardEditing.e2e.ts` passed on 1.8.7 and 1.16.2, including edits from two panes, repeated submission, focus, Escape and a fresh edit. 76 Node tests, 607 Vitest tests, docs and all 56 pinned desktop specs passed. Repeated the four cases with Tasks 8.4.0 on both versions. The separate upgrade from 0.4.0 passed on both versions. In a parallel run 1.8.7 timed out opening the old board before upgrading. Repeat the upgrade test in isolation without Tasks, which adds a completion date to the fixture. | The owner chose a warning and an open editor. Drafts live only in the mounted editor. No disk storage or merge dialog. Mobile submit uses the same handler and has not been tested on a phone. |
-| Standalone text edits | Local branch `feature/standalone-edit` on 343f20d. [Edit one card](standalone.md#edit-one-card) via CLI and MCP. Verified title and revision checks, revoked approval after staging, interrupted writes on both sides of rename and refusal after a later edit. 86 Node tests, 612 Vitest tests, docs and all 56 pinned desktop specs passed. History and writer guard passed on Obsidian 1.8.7 and 1.16.2. Also verified the CLI edit, MCP retry and desktop edit with Tasks 8.4.0 on both versions. | Ordinary single-line cards only. History omits earlier text. Only the most recent recorded edit with matching current text can acknowledge a retry. |
+| Standalone text edits | Local branch `feature/standalone-edit`, 95c553a on 343f20d. [Edit one card](standalone.md#edit-one-card) via CLI and MCP. Verified title and revision checks, revoked approval after staging, interrupted writes on both sides of rename and refusal after a later edit. 86 Node tests, 612 Vitest tests, docs and all 56 pinned desktop specs passed. History and writer guard passed on Obsidian 1.8.7 and 1.16.2. Also verified the CLI edit, MCP retry and desktop edit with Tasks 8.4.0 on both versions. | Ordinary single-line cards only. History omits earlier text. Only the most recent recorded edit with matching current text can acknowledge a retry. |
+| List operations | Local branch `refactor/core-list-mutations` on 95c553a. Core validates list updates, insertion anchors and permutations of live cards. 91 Node tests, 617 Vitest tests, docs and all 57 pinned desktop specs passed. `listEditing.e2e.ts`, `laneDescription.e2e.ts` and `linkedLanes.e2e.ts` passed on 1.8.7 and 1.16.2. Reproduced a dropped card during sorting, conflicting title and description saves, missed completion flag and missing focus on insertion. | No new file syntax or standalone command. An external replacement with the same heading at the same position may be indistinguishable. Drafts live only in the open editor. |
 
-**Next engineering action:** review the four local slices above. Continue section 1
-with list mutations in `src/state/boardModifiers.ts`. Characterize adding, inserting
-and updating a list, including stale positions after reorder. Keep view collapse
-state and linked rename notifications in the adapter. Verify an old list editor
-cannot overwrite newer cards or rename a different list. Keep new standalone
-commands separate until their host requirements and recovery are verified.
+**Next engineering action:** review the five local slices above. Continue section 1
+with same-board card relations and epic membership in `src/state/cardRelations.ts`
+and `src/state/cardEpics.ts`. Characterize stale selections, missing endpoints,
+cycles and reserved IDs. Reuse the shared identity and history rules. Keep host
+rendering and Tasks status interpretation in the plugin. Review approval and retry
+requirements before exposing additional operations through CLI or MCP.
 Keep standalone multi-file changes disabled.
 Real delivery and scheduled job checks remain separate and require explicit authorization.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
@@ -191,6 +192,8 @@ Do not replay the separate UI worktrees. The combined code is in Git.
       overwriting newer work. Document limitations of separate synced vault copies.
 - [x] Validate ordinary card text edits and coalesce adjacent history events in the core.
       Verify the live identity and revision before applying host-parsed text.
+- [x] Share list creation, insertion, field updates and sorting. Check the original position
+      and heading, retain live cards and protect linked rename notifications and collapse order.
 - [ ] Move remaining board mutations and history generation behind shared operations.
       Use existing plugin integration adapters for host-specific capabilities.
 

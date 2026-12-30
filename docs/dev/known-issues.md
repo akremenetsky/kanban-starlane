@@ -51,6 +51,18 @@ Two clicks before the next render could replace the neighboring card after a com
 move. The handler checks the live card identity and mark before invoking Tasks and uses
 the current text. Covered by `quickActions.e2e.ts` and `completionRules.test.ts`.
 
+## Stale list actions
+
+An open sort menu could drop a newly added card. A stale title or description
+could replace an incoming change. See `listEditing.e2e.ts` for both conflicts,
+sorting, insertion and focus across two panes. `laneDescription.e2e.ts` checks
+the completion toggle when creating a list with Enter.
+
+A Markdown reorder can leave the same instance ID at a position. The original
+heading provides an additional check (`tests/unit/state/lanes.test.ts`). Lists
+have no persistent identity. Replacing a list externally with another at the
+same position and with the same heading can still be indistinguishable.
+
 ## Resolved stale card edits
 
 Removing a date from a menu left open across a move could overwrite the next

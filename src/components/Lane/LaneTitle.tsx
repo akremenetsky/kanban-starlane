@@ -1,21 +1,12 @@
-import { EditorView, ViewUpdate } from '@codemirror/view';
 import classcat from 'classcat';
-import { Dispatch, StateUpdater, useCallback, useContext, useEffect, useRef } from 'preact/hooks';
-import { MarkdownEditor, allowNewLine } from 'src/components/Editor/MarkdownEditor';
+import { useContext } from 'preact/hooks';
 import { MarkdownRenderer } from 'src/components/MarkdownRenderer/MarkdownRenderer';
 import { KanbanContext } from 'src/components/context';
 import { c } from 'src/components/helpers';
-import { EditState, EditingState, isEditing } from 'src/model/types';
+import { EditState, isEditing } from 'src/model/types';
 import { laneTitleWithMaxItems } from 'src/parsers/helpers/strings';
 
-export interface LaneTitleProps {
-  title: string;
-  maxItems?: number;
-  editState: EditState;
-  setEditState: Dispatch<StateUpdater<EditState>>;
-  onChange: (str: string) => void;
-  id: string;
-}
+import { LaneEditProps, LaneEditor } from './LaneEditor';
 
 export function LaneLimitCounter({
   maxItems,
@@ -51,53 +42,19 @@ export function LaneLimitCounter({
   );
 }
 
-export function LaneTitle({ maxItems, editState, setEditState, title, onChange }: LaneTitleProps) {
-  const { stateManager } = useContext(KanbanContext);
-  const titleRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (editState === EditingState.complete) {
-      if (titleRef.current !== null) onChange(titleRef.current);
-      titleRef.current = null;
-    } else if (editState === EditingState.cancel && titleRef.current !== null) {
-      titleRef.current = null;
-    }
-  }, [editState]);
-
-  const onUpdate = useCallback((update: ViewUpdate) => {
-    if (update.docChanged) {
-      titleRef.current = update.state.doc.toString().trim();
-    }
-  }, []);
-  const onEnter = useCallback(
-    (cm: EditorView, mod: boolean, shift: boolean) => {
-      if (!allowNewLine(stateManager, mod, shift)) {
-        setEditState(EditingState.complete);
-        return true;
-      }
-    },
-    [setEditState, stateManager]
-  );
-  const onSubmit = useCallback(() => setEditState(EditingState.complete), [setEditState]);
-  const onEscape = useCallback(() => setEditState(EditingState.cancel), [setEditState]);
+export function LaneTitle({
+  title,
+  maxItems,
+  ...editor
+}: LaneEditProps & { title: string; maxItems?: number }) {
+  if (isEditing(editor.editState))
+    return <LaneEditor {...editor} value={laneTitleWithMaxItems(title, maxItems)} />;
 
   return (
     <div className={c('lane-title')}>
-      {isEditing(editState) ? (
-        <MarkdownEditor
-          editState={editState}
-          className={c('lane-input')}
-          onChange={onUpdate}
-          onEnter={onEnter}
-          onEscape={onEscape}
-          onSubmit={onSubmit}
-          value={laneTitleWithMaxItems(title, maxItems)}
-        />
-      ) : (
-        <div className={c('lane-title-text')}>
-          <MarkdownRenderer markdownString={title} />
-        </div>
-      )}
+      <div className={c('lane-title-text')}>
+        <MarkdownRenderer markdownString={title} />
+      </div>
     </div>
   );
 }

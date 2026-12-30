@@ -1,14 +1,8 @@
 import update from 'immutability-helper';
 import { Path } from 'src/dnd/types';
-import {
-  appendEntities,
-  getEntityFromPath,
-  insertEntity,
-  removeEntity,
-  updateParentEntity,
-} from 'src/dnd/util/data';
+import { getEntityFromPath, insertEntity, removeEntity } from 'src/dnd/util/data';
 import { getTaskStatusDone } from 'src/integrations/tasks';
-import { Board, CardRelation, EpicColor, Item, Lane } from 'src/model/types';
+import { Board, CardRelation, EpicColor, Item, Lane, LaneData } from 'src/model/types';
 import { setCardSize } from 'src/parsers/cardSize';
 import { generateInstanceId } from 'src/shared/ids';
 import { KanbanView } from 'src/view/KanbanView';
@@ -17,6 +11,7 @@ import { statusTransition } from '../../packages/core/src/cards';
 import { duplicateEntry, insertCards, splitCard } from '../../packages/core/src/creation';
 import { deleteEntry } from '../../packages/core/src/deletion';
 import { TextEditResult, editCardText, matchesCardText } from '../../packages/core/src/editing';
+import { addLane, insertLane, sortLane, updateLane } from '../../packages/core/src/lanes';
 import { StateManager } from './StateManager';
 import { archiveSelection } from './archive';
 import { addToEpic, markEpic, removeFromEpic, setEpicColor, unmarkEpic } from './cardEpics';
@@ -38,9 +33,18 @@ export interface BoardModifiers {
   moveItemToLane: (item: Item, path: Path, lane: Lane, edge: 'top' | 'bottom') => void;
   moveItemToTop: (path: Path) => void;
   moveItemToBottom: (path: Path) => void;
-  addLane: (lane: Lane) => void;
-  insertLane: (path: Path, lane: Lane) => void;
-  updateLane: (path: Path, lane: Lane) => void;
+  addLane: (lane: Lane) => boolean;
+  insertLane: (path: Path, anchor: Lane, side: 'before' | 'after', lane: Lane) => void;
+  updateLane: (
+    path: Path,
+    expected: Lane,
+    patch: Partial<Pick<LaneData, 'title' | 'maxItems' | 'description' | 'shouldMarkItemsComplete'>>
+  ) => boolean;
+  sortLane: (
+    path: Path,
+    expected: Lane,
+    sort: (live: Lane) => Pick<Lane, 'children'> & { sorted: NonNullable<LaneData['sorted']> }
+  ) => void;
   archiveLane: (path: Path, id: string) => void;
   archiveLaneItems: (path: Path, id: string) => void;
   deleteEntity: (path: Path, id: string) => void;
@@ -144,6 +148,35 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
     });
   }
 
+  function createLane(
+    lane: Lane,
+    anchor?: { path: Path; expected: Lane; side: 'before' | 'after' }
+  ) {
+    if (stateManager.hasError() || stateManager.loadingBoard) return false;
+    const board = stateManager.state;
+    const children = anchor
+      ? insertLane(board.children, anchor.path, anchor.expected, anchor.side, lane)
+      : addLane(board.children, lane);
+    if (children === board.children) return false;
+    const index = children.indexOf(lane);
+    const expand = (values: boolean[] = []) => {
+      const next = [...values];
+      next.splice(index, 0, false);
+      return next;
+    };
+    const collapsed = expand(view.getViewState('list-collapse'));
+    view.setViewState('list-collapse', undefined, expand);
+    stateManager.setState(
+      update<Board>(
+        { ...board, children },
+        {
+          data: { settings: { 'list-collapse': { $set: collapsed } } },
+        }
+      )
+    );
+    return !stateManager.hasError();
+  }
+
   function removeLaneCollapse(next: Board, index: number) {
     const collapse = view.getViewState('list-collapse');
     const withoutLane = (values: boolean[]) => {
@@ -225,56 +258,34 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
       });
     },
 
-    addLane: (lane: Lane) => {
-      stateManager.setState((boardData) => {
-        const collapseState = view.getViewState('list-collapse') || [];
-        const op = (collapseState: boolean[]) => {
-          const newState = [...collapseState];
-          newState.push(false);
-          return newState;
-        };
+    addLane: (lane) => createLane(lane),
+    insertLane: (path, expected, side, lane) => createLane(lane, { path, expected, side }),
 
-        view.setViewState('list-collapse', undefined, op);
-        return update<Board>(appendEntities(boardData, [], [lane]), {
-          data: { settings: { 'list-collapse': { $set: op(collapseState) } } },
-        });
-      });
+    updateLane: (path, expected, patch) => {
+      if (stateManager.hasError() || stateManager.loadingBoard) return false;
+      const board = stateManager.state;
+      const children = updateLane(board.children, path, expected, patch);
+      if (!children) return false;
+      if (children === board.children) return true;
+      const from = board.children[path[0]].data.title;
+      const to = children[path[0]].data.title;
+      stateManager.setState(followLaneRename({ ...board, children }, from, to));
+      if (stateManager.hasError()) return false;
+      if (from !== to) stateManager.onLaneRenamed?.(from, to);
+      return true;
     },
 
-    insertLane: (path: Path, lane: Lane) => {
-      stateManager.setState((boardData) => {
-        const collapseState = view.getViewState('list-collapse');
-        const op = (collapseState: boolean[]) => {
-          const newState = [...collapseState];
-          newState.splice(path.last(), 0, false);
-          return newState;
-        };
-
-        view.setViewState('list-collapse', undefined, op);
-
-        return update<Board>(insertEntity(boardData, path, [lane]), {
-          data: { settings: { 'list-collapse': { $set: op(collapseState) } } },
-        });
-      });
-    },
-
-    updateLane: (path: Path, lane: Lane) => {
-      const oldTitle = getEntityFromPath<Lane>(stateManager.state, path)?.data.title;
-
-      stateManager.setState((boardData) => {
-        const updated = updateParentEntity(boardData, path, {
-          children: {
-            [path[path.length - 1]]: {
-              $set: lane,
-            },
-          },
-        });
-        return followLaneRename(updated, oldTitle, lane.data.title);
-      });
-
-      if (oldTitle !== undefined && oldTitle !== lane.data.title) {
-        stateManager.onLaneRenamed?.(oldTitle, lane.data.title);
-      }
+    sortLane: (path, expected, sort) => {
+      if (stateManager.hasError() || stateManager.loadingBoard) return;
+      const board = stateManager.state;
+      const children = sortLane(board.children, path, expected, sort);
+      if (children === board.children || board !== stateManager.state || stateManager.loadingBoard)
+        return;
+      // Sorting an already ordered list only toggles the next direction in memory.
+      stateManager.setState(
+        { ...board, children },
+        children[path[0]].children !== board.children[path[0]].children
+      );
     },
 
     archiveLane: (path, id) => archiveList(path, id, true),

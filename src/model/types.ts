@@ -23,7 +23,8 @@ export interface LaneData {
   description?: string;
   maxItems?: number;
   dom?: HTMLDivElement;
-  forceEditMode?: boolean;
+  /** Only the pane that inserted this empty list should focus its title. Never serialized. */
+  editInViewId?: string;
   sorted?: LaneSort | string;
 }
 

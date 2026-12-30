@@ -1,7 +1,6 @@
-import update from 'immutability-helper';
 import { Menu } from 'obsidian';
 import { memo } from 'preact/compat';
-import { Dispatch, StateUpdater, useCallback, useContext, useEffect, useState } from 'preact/hooks';
+import { Dispatch, StateUpdater, useCallback, useContext, useState } from 'preact/hooks';
 import { getDropAction } from 'src/components/Editor/helpers';
 import { GripIcon } from 'src/components/Icon/GripIcon';
 import { Icon } from 'src/components/Icon/Icon';
@@ -51,7 +50,7 @@ function LaneButtons({
     <div className={c('lane-settings-button-wrapper')}>
       {isEditing(editState) ? (
         <a
-          onClick={() => setEditState(null)}
+          onClick={() => setEditState(EditingState.cancel)}
           aria-label={t('Close')}
           className={`${c('lane-settings-button')} is-enabled clickable-icon`}
         >
@@ -99,49 +98,19 @@ export const LaneHeader = memo(function LaneHeader({
   items,
   entries,
 }: LaneHeaderProps) {
-  const [editState, setEditState] = useState<EditState>(EditingState.cancel);
+  const { boardModifiers, view } = useContext(KanbanContext);
+  const [editState, setEditState] = useState<EditState>(() =>
+    lane.data.editInViewId === view.id && !lane.data.title ? { x: 0, y: 0 } : EditingState.cancel
+  );
   const [descriptionEditState, setDescriptionEditState] = useState<EditState>(EditingState.cancel);
   const lanePath = useNestedEntityPath(laneIndex);
 
-  const { boardModifiers } = useContext(KanbanContext);
   const { settingsMenu, confirmAction, setConfirmAction } = useSettingsMenu({
     setEditState,
     setDescriptionEditState,
     path: lanePath,
     lane,
   });
-
-  useEffect(() => {
-    if (lane.data.forceEditMode) {
-      setEditState(null);
-    }
-  }, [lane.data.forceEditMode]);
-
-  const onLaneTitleChange = useCallback(
-    (str: string) => {
-      const { title, maxItems } = parseLaneTitle(str);
-      boardModifiers.updateLane(
-        lanePath,
-        update(lane, {
-          data: {
-            title: { $set: title },
-            maxItems: { $set: maxItems },
-          },
-        })
-      );
-    },
-    [boardModifiers, lane, lanePath]
-  );
-
-  const onDescriptionChange = useCallback(
-    (str: string) => {
-      boardModifiers.updateLane(
-        lanePath,
-        update(lane, { data: { description: { $set: str || undefined } } })
-      );
-    },
-    [boardModifiers, lane, lanePath]
-  );
 
   const onDoubleClick = useCallback(
     (e: MouseEvent) => {
@@ -162,10 +131,9 @@ export const LaneHeader = memo(function LaneHeader({
         </div>
 
         <LaneTitle
-          id={lane.id}
           editState={editState}
           maxItems={lane.data.maxItems}
-          onChange={onLaneTitleChange}
+          onChange={(text) => boardModifiers.updateLane(lanePath, lane, parseLaneTitle(text))}
           setEditState={setEditState}
           title={lane.data.title}
         />
@@ -193,7 +161,9 @@ export const LaneHeader = memo(function LaneHeader({
           description={lane.data.description}
           editState={descriptionEditState}
           setEditState={setDescriptionEditState}
-          onChange={onDescriptionChange}
+          onChange={(text) =>
+            boardModifiers.updateLane(lanePath, lane, { description: text || undefined })
+          }
         />
       )}
 

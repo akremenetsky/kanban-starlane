@@ -3,6 +3,18 @@
 Short records of decisions that shape the project. Newest first. Add an entry when a
 decision is not obvious from the code (format changes, dependencies, trade-offs).
 
+## 2026-12-30 — Apply list changes to the current board
+
+A menu can outlive the snapshot that supplied its cards. Replacing the entire list
+could silently delete new arrivals. Keep the original position, instance ID and
+heading for validation, then change only the requested fields. Recompute the sort
+on the live cards. Reject stale positions before changing collapse state or
+notifying linked boards.
+
+Use the same conflict interaction as card editing. Keep the entered text available
+to copy until the editor closes. Preserve the existing Markdown headings and avoid
+adding persistent IDs to lists.
+
 ## 2026-12-30 — Edit one ordinary title offline
 
 Use the owning board, its revision, the block ID and the exact old and new titles
