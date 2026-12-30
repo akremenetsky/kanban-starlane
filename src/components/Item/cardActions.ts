@@ -11,6 +11,7 @@ import { BoardModifiers } from 'src/state/boardModifiers';
 import { linkCardTitleToNote, noteNameFromCardTitle } from 'src/state/noteFromCard';
 
 import { statusMark } from '../../../packages/core/src/cards';
+import { matchesCardText } from '../../../packages/core/src/editing';
 
 /** Checks or unchecks a card, through the Tasks plugin when it handles the line. */
 export function toggleCardDone(
@@ -44,12 +45,11 @@ export function toggleCardDone(
     kind: 'obsidian',
     doneMark: getTaskStatusDone(stateManager.app),
   });
-  boardModifiers.updateItem(
-    path,
+  boardModifiers.replaceItem(path, [
     update(item, {
       data: { checkChar: { $set: mark }, checked: { $set: mark !== ' ' } },
-    })
-  );
+    }),
+  ]);
 }
 
 /** Adds one item per lane of the card's board; picking one moves the card there. */
@@ -80,6 +80,12 @@ export async function createNoteFromCard(
   item: Item,
   path: Path
 ) {
+  if (
+    stateManager.loadingBoard ||
+    stateManager.hasError() ||
+    !matchesCardText(stateManager.state.children[path[0]]?.children[path[1]], item)
+  )
+    return;
   const { app } = stateManager;
   const triggers = {
     dateTrigger: stateManager.getSetting('date-trigger'),
@@ -109,7 +115,7 @@ export async function createNoteFromCard(
     triggers
   );
 
-  boardModifiers.updateItem(path, stateManager.updateItemContent(item, newTitleRaw));
+  boardModifiers.editItemText(path, item, newTitleRaw);
 }
 
 /** Sets the card's size, or removes it for null, by rewriting its size tag. */
@@ -121,7 +127,7 @@ export function setItemSize(
   size: CardSize | null
 ) {
   const titleRaw = setCardSize(item.data.titleRaw, size, stateManager.getSetting('size-tag'));
-  boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRaw));
+  boardModifiers.editItemText(path, item, titleRaw);
 }
 
 /** Adds one item per size, and one to remove the size; the card's size is checked. */

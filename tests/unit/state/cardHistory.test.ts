@@ -45,7 +45,7 @@ function modifiers(stateManager: StateManager) {
 
 function editCard(stateManager: StateManager, lane: number, index: number, title: string) {
   const item = stateManager.state.children[lane].children[index];
-  modifiers(stateManager).updateItem([lane, index], stateManager.updateItemContent(item, title));
+  modifiers(stateManager).editItemText([lane, index], item, title);
 }
 
 describe('card history', () => {
@@ -91,6 +91,30 @@ describe('card history', () => {
     minutes(3);
     editCard(stateManager, 0, 0, 'one c');
     expect(eventsOf(stateManager.state, 0, 0)).toEqual([{ type: 'edited' }, { type: 'edited' }]);
+  });
+
+  it.each([
+    { at: '2026-09-25T10:00:01Z' },
+    { at: '2026-09-25T09:59:59Z', actor: 'secretary' },
+    { at: '2026-09-25T09:59:59Z', operationId: 'receipt' },
+  ])('keeps an independent prior edit through save and reload (%j)', async (fields) => {
+    const prior = { type: 'edited', ...fields, extra: 'retained' };
+    const source = board(
+      'kanban-starlane: board',
+      '## Todo\n\n- [ ] one ^abc123\n\n%% kanban-starlane:history\n```\n' +
+        JSON.stringify({ abc123: [prior] }) +
+        '\n```\n%%'
+    );
+    const { stateManager, view } = await loadBoard(source);
+    editCard(stateManager, 0, 0, 'one updated');
+    minutes(1);
+    editCard(stateManager, 0, 0, 'one revised');
+    const saved = await loadBoard(view.data);
+    expect(saved.board.data.history.abc123).toEqual([
+      prior,
+      { type: 'edited', at: at('2026-09-25T10:01:00Z') },
+    ]);
+    expect(saved.toMarkdown()).toBe(view.data);
   });
 
   it('records checking and unchecking', async () => {

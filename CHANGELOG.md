@@ -40,6 +40,8 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ### Fixed
+- A stale card editor or menu can no longer overwrite a newer title or a neighboring card after a move. Text changes keep the current checkbox and timer.
+- Keep distinct history entries when edits come from different authors, carry operation IDs or have timestamps that run backwards.
 - Standalone commands respect the board's YAML history setting and recognize duplicate list names with heading IDs.
 - An open delete menu can no longer remove a different card after a move. Editing a board preserves history left by earlier Markdown edits.
 - Splitting a card keeps its status, history, block ID, relations and epic membership on the first part.

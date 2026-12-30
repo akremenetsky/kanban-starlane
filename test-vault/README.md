@@ -16,7 +16,7 @@ and use `git checkout test-vault` to get the original notes back.
 
 | Note | What to try |
 |---|---|
-| `Boards/Standalone creation.md` | Open **History** on **Review the budget** in Ideas. A local CLI request created this card. Its retry left one event by **Test secretary**. Check the card and reopen the board to see both events. |
+| `Boards/Standalone creation.md` | Open **History** on **Review the budget** in Ideas. A CLI creation and retry left one entry by **Test secretary**. Start a timer, edit the title twice within two minutes and reopen the board. Check for one **Edited** entry above the timer start and creation. Stop the timer when finished. |
 | `Boards/Welcome.md` | Basic board: drag cards, add/edit cards, WIP limit, the "Complete" lane, archive. **List descriptions**: double-click one to edit, lane menu (⋮) → *Add description* on *Done*, or add a list with a description |
 | `Boards/Project.md` | Dates and times, tags, links to notes, metadata of linked notes |
 | `Boards/Tag dates.md` | **Dates as tags** (*Date syntax* = Tag in board settings): dates like `#26-10-14` show as card dates. Type `@` in a card to pick a date, `@@` to add a time; click a date to change it; card menu (⋮) → *Remove time*. Then switch *Date syntax* back to `@{date}` in board settings: the tags become ordinary tags again |

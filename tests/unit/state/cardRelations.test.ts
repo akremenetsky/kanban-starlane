@@ -251,7 +251,7 @@ describe('card relations: cards leaving the board', () => {
     stateManager.setState(addRelation(b, card(b, 0, 0), blocks, card(b, 0, 1)));
 
     const item = card(stateManager.state, 0, 0);
-    modifiers(stateManager).updateItem([0, 0], stateManager.updateItemContent(item, 'one edited'));
+    modifiers(stateManager).editItemText([0, 0], item, 'one edited');
     stateManager.setState((board) => moveEntity(board, [0, 0], [1, 0]));
 
     const s = stateManager.state;
@@ -262,7 +262,7 @@ describe('card relations: cards leaving the board', () => {
     const { stateManager } = await loadBoard(md);
     const stale = card(stateManager.state, 0, 0);
     // An edit gives the card a block id and a history entry.
-    modifiers(stateManager).updateItem([0, 0], stateManager.updateItemContent(stale, 'one!'));
+    modifiers(stateManager).editItemText([0, 0], stale, 'one!');
     const id = card(stateManager.state, 0, 0).data.blockId;
     expect(id).toBeTruthy();
 

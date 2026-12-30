@@ -10,14 +10,13 @@ import { generateInstanceId } from 'src/shared/ids';
 import { moment } from 'src/shared/moment';
 
 import { reservedBlockIds as reserveIds } from '../../packages/core/src/creation';
-import { cardEvents } from '../../packages/core/src/history';
+import { appendCardEvent, cardEvents } from '../../packages/core/src/history';
+
+export { EDIT_MERGE_MS } from '../../packages/core/src/history';
 
 function snapshot({ laneId, laneTitle, item }: Placement) {
   return { laneId, laneTitle, mark: item.data.checkChar, text: item.data.titleRaw };
 }
-
-/** Edits closer together than this are one `edited` event. */
-export const EDIT_MERGE_MS = 2 * 60 * 1000;
 
 const TIME_FORMAT = 'YYYY-MM-DDTHH:mm:ssZ';
 
@@ -72,21 +71,6 @@ export function newBlockId(used: Set<string>) {
   } while (used.has(id) || !/[a-z]/.test(id));
   used.add(id);
   return id;
-}
-
-function addEvent(history: CardHistory, id: string, event: CardEvent) {
-  const events = history[id] ?? [];
-  const last = events[events.length - 1];
-
-  if (
-    event.type === 'edited' &&
-    last?.type === 'edited' &&
-    moment(event.at).diff(moment(last.at)) < EDIT_MERGE_MS
-  ) {
-    history[id] = [...events.slice(0, -1), { ...last, at: event.at }];
-  } else {
-    history[id] = [...events, event];
-  }
 }
 
 /** The board with the card at `p` given block id `id`. */
@@ -183,7 +167,9 @@ export function recordCardHistory(prev: Board, next: Board, at = historyTimestam
 
     if (events.length) {
       if (!blockId) blockId = newBlockId(blockIds);
-      events.forEach((e) => addEvent(history, blockId, e));
+      for (const event of events) {
+        history[blockId] = appendCardEvent(history[blockId] ?? [], event);
+      }
       changed = true;
     }
 

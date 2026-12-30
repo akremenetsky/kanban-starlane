@@ -16,10 +16,11 @@ import { KanbanView } from 'src/view/KanbanView';
 import { statusTransition } from '../../packages/core/src/cards';
 import { duplicateEntry, insertCards, splitCard } from '../../packages/core/src/creation';
 import { deleteEntry } from '../../packages/core/src/deletion';
+import { editCardText, matchesCardText } from '../../packages/core/src/editing';
 import { StateManager } from './StateManager';
 import { archiveSelection } from './archive';
 import { addToEpic, markEpic, removeFromEpic, setEpicColor, unmarkEpic } from './cardEpics';
-import { newBlockId, reservedBlockIds, withBlockIds } from './cardHistory';
+import { newBlockId, reservedBlockIds, withBlockIds, withFreeBlockId } from './cardHistory';
 import { moveBoardCard } from './cardMovement';
 import { RelationKind, addRelation, removeRelation } from './cardRelations';
 import { setCardTimer } from './cardTimer';
@@ -43,7 +44,8 @@ export interface BoardModifiers {
   archiveLane: (path: Path, id: string) => void;
   archiveLaneItems: (path: Path, id: string) => void;
   deleteEntity: (path: Path, id: string) => void;
-  updateItem: (path: Path, item: Item) => void;
+  /** Recheck the rendered text before parsing a change against the live card. */
+  editItemText: (path: Path, expected: Item, text: string | ((live: Item) => string)) => void;
   archiveItem: (path: Path, id: string) => void;
   duplicateEntity: (path: Path, id: string) => void;
   /** Relates `from` to `to` as `kind` (seen from `from`). */
@@ -74,6 +76,39 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
       const children = insertCards(board.children, lane, slot, items, reserved, newBlockId);
       return children === board.children ? board : { ...board, children };
     });
+  }
+
+  function editText(
+    path: Path,
+    expected: Item,
+    text: string | ((live: Item) => string),
+    makeEpic = false
+  ) {
+    if (stateManager.hasError() || stateManager.loadingBoard) return;
+    const board = stateManager.state;
+    const revision = stateManager.data;
+    const children = editCardText<Item, Lane>(
+      board.children,
+      path,
+      expected,
+      text,
+      (live, content) => {
+        const parsed = stateManager.updateItemContent(live, content);
+        // A pasted first ID must not inherit another card's history or links.
+        if (!live.data.blockId && parsed.data.blockId) return withFreeBlockId(board, parsed);
+        return parsed;
+      }
+    );
+    // Host callbacks can synchronously change the board while resolving Tasks or metadata.
+    if (
+      children === board.children ||
+      board !== stateManager.state ||
+      revision !== stateManager.data ||
+      stateManager.loadingBoard
+    )
+      return;
+    const next = { ...board, children };
+    stateManager.setState(makeEpic ? markEpic(next, children[path[0]].children[path[1]]) : next);
   }
 
   function afterEdit(board: Board, path: Path, replacements: Item[]) {
@@ -132,6 +167,7 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
       const current = stateManager.state;
       if (
         stateManager.hasError() ||
+        stateManager.loadingBoard ||
         !current.children.some((l) => l.children.some((i) => i.id === item.id))
       )
         return;
@@ -253,11 +289,7 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
       });
     },
 
-    updateItem: (path: Path, item: Item) => {
-      stateManager.setState((boardData) => {
-        return afterEdit(boardData, path, [item]);
-      });
-    },
+    editItemText: editText,
 
     archiveItem: ([lane, index], id) => {
       // A delayed action must not archive the card that replaced the original.
@@ -276,20 +308,15 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
       stateManager.setState((boardData) => removeRelation(boardData, owner, relation));
     },
 
-    markEpic: (path: Path, item: Item) => {
-      stateManager.setState((boardData) => {
-        let board = boardData;
-        let card = item;
-        // Also with sizes switched off: switching them on later must not give the epic a size.
-        const titleRaw = setCardSize(item.data.titleRaw, null, stateManager.getSetting('size-tag'));
-        if (titleRaw !== item.data.titleRaw) {
-          card = stateManager.updateItemContent(item, titleRaw);
-          board = updateParentEntity(board, path, {
-            children: { [path[path.length - 1]]: { $set: card } },
-          });
-        }
-        return markEpic(board, card);
-      });
+    markEpic: (path, item) => {
+      if (stateManager.hasError() || stateManager.loadingBoard) return;
+      const board = stateManager.state;
+      const live = board.children[path[0]]?.children[path[1]];
+      if (!matchesCardText(live, item)) return;
+      // Remove the size even when sizes are hidden. The two changes share one history diff.
+      const text = setCardSize(live.data.titleRaw, null, stateManager.getSetting('size-tag'));
+      if (text !== live.data.titleRaw) editText(path, live, text, true);
+      else stateManager.setState(markEpic(board, live));
     },
 
     unmarkEpic: (epic: Item) => {

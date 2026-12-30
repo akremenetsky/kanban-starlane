@@ -1,4 +1,3 @@
-import update from 'immutability-helper';
 import { Menu, Platform, TFile } from 'obsidian';
 import { Dispatch, StateUpdater, useCallback } from 'preact/hooks';
 import { VIEW_ICON } from 'src/constants';
@@ -7,7 +6,6 @@ import { t } from 'src/lang/helpers';
 import { EditState, Item } from 'src/model/types';
 import { addTag, hasTag, removeTag } from 'src/parsers/cardTags';
 import { removeTagDate, removeTagTime } from 'src/parsers/tagDate';
-import { generateInstanceId } from 'src/shared/ids';
 import { escapeRegExpStr } from 'src/shared/util';
 import { StateManager } from 'src/state/StateManager';
 import { BoardModifiers } from 'src/state/boardModifiers';
@@ -111,29 +109,11 @@ export function useItemMenu({
           i.setIcon('lucide-link')
             .setTitle(t('Copy link to card'))
             .onClick(() => {
-              if (item.data.blockId) {
-                void navigator.clipboard.writeText(
-                  `${stateManager.app.fileManager.generateMarkdownLink(
-                    stateManager.file,
-                    '',
-                    '#^' + item.data.blockId
-                  )}`
-                );
-              } else {
-                const id = generateInstanceId(6);
-
-                void navigator.clipboard.writeText(
-                  `${stateManager.app.fileManager.generateMarkdownLink(stateManager.file, '', '#^' + id)}`
-                );
-
-                boardModifiers.updateItem(
-                  path,
-                  stateManager.updateItemContent(
-                    update(item, { data: { blockId: { $set: id } } }),
-                    item.data.titleRaw
-                  )
-                );
-              }
+              const id = boardModifiers.ensureCardId(item);
+              if (!id) return;
+              void navigator.clipboard.writeText(
+                stateManager.app.fileManager.generateMarkdownLink(stateManager.file, '', '#^' + id)
+              );
             });
         })
         .addSeparator();
@@ -210,7 +190,7 @@ export function useItemMenu({
             .onClick(() => {
               if (stateManager.getSetting('date-syntax') === 'tag') {
                 const titleRaw = removeTagDate(item.data.titleRaw);
-                boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRaw));
+                boardModifiers.editItemText(path, item, titleRaw);
                 return;
               }
 
@@ -223,7 +203,7 @@ export function useItemMenu({
 
               const titleRaw = item.data.titleRaw.replace(dateRegEx, '').trim();
 
-              boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRaw));
+              boardModifiers.editItemText(path, item, titleRaw);
             });
         });
 
@@ -254,7 +234,7 @@ export function useItemMenu({
               .onClick(() => {
                 if (stateManager.getSetting('date-syntax') === 'tag') {
                   const titleRaw = removeTagTime(item.data.titleRaw);
-                  boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRaw));
+                  boardModifiers.editItemText(path, item, titleRaw);
                   return;
                 }
 
@@ -262,7 +242,7 @@ export function useItemMenu({
                 const timeRegEx = new RegExp(`(^|\\s)${escapeRegExpStr(timeTrigger)}{([^}]+)}`);
 
                 const titleRaw = item.data.titleRaw.replace(timeRegEx, '').trim();
-                boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRaw));
+                boardModifiers.editItemText(path, item, titleRaw);
               });
           });
         }
@@ -292,7 +272,7 @@ export function useItemMenu({
                 const titleRaw = has
                   ? removeTag(item.data.titleRaw, tagKey)
                   : addTag(item.data.titleRaw, tagKey);
-                boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRaw));
+                boardModifiers.editItemText(path, item, titleRaw);
               })
           );
         }

@@ -51,6 +51,14 @@ Two clicks before the next render could replace the neighboring card after a com
 move. The handler checks the live card identity and mark before invoking Tasks and uses
 the current text. Covered by `quickActions.e2e.ts` and `completionRules.test.ts`.
 
+## Resolved stale card edits
+
+Removing a date from a menu left open across a move could overwrite the next
+card with a copy of the first. A delayed size change could undo a checkbox.
+See `cardEditing.e2e.ts` for the menu, concurrent Markdown edit and history
+after reload. `cardEditing.test.ts` covers newer marks, overlapping loads,
+callbacks during parsing and block IDs reserved by earlier relations.
+
 ## Resolved standalone creation discrepancies
 
 A block ID at the end of a heading could hide a duplicate list title from the standalone

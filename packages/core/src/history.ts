@@ -30,6 +30,39 @@ export interface CardEvent {
   mark?: string;
 }
 
+export const EDIT_MERGE_MS = 2 * 60 * 1000;
+
+/** Require an explicit offset and reject calendar days that JavaScript silently normalizes. */
+export function eventTimestamp(timestamp: string): number {
+  const at = Date.parse(timestamp);
+  if (
+    !Number.isFinite(at) ||
+    new Date(timestamp.slice(0, 10) + 'T00:00:00Z').toJSON()?.slice(0, 10) !==
+      timestamp.slice(0, 10) ||
+    timestamp.slice(11, 13) > '23' ||
+    !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(timestamp)
+  ) {
+    return NaN;
+  }
+  return at;
+}
+
+/** Collapse adjacent edits by the same actor while keeping retry receipts independent. */
+export function appendCardEvent(events: readonly CardEvent[], event: CardEvent): CardEvent[] {
+  const last = events[events.length - 1];
+  if (
+    event.type === 'edited' &&
+    last?.type === 'edited' &&
+    event.actor === last.actor &&
+    event.operationId === undefined &&
+    last.operationId === undefined
+  ) {
+    const gap = eventTimestamp(event.at) - eventTimestamp(last.at);
+    if (gap >= 0 && gap < EDIT_MERGE_MS) return [...events.slice(0, -1), { ...last, ...event }];
+  }
+  return [...events, event];
+}
+
 interface Snapshot {
   laneId?: string;
   laneTitle?: string;

@@ -3,6 +3,17 @@
 Short records of decisions that shape the project. Newest first. Add an entry when a
 decision is not obvious from the code (format changes, dependencies, trade-offs).
 
+## 2026-12-30 — Validate the original text before editing a live card
+
+A position can hold a different card by the time a picker, menu or editor submits.
+Compare both identity and the original text. Reuse an ID assigned since editing
+started and keep the current checkbox. Do not overwrite newer text or save an
+unchanged board. Leave Markdown parsing and Tasks callbacks to Obsidian.
+
+History combines consecutive edits in a rolling two-minute window. Keep attributed
+operations separate whenever merging would lose a receipt or shift an earlier
+actor's timestamp. Use the same offset-aware timestamp validation as timers.
+
 ## 2026-12-30 — Create one ordinary card with an explicit identity
 
 The caller proposes an unused block ID, a single-line title and an exact destination.

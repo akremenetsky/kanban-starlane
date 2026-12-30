@@ -23,8 +23,10 @@ every recorded event, newest first:
 For a card created through the optional local CLI or MCP tools, **Created in list**
 also shows the name configured for the tool. Later changes keep the original entry.
 
-An edit appears as **Edited**. History omits the text of the change. Edits made
-within two minutes of each other count as one event.
+An edit appears as **Edited**. History omits the text of the change. If you
+edit a card several times with less than two minutes between edits, History shows
+one entry with the latest time. A different author or an intervening action, such
+as starting a timer, begins a new entry.
 
 ## What's not recorded
 

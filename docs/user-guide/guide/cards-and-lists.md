@@ -7,6 +7,10 @@ Click **Add a card** at the bottom (or top, depending on your
 card to edit it in place. By default, `Enter` finishes a card and `Shift+Enter` adds a new line
 — this can be swapped in [New line trigger](../settings/general.md#new-line-trigger).
 
+If a card moves while its menu is open, reopen the menu on the card at its new
+location. An old menu action cannot replace the card that took its place.
+Editing the text preserves changes to the checkbox and running timer.
+
 Turn on a checkbox next to each card's title with
 [Display card checkbox](../settings/general.md#display-card-checkbox); `Ctrl`/`Cmd`-clicking it
 archives the card.

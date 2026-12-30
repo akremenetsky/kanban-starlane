@@ -125,12 +125,16 @@ its first event). One card per line, events oldest first:
 |---|---|---|
 | `created` | `lane` | Card added in the plugin or through a standalone command |
 | `timer-start` / `timer-stop` | — | Start or stop this card's timer. Pair by history order, using the offsets in `at`. |
-| `edited` | — | Text changed; edits less than 2 minutes apart are one event (the last time is kept) |
+| `edited` | — | Text changed. Consecutive edits by the same actor less than two minutes apart share the last timestamp. |
 | `moved` | `from`, `to`, `board`? | Moved between lanes; `board` = path of the board it came from |
 | `checked` / `unchecked` | `mark` (checked) | Status character changed |
 | `archived` / `restored` | `lane` | Moved to / out of the archive |
 
 - `at` is local time with UTC offset. Lane titles are stored as they were at that moment.
+- Merge adjacent `edited` events only when the two actor values match, including two
+  missing actors. Keep separate events when either has an operation ID or when the
+  timestamps are malformed, lack an offset or move backwards. A timer or status event
+  also ends the edit sequence.
 - The plugin and standalone commands record changes. Direct Markdown edits produce no events.
 - Deleting a card deletes its entry; moving a card to another board moves the entry there.
 - Unknown `type`s and fields must be kept (read tolerantly). If the JSON cannot be read or

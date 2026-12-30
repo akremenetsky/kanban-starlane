@@ -201,16 +201,17 @@ export const ItemContent = memo(function ItemContent({
   const sizeWord = stateManager.useSetting('size-tag');
   const size = item.data.metadata.size;
   const sizeTag = size ? sizeTagText(size, sizeWord).toLowerCase() : undefined;
-  const titleRef = useRef<string | null>(null);
+  // The editor outlives prop changes from another view. Keep the item it opened with.
+  const draft = useRef<{ item: Item; text: string } | null>(null);
 
   useEffect(() => {
     if (editState === EditingState.complete) {
-      if (titleRef.current !== null) {
-        boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRef.current));
+      if (draft.current) {
+        boardModifiers.editItemText(path, draft.current.item, draft.current.text);
       }
-      titleRef.current = null;
+      draft.current = null;
     } else if (editState === EditingState.cancel) {
-      titleRef.current = null;
+      draft.current = null;
     }
   }, [editState, stateManager, item]);
 
@@ -261,10 +262,9 @@ export const ItemContent = memo(function ItemContent({
         }
 
         const checkboxIndex = parseInt(target.dataset.checkboxIndex, 10);
-        const checked = checkCheckbox(stateManager, item.data.titleRaw, checkboxIndex);
-        const updated = stateManager.updateItemContent(item, checked);
-
-        boardModifiers.updateItem(path, updated);
+        boardModifiers.editItemText(path, item, (live) =>
+          checkCheckbox(stateManager, live.data.titleRaw, checkboxIndex)
+        );
       }
     },
     [path, boardModifiers, stateManager, item]
@@ -282,7 +282,7 @@ export const ItemContent = memo(function ItemContent({
           value={item.data.titleRaw}
           onChange={(update) => {
             if (update.docChanged) {
-              titleRef.current = update.state.doc.toString().trim();
+              draft.current = { item, text: update.state.doc.toString().trim() };
             }
           }}
         />

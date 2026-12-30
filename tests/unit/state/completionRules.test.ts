@@ -189,7 +189,7 @@ it('uses the live text and never asks Tasks to repeat a stale transition', async
     manager
   );
   const original = manager.state.children[0].children[0];
-  mods.updateItem([0, 0], manager.updateItemContent(original, 'Newer text'));
+  mods.editItemText([0, 0], original, 'Newer text');
   const click = () => toggleCardDone(manager, mods, original, [0, 0]);
   click();
   click();

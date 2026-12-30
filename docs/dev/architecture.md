@@ -240,7 +240,21 @@ Core `moveCard` takes positions before removal. Reordering keeps status intact. 
 the owning manager resolves Tasks once and supplies both the moved card and any successor.
 Automatic routing passes the already resolved card. Linked display order stays with the host.
 Both adapters use `cardEvents` for matched snapshots. The plugin matches identities and
-coalesces edits. Standalone attaches the actor and stores the retry ID on the status event.
+uses core `appendCardEvent` to combine consecutive edits. The standalone adapter attaches
+the actor and stores the operation ID on the event for the requested action.
+
+### Editing card text
+
+The editor keeps its original item while other views can update the board. Menus and
+pickers pass the rendered item to `editItemText`. Core `editCardText` checks the position,
+instance ID, prior text and any existing block ID before running a nested Tasks action
+or invoking the host parser. Parse against the current card to retain status changes
+and IDs assigned by a timer or relation. Copy only the affected list and card.
+
+The owning manager rejects text edits while rendering an incoming file revision.
+A change to the board or its Markdown during a host callback invalidates the result.
+Only the latest pending load can publish its board. Background writes retain their
+existing revision check in `vault.process`. No standalone text command is exposed.
 
 ### Creation, duplication and splitting
 

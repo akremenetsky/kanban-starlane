@@ -116,12 +116,15 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Creation actions | Merged #112, 4ce2d7a. Check the live ID before duplicating or inserting next to a rendered card. cardCreation.e2e.ts reproduced three cards from a repeated action. | Copy placement stays before the original. |
 | Split identity | Merged #113, c7c59eb. The first line edits the live card. Additional lines create open cards. Verify custom marks, history, relations and epic membership after a reload, with and without history. | No new standalone command. |
 | Live deletion | Merged #117, bcf1409. A stale menu after a move deleted a neighboring card on the old code. Check the rendered ID before any save or collapse change. | Existing history for externally removed IDs survives unrelated edits. |
-| Standalone creation | Local branch `feature/standalone-create` on merged #119. Shared ID reservations and metadata checks, CLI and MCP approval, retry and interrupted-write recovery. 68 Node and 594 Vitest tests passed. Seven focused Obsidian specs passed on both 1.8.7 and 1.16.2, including a CLI creation replayed via MCP, completed in the UI and reopened with one attributed creation. See [example](standalone.md#create-one-card). | Single-line, ordinary open cards only. Changed titles and reserved IDs require inspection. |
+| Standalone creation | Local branch `feature/standalone-create`, 1957328 on merged #119. Shared ID reservations and metadata checks, CLI and MCP approval, retry and interrupted-write recovery. 68 Node and 594 Vitest tests passed. Seven focused Obsidian specs passed on both 1.8.7 and 1.16.2, including a CLI creation replayed via MCP, completed in the UI and reopened with one attributed creation. See [example](standalone.md#create-one-card). | Single-line, ordinary open cards only. Changed titles and reserved IDs require inspection. |
+| Live text editing | Local branch `refactor/core-card-editing` on 1957328. Shared text guards and edit coalescing. 76 Node and 605 Vitest tests and docs passed. All 56 pinned desktop specs passed. On both desktop versions `cardEditing.e2e.ts` verifies a stale date menu after a move, an external Markdown update during typing and two edits with a timer, relations and epic membership after reload. Both Tasks 8.4.0 integration specs passed on both versions. | A stale editor submission preserves the newer file. The rejected draft is not retained. No standalone edit command yet. |
 
-**Next engineering action:** review the standalone creation branch before extending the command set.
-Continue section 1 with ordinary single-card text edits and history coalescing in core.
-Check the live ID, existing block ID, prior text and revision. Preserve host parsing,
-Tasks integration, relations, epics and timers. Verify desktop parity before adding any standalone edit command.
+**Next engineering action:** resolve the conflict UI for an unsaved inline draft. The owner
+was asked whether to offer the draft for copying or show only a warning. Keep the newer
+board untouched. Review both local commits before extending standalone coverage.
+For the next command, bind ordinary text changes to the original title, owning board,
+block ID and revision. Test approval, retry after a later edit, interrupted writes and
+preservation of Tasks semantics. Keep host-only changes out of the standalone adapter.
 Keep standalone multi-file changes disabled.
 Real delivery and scheduled job checks remain separate and require explicit authorization.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
@@ -184,6 +187,8 @@ Do not replay the separate UI worktrees. The combined code is in Git.
 - [x] Add durable storage coordination. Test repeated commands, simultaneous edits, stale
       files, unsaved views, partial failure during transfers and safe recovery. Prevent
       overwriting newer work. Document limitations of separate synced vault copies.
+- [x] Validate ordinary card text edits and coalesce adjacent history events in the core.
+      Verify the live identity and revision before applying host-parsed text.
 - [ ] Move remaining board mutations and history generation behind shared operations.
       Use existing plugin integration adapters for host-specific capabilities.
 

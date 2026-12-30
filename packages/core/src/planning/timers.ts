@@ -1,3 +1,4 @@
+import { eventTimestamp } from '../history.js';
 import { trackedMinutes } from './days.js';
 
 interface EventStamp {
@@ -12,14 +13,8 @@ export function timerState(events: readonly EventStamp[]) {
   let invalid = false;
   for (const event of events) {
     if (event.type !== 'timer-start' && event.type !== 'timer-stop') continue;
-    const at = Date.parse(event.at);
-    if (
-      !Number.isFinite(at) ||
-      new Date(event.at.slice(0, 10) + 'T00:00:00Z').toJSON()?.slice(0, 10) !==
-        event.at.slice(0, 10) ||
-      event.at.slice(11, 13) > '23' ||
-      !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(event.at)
-    ) {
+    const at = eventTimestamp(event.at);
+    if (!Number.isFinite(at)) {
       invalid = true;
       running = undefined;
       continue;
