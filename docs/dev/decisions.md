@@ -3,6 +3,16 @@
 Short records of decisions that shape the project. Newest first. Add an entry when a
 decision is not obvious from the code (format changes, dependencies, trade-offs).
 
+## 2026-12-30 — Share cross-board relations and epic memberships in one note
+
+The owner chose a single vault note, [Card links](board-format.md#links-between-boards).
+One record serves both directions. Local relations and epic memberships retain their
+existing board format and removal rules. On a plugin transfer, rewrite the shared
+references only after both board saves, using the destination ID, including when
+it had to change. An epic with external members takes its colour and role with it.
+Keep its local members out of the destination record. Preserve records across
+temporary missing files and manual edits. An ambiguous ID cannot identify a card.
+
 ## 2026-12-30 — Keep standalone archive operations reversible
 
 Treat a single archive or restore as a same-board placement change with its own
