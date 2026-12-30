@@ -16,6 +16,7 @@ and use `git checkout test-vault` to get the original notes back.
 
 | Note | What to try |
 |---|---|
+| `Boards/Timers.md` | On a copy of the board, duplicate **Draft**. The original should keep both timer events. The copy should have a single creation event. Check the copy, reopen the board and verify that only its history gained a completion. |
 | `Boards/Card relations.md` | Check **JSON parser** and verify that **Import from Trello** loses its **Blocked** badge. Open the relation count on the import card and remove the link. Reopen the board and check both cards. |
 | `Boards/Epics.md` | Move **Map columns to fields** from **CSV import** to **Release notes** using **Epic → Add to epic**. Check both progress totals, change the new epic's colour and reopen the board. |
 | `Boards/Standalone editing.md` | In Ideas, open **History** on **Review the travel budget**. A CLI edit and an MCP retry left one **Edited** entry by **Test secretary**. Edit it in Obsidian and reopen the board. Both edits should appear above the original creation. |

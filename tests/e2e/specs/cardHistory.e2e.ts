@@ -283,6 +283,30 @@ describe('card history', function () {
     );
   });
 
+  it('records the first event for a card named by a literal constructor block ID', async () => {
+    const path = 'Boards/Basic.md';
+    await browser.executeObsidian(async ({ app }, path) => {
+      await app.vault.process(app.vault.getFileByPath(path), (md) =>
+        md.replace('First card', 'First card ^constructor')
+      );
+    }, path);
+    await openBoard(path);
+    await (await card(0, 'Second card #tag')).$('input[type=checkbox]').click();
+    await waitForFile(path, (md) => md.includes('[x] Second card'));
+    await openHistory(0, 'First card');
+    await browser.$(cls('card-history-empty')).waitForDisplayed();
+    await browser.keys('Escape');
+    await browser.$(cls('card-history-modal')).waitForExist({ reverse: true });
+    await (await card(0, 'First card')).$('input[type=checkbox]').click();
+    const saved = await waitForFile(path, (md) => md.includes('[x] First card ^constructor'));
+    expect(saved).toContain('"constructor":[');
+    await resetWorkspace();
+    await openBoard(path);
+    await openHistory(0, 'First card');
+    await expectEventually(historyLines, ['Marked as done']);
+    expect(await readFile(path)).toBe(saved);
+  });
+
   it('shows that a card has no history yet', async function () {
     await openBoard('Boards/Basic.md');
     await expectEventually(async () => (await cardTitles(0)).length, 2);

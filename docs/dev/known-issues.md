@@ -26,7 +26,6 @@ what users expect. Each item is a candidate task; fixing one means updating its 
 | Linked lanes | Remembering some positions gives linked cards block ids (`^id`) in their file, even if only this board's order changed. Block ids are not shown on boards. | `linkedDrop.test.ts` › keeps an interleaving … in D1 only |
 | Card history | The plugin and standalone commands record changes. Direct Markdown edits produce no events. Cutting and pasting a card to another board loses its history. | `cardHistory.test.ts` › does not record changes read from the file |
 | Card history | A history block that cannot be read (bad JSON, wrong shape) is kept as is, and that board records nothing new until it is fixed; a card dragged onto such a board loses its history. | `parse.test.ts` › keeps an unreadable history block |
-| Card history | Splitting a card records the parts as new cards; the original's history is dropped. | — |
 | Code review | The review scanner is at zero findings except one accepted in `scripts/scanner/accepted.json`: the settings tab does not implement `getSettingDefinitions()` (Obsidian 1.13 settings search), because a non-empty result replaces `display()` and would need the tab rebuilt on the declarative API; the product owner chose to keep the current tab (2026-10-03). The scanner lints with its own tool versions and the newest TypeScript they accept (6.x, where `esModuleInterop` and `strict` default to on), so 0.1.2 shipped 185 findings that the project's TypeScript 5.9 did not show; `lint:scanner` now uses the same versions (`scripts/scanner/package.json`) and `tsconfig.json` sets `strict: false` explicitly. The manual review may still mention `fs` (copying files pasted from the OS clipboard in `dropAndPaste.ts`), vault enumeration (finding boards for linked lanes and migration) and `new Function` (a bundled dependency). | `npm run lint:scanner` |
 | Lane description | Lines that start like a list, heading or thematic break are written escaped (`\- one`); the editor shows the backslash the next time the description is edited. A description paragraph that is exactly the Complete marker word (`Complete`, `Выполнено`, …) is read as the marker and turns the list into a Complete list. | `laneDescription.test.ts` |
 | Dates | With `@{…}` dates, removing a date or time by editing the file of an open board keeps the old value on the card until the board is reopened: `date`/`time` are generated keys that `diffApply` keeps, and `hydrateItem` only sets them. Tag dates (`date-syntax: tag`) always reassign them. | — (tag dates: `parse.test.ts` › drops the date and time when the file loses them) |
@@ -119,6 +118,17 @@ quick action could move a second card. See `moveActions.e2e.ts` in specs and int
 Two deliveries before the next render could archive a neighbor at the same position.
 Archive actions now check the captured item or lane ID before saving. The linked case
 in `archiveTargets.e2e.ts` also checks the viewing file stays unchanged.
+
+## Resolved history ID collisions
+
+When Tasks rebuilt a card without its ID, a new occurrence could claim the same ID
+before the original regained it. Core reserves recovered IDs up front, even for cards
+that had no previous events. `historyIdentity.test.ts` forces a collision, then
+checks the separate creation and completion events.
+
+A card named by `^constructor` could read an inherited JavaScript property as its
+event list. History now treats these IDs as ordinary keys and reads only event arrays.
+`cardHistory.e2e.ts` checks the empty history and first completion after a reload.
 
 ## Resolved duplicate IDs on insertion
 

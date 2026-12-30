@@ -118,15 +118,22 @@ filtering. The table filters its rows by the filter's tags itself. The header bu
 
 ## Card history
 
-`state/cardHistory.ts`. `StateManager.setState` (only for changes that are saved, i.e. made
-in the plugin, not re-parses of the file) passes the old and new board to
-`recordCardHistory`, which matches cards by instance id (then block id), derives events
-(lane change, archive, status, text), gives cards block ids and updates
-`board.data.history`. Because it compares boards, every edit path is covered — menus,
-drag and drop, linked lanes and background boards (a linked card's events land in its own
-board). Cross-board drags call `carryCardHistory` in `view/DragDropApp.tsx` so the card
-takes its history along. Parsing/serializing: `parsers/history.ts`. UI: card menu →
-*History* (`components/Item/CardHistoryModal.ts`).
+`StateManager.prepareEdit` compares the owning board before and after a plugin edit
+when recording is enabled. File reloads skip this step. Menus, drag and drop, linked
+lanes and background boards follow the same path. The adapter in `state/cardHistory.ts`
+supplies placements from active lists and the archive, one timestamp and the ID allocator.
+It applies the returned block ID changes and history in one board update. Reference cleanup
+runs after this step so it can see restored IDs.
+
+Core `matchHistoryCards` matches surviving instances first. Remaining cards can claim
+an unused prior placement by block ID. An original card keeps its ID even when a copy
+appears earlier or Tasks rebuilds the original without that ID. Core `recordCardHistory`
+reserves all surviving IDs and stored references before allocating any new ones. It
+returns no change for unreadable history or a comparison with no events or ID repairs.
+
+Cross-board moves use `carryCardHistory` to bring previous events and one move event.
+The receiving board skips creation for that arrival. `parsers/history.ts` owns the
+Markdown block. The card menu opens `components/Item/CardHistoryModal.ts`.
 
 ## Card zones
 
@@ -251,8 +258,8 @@ It runs as part of `npm run check`. See the [remaining extraction work](planning
 Core `moveCard` takes positions before removal. Reordering keeps status intact. On a lane change,
 the owning manager resolves Tasks once and supplies both the moved card and any successor.
 Automatic routing passes the already resolved card. Linked display order stays with the host.
-Both adapters use `cardEvents` for matched snapshots. The plugin matches identities and
-uses core `appendCardEvent` to combine consecutive edits. The standalone adapter attaches
+Both adapters use `cardEvents` for matched snapshots. Core `recordCardHistory` uses
+`appendCardEvent` to combine consecutive edits. The standalone adapter attaches
 the actor and stores the operation ID on the event for the requested action.
 
 ### Editing card text

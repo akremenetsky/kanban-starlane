@@ -3,6 +3,18 @@
 Short records of decisions that shape the project. Newest first. Add an entry when a
 decision is not obvious from the code (format changes, dependencies, trade-offs).
 
+## 2026-12-30 — Resolve card ownership before recording history
+
+A new occurrence can precede the completed task in the same edit. First match all
+surviving instances across the entire board, including its archive. Only then can a
+new instance claim an unused prior block ID. Reserve even the IDs that must be
+restored to rebuilt cards before assigning IDs to new events. Titles and list
+positions cannot establish identity.
+
+Keep the board comparison independent of Obsidian. The host supplies one timestamp
+and a generator for unused IDs. Core returns history and the ID changes for the host
+to apply together. The same comparison can be repeated with deterministic inputs.
+
 ## 2026-12-30 — Preserve existing blocking cycles
 
 A directed `blocks` cycle is valid input on existing boards. Core callers can check

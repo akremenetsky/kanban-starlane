@@ -6,7 +6,7 @@ import { KanbanSettings } from 'src/settings/types';
 
 import type { CardSize } from '../../packages/core/src/cards';
 import type { CardEpics } from '../../packages/core/src/epics';
-import type { CardEvent } from '../../packages/core/src/history';
+import type { CardHistory } from '../../packages/core/src/history';
 import type { CardRelations } from '../../packages/core/src/relations';
 
 export enum LaneSort {
@@ -125,10 +125,7 @@ export interface ErrorReport {
   stack: string;
 }
 
-export type { CardEvent, CardEventType } from '../../packages/core/src/history';
-
-/** Card events by the card's block id, oldest first. */
-export type CardHistory = Record<string, CardEvent[]>;
+export type { CardEvent, CardEventType, CardHistory } from '../../packages/core/src/history';
 
 export {
   RELATION_TYPES,

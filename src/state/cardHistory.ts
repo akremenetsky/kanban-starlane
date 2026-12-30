@@ -5,22 +5,19 @@
  * which a card gets on its first event.
  */
 import update from 'immutability-helper';
-import { Board, CardEvent, CardHistory, Item } from 'src/model/types';
+import { Board, CardEvent, Item } from 'src/model/types';
 import { generateInstanceId } from 'src/shared/ids';
 import { moment } from 'src/shared/moment';
 
 import { currentPlacement } from '../../packages/core/src/cardIdentity';
 import { reservedBlockIds as reserveIds } from '../../packages/core/src/creation';
-import { appendCardEvent, cardEvents } from '../../packages/core/src/history';
+import { recordCardHistory as deriveHistory } from '../../packages/core/src/history';
 
 export { EDIT_MERGE_MS } from '../../packages/core/src/history';
 
-function snapshot({ laneId, laneTitle, item }: Placement) {
-  return { laneId, laneTitle, mark: item.data.checkChar, text: item.data.titleRaw };
-}
-
 const TIME_FORMAT = 'YYYY-MM-DDTHH:mm:ssZ';
 
+/** Timestamp shared by all events from the same board change. */
 export function historyTimestamp(now = moment()) {
   return now.format(TIME_FORMAT);
 }
@@ -75,7 +72,7 @@ export function newBlockId(used: Set<string>) {
 }
 
 /** The board with the card at `p` given block id `id`. */
-export function withBlockId(board: Board, p: Placement, id: string): Board {
+export function withBlockId(board: Board, p: Placement, id: string | undefined): Board {
   if (p.laneIndex < 0) {
     const index = board.data.archive.indexOf(p.item);
     return update(board, { data: { archive: { [index]: { data: { blockId: { $set: id } } } } } });
@@ -124,73 +121,19 @@ export function withBlockIds(
  * Returns `next` itself when nothing was recorded.
  */
 export function recordCardHistory(prev: Board, next: Board, at = historyTimestamp()): Board {
-  if (next.data.historyRaw !== undefined) return next;
-
-  const before = placements(prev);
-  const after = placements(next);
-  const byId = new Map(before.map((p) => [p.item.id, p]));
-  const byBlockId = new Map(
-    before.filter((p) => p.item.data.blockId).map((p) => [p.item.data.blockId, p])
+  const result = deriveHistory(
+    placements(prev),
+    placements(next),
+    prev.data.history,
+    next.data,
+    at,
+    newBlockId
   );
-  const matched = new Map<Placement, Placement>();
-  const used = new Set<Placement>();
+  if (!result) return next;
 
-  for (const p of after) {
-    const old = byId.get(p.item.id);
-    if (old && !used.has(old)) {
-      matched.set(p, old);
-      used.add(old);
-    }
-  }
-  for (const p of after) {
-    if (matched.has(p) || !p.item.data.blockId) continue;
-    const old = byBlockId.get(p.item.data.blockId);
-    if (old && !used.has(old)) {
-      matched.set(p, old);
-      used.add(old);
-    }
-  }
-
-  const prevHistory = prev.data.history ?? {};
-  const history: CardHistory = { ...(next.data.history ?? {}) };
-  const blockIds = reservedBlockIds(next);
   let board = next;
-  let changed = false;
-
-  // A copied card (duplicate, split) must not share the original's id and history: the
-  // card that had the id before keeps it.
-  // A card rebuilt from its text (e.g. by the Tasks plugin) may have lost its block id.
-  const blockIdOf = (p: Placement) => p.item.data.blockId ?? matched.get(p)?.item.data.blockId;
-  const owners = new Map<string, Placement>();
-  for (const p of after) {
-    const id = blockIdOf(p);
-    if (id && (!owners.has(id) || matched.get(p)?.item.data.blockId === id)) owners.set(id, p);
-  }
-
-  for (const p of after) {
-    const old = matched.get(p);
-    let blockId = blockIdOf(p);
-    if (blockId && owners.get(blockId) !== p) blockId = undefined;
-
-    // Cross-board transfers bring their existing history.
-    const arrived = Boolean(blockId && history[blockId] && !prevHistory[blockId]);
-    const events = cardEvents(old && snapshot(old), snapshot(p), at, arrived);
-
-    if (events.length) {
-      if (!blockId) blockId = newBlockId(blockIds);
-      for (const event of events) {
-        history[blockId] = appendCardEvent(history[blockId] ?? [], event);
-      }
-      changed = true;
-    }
-
-    if (blockId !== p.item.data.blockId) {
-      board = withBlockId(board, p, blockId);
-      changed = true;
-    }
-  }
-
-  return changed ? update(board, { data: { history: { $set: history } } }) : next;
+  for (const [placement, id] of result.changes) board = withBlockId(board, placement, id);
+  return { ...board, data: { ...board.data, history: result.history } };
 }
 
 /**
@@ -224,7 +167,7 @@ export function carryCardHistory(
   if (!blockId || destination.data.historyRaw !== undefined) return { item: moved, destination };
 
   const events: CardEvent[] = [
-    ...((item.data.blockId && source.data.history?.[item.data.blockId]) || []),
+    ...getCardHistory(source, item),
     { at, type: 'moved', board: source.id, from: move.from, to: move.to },
   ];
 
@@ -238,7 +181,8 @@ export function carryCardHistory(
 
 /** A card's events (oldest first). */
 export function getCardHistory(board: Board, item: Item): CardEvent[] {
-  return (item.data.blockId && board.data.history?.[item.data.blockId]) || [];
+  const events = item.data.blockId && board.data.history?.[item.data.blockId];
+  return Array.isArray(events) ? events : [];
 }
 
 /** The event that put the card in its current lane, if it was recorded. */
