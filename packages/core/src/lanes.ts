@@ -95,3 +95,28 @@ export function sortLane<L extends Lane>(
   };
   return next;
 }
+
+function validSlot(path: readonly number[], length: number) {
+  return path.length === 1 && Number.isInteger(path[0]) && path[0] >= 0 && path[0] <= length;
+}
+
+/** Drop a prepared incoming list at a position in the destination. */
+export function insertLaneAt<L extends Lane>(lanes: L[], to: readonly number[], lane: L): L[] {
+  return validSlot(to, lanes.length) ? insert(lanes, to[0], lane) : lanes;
+}
+
+/** Drop slots count the dragged list. A replacement may reuse its ID after a reload. */
+export function moveLane<L extends Lane>(
+  lanes: L[],
+  from: readonly number[],
+  expected: L,
+  to: readonly number[]
+): L[] {
+  if (liveLane(lanes, from, expected.id) !== expected || !validSlot(to, lanes.length)) return lanes;
+  const slot = to[0] > from[0] ? to[0] - 1 : to[0];
+  if (slot === from[0]) return lanes;
+  const next = lanes.slice();
+  next.splice(from[0], 1);
+  next.splice(slot, 0, expected);
+  return next;
+}

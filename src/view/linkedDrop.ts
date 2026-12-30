@@ -5,7 +5,7 @@
  */
 import { TFile } from 'obsidian';
 import { Entity, Path } from 'src/dnd/types';
-import { DataTypes, Item, LinkedLanes } from 'src/model/types';
+import { DataTypes, Item, Lane, LinkedLanes } from 'src/model/types';
 import type KanbanPlugin from 'src/plugin/KanbanPlugin';
 import { getBoardColor } from 'src/shared/colors';
 import { StateManager } from 'src/state/StateManager';
@@ -27,7 +27,7 @@ function stateManagerByPath(plugin: KanbanPlugin, path: string): StateManager | 
 }
 
 /** Linked boards as the UI sees them: a board never shows itself (see useLinkedBoards). */
-function boardGetter(plugin: KanbanPlugin, own: StateManager): GetBoard {
+export function boardGetter(plugin: KanbanPlugin, own: StateManager): GetBoard {
   return (path) => (path === own.file.path ? undefined : stateManagerByPath(plugin, path)?.state);
 }
 
@@ -37,6 +37,7 @@ function stateManagerOf(plugin: KanbanPlugin, entity: Entity) {
 }
 
 // Drag completion runs after the drop animation. The same slot may already hold a different card.
+const laneOrigins = new WeakMap<Entity, Lane>();
 const origins = new WeakMap<Entity, { item: Item; file: string | null; links?: LinkedLanes }>();
 
 function ready(manager: StateManager | undefined): manager is StateManager {
@@ -45,9 +46,24 @@ function ready(manager: StateManager | undefined): manager is StateManager {
 
 /** Cards of linked boards may only be dropped into lanes that show a lane of their board. */
 export function getLinkedDropFilter(plugin: KanbanPlugin, dragEntity: Entity) {
-  if (dragEntity.getData().type !== DataTypes.Item) return null;
-
+  const renderedData = dragEntity.getData();
   const stateManager = stateManagerOf(plugin, dragEntity);
+  if (renderedData.type === DataTypes.Lane) {
+    laneOrigins.delete(dragEntity);
+    if (!ready(stateManager)) return null;
+    const path = dragEntity.getPath();
+    const lane = stateManager.state.children[path[0]];
+    if (
+      path.length === 1 &&
+      lane &&
+      lane.id === renderedData.id &&
+      'data' in renderedData &&
+      lane.data === renderedData.data
+    )
+      laneOrigins.set(dragEntity, lane);
+    return null;
+  }
+  if (renderedData.type !== DataTypes.Item) return null;
   origins.delete(dragEntity);
   if (!ready(stateManager)) return null;
 
@@ -94,10 +110,17 @@ export function handleLinkedDrop(
   dropEntity: Entity,
   dropPath: Path
 ): LinkedDropResult {
-  if (dragEntity.getData().type !== DataTypes.Item) return null;
-
   const dragStateManager = stateManagerOf(plugin, dragEntity);
   const dropStateManager = stateManagerOf(plugin, dropEntity);
+  if (dragEntity.getData().type === DataTypes.Lane) {
+    const lane = laneOrigins.get(dragEntity);
+    laneOrigins.delete(dragEntity);
+    if (!lane || !ready(dragStateManager) || !ready(dropStateManager)) return 'handled';
+    const path = dragEntity.getPath();
+    return path.length === 1 && dragStateManager.state.children[path[0]] === lane
+      ? null
+      : 'handled';
+  }
   const origin = origins.get(dragEntity);
   origins.delete(dragEntity);
   if (!origin || !ready(dragStateManager) || !ready(dropStateManager)) return 'handled';

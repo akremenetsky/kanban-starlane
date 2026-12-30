@@ -21,7 +21,6 @@ import { useDragHandle } from 'src/dnd/managers/DragManager';
 import { getTaskStatusDone } from 'src/integrations/tasks';
 import { t } from 'src/lang/helpers';
 import { DataTypes, EditState, EditingState, Item, Lane } from 'src/model/types';
-import { generateInstanceId } from 'src/shared/ids';
 
 import { LaneHeader } from './LaneHeader';
 
@@ -137,8 +136,7 @@ function DraggableLaneRaw({
   const dropAreaProps: DraggableProps = useMemo(() => {
     if (!isCollapsed || isStatic) return {} as DraggableProps;
     const data = {
-      id: generateInstanceId(),
-      type: 'lane',
+      ...lane,
       accepts: [DataTypes.Item],
       acceptsSort: [DataTypes.Lane],
     };
@@ -149,7 +147,7 @@ function DraggableLaneRaw({
       index: laneIndex,
       data: data,
     };
-  }, [isCollapsed, laneIndex, isStatic]);
+  }, [isCollapsed, lane, laneIndex, isStatic]);
 
   return (
     <SortContext.Provider value={lane.data.sorted ?? null}>

@@ -21,12 +21,7 @@ import { useDragHandle } from 'src/dnd/managers/DragManager';
 import { EditState, EditingState, Item, isEditing } from 'src/model/types';
 import { getCardHighlightColor } from 'src/shared/colors';
 import { LaneEntry } from 'src/state/linkedLanes';
-import {
-  LinkedMoveTarget,
-  linkedMoveTargets,
-  ownCardPath,
-  sendCardToLinkedBoard,
-} from 'src/state/linkedMove';
+import { LinkedMoveTarget, linkedMoveTargets, sendCardToLinkedBoard } from 'src/state/linkedMove';
 
 import { ItemCheckbox } from './ItemCheckbox';
 import { ItemContent } from './ItemContent';
@@ -99,20 +94,16 @@ const ItemInner = memo(function ItemInner({
   const linkedMove = useMemo(() => {
     // Cards of linked boards stay in their file; only own cards can be sent away.
     if (stateManager.file !== view.file) return undefined;
-    const getBoard = (file: string) => boards.get(file)?.board;
+    // ExplicitPath already addresses this card in its own file, even in a combined lane.
+    const getBoard = (file: string) => boards.get(file)?.stateManager.state;
     return {
-      getTargets: () =>
-        ownCardPath(stateManager.state, path, getBoard)
-          ? linkedMoveTargets(stateManager.state, path[0], getBoard)
-          : [],
+      getTargets: () => linkedMoveTargets(stateManager.state, path[0], getBoard),
       send: (target: LinkedMoveTarget) => {
-        const ownPath = ownCardPath(stateManager.state, path, getBoard);
         const destination = boards.get(target.file)?.stateManager;
-        if (ownPath && destination)
-          void sendCardToLinkedBoard(stateManager, destination, ownPath, target);
+        if (destination) void sendCardToLinkedBoard(stateManager, destination, path, target, item);
       },
     };
-  }, [boards, stateManager, view, path]);
+  }, [boards, stateManager, view, path, item]);
 
   const showItemMenu = useItemMenu({
     boardModifiers,

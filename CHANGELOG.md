@@ -41,6 +41,10 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ### Fixed
+- If the source board starts loading a newer file while a transfer saves the destination, Starlane leaves the source intact for recovery.
+- A move from an old card menu or an interrupted list drag now stops if the selection has changed. Reordering lists keeps the correct lists collapsed in each pane.
+- **Move to board** works for your own cards even when linked cards appear above them.
+- Text dragged into a board no longer takes an existing card's block ID, even with history off. Dropping onto a collapsed list uses the board's insertion preference.
 - Checking a card or moving it into a completing list now preserves edits made while Tasks is processing the change. A repeated task keeps its links on the completed occurrence even when history is off.
 - A drag that loses its card during a board refresh now stops before moving the neighboring card. Linked lists also avoid assigning IDs already used by archived cards, history, relations or epics.
 - Moving a list between boards now gives its cards distinct block IDs even with history off. If a card shares history with another card on the source board, the move stops with a warning before either file changes.

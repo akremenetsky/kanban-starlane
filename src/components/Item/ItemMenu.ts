@@ -147,12 +147,12 @@ export function useItemMenu({
         .addItem((i) => {
           i.setIcon('lucide-arrow-up')
             .setTitle(t('Move to top'))
-            .onClick(() => boardModifiers.moveItemToTop(path));
+            .onClick(() => boardModifiers.moveItemToTop(path, item));
         })
         .addItem((i) => {
           i.setIcon('lucide-arrow-down')
             .setTitle(t('Move to bottom'))
-            .onClick(() => boardModifiers.moveItemToBottom(path));
+            .onClick(() => boardModifiers.moveItemToBottom(path, item));
         })
         .addItem((i) => {
           i.setIcon('lucide-archive')

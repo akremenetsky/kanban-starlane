@@ -140,12 +140,17 @@ returns no change for unreadable history or a comparison with no events or ID re
 For cross-board moves, `state/linkedMove.ts` calls core `hasSharedCardHistory`
 before preparing either board. A selected ID with events must identify just one
 source card across active lists and the archive. The menu and drag paths share
-`insertTransferredCard` for single cards, including Tasks recurrence. A list drag
+`transferBoardCard` for single cards, including Tasks recurrence. Core
+`insertPreparedCards` keeps the IDs assigned during transfer. Both normal removal
+and journal recovery call `deleteEntry` with the optional recurring successor. A list drag
 sends the whole list to the same core `prepareCardTransfer` operation in one batch.
 The host supplies destination reservations, recording preference, time and allocator.
 The core reserves IDs of later arrivals before resolving collisions. When the
 destination records history, previous events and one move event replace a creation
-event for each arrival. The host still coordinates both saves and recovery.
+event for each arrival. The host coordinates both saves and recovery.
+Check both managers again after staging the journal and after the destination
+save. A pending Markdown load blocks removal even while the previous snapshot
+is still visible.
 `parsers/history.ts` owns the Markdown block. The card menu opens
 `components/Item/CardHistoryModal.ts`.
 
@@ -252,11 +257,10 @@ A custom engine (not a library):
   path (`[laneIndex, itemIndex]`) and a scope id (`<leafId>:::<filePath>`).
 - `SortManager` moves siblings out of the way and shows placeholders; `ScrollManager`
   auto-scrolls; `DragOverlay` renders the dragged clone.
-- The drop itself is handled in `view/DragDropApp.tsx`: same-board moves, cross-board moves,
-  moving into/out of a "Complete" lane, and drops of files/links from outside Obsidian.
-
-Paths passed to `moveEntity`/`insertEntity` are *slot* paths counted before removal — see
-`tests/unit/helpers/boardTree.test.ts` for the exact semantics.
+- `view/DragDropApp.tsx` resolves the participating views and passes selections to
+  the state adapters for cards, lists and external text. The drop path describes
+  the slot **before** removal. Core `moveCard` and `moveLane` adjust same-parent
+  positions and reject invalid slots. The engine does not edit the board.
 
 ## Obsidian specifics that bite
 
@@ -279,13 +283,16 @@ and no host types. The plugin imports source modules so its esbuild bundle remai
 even before a standalone build. The block ID tokenizer, card-size tags, estimates, completion-on-move policy and the
 lossless JSON block codec are shared. Obsidian resolves Tasks statuses and supplies file access.
 `npm run test:core` builds and runs the package in plain Node without the Vitest host shims.
-It runs as part of `npm run check`. See the [remaining extraction work](planning-roadmap.md).
+It runs as part of `npm run check`. See the [roadmap](planning-roadmap.md).
 
 ### Card moves and history
 
 Core `moveCard` takes positions before removal. Reordering keeps status intact. On a lane change,
 the owning manager resolves Tasks once and supplies both the moved card and any successor.
-Automatic routing passes the already resolved card. Linked display order stays with the host.
+Automatic routing passes the already resolved card. Core `menuMoveSlot` checks the
+original text, status and identity before selecting a live edge. Combined lists supply
+the owner path once. `linkedMenuLane` checks the current link and unique destination
+against the selected file, heading and runtime ID.
 Both adapters use `cardEvents` for matched snapshots. Core `recordCardHistory` uses
 `appendCardEvent` to combine consecutive edits. The standalone adapter attaches
 the actor and stores the operation ID on the event for the requested action.
@@ -330,11 +337,19 @@ outside clicks on descriptions. A conflicting submit leaves the draft open. Sort
 comparators run on a copy of the current cards. The core accepts only permutations
 of those cards. A direction-only change stays in memory.
 
+For a list drag, `view/linkedDrop.ts` captures the immutable lane, including when
+collapsed, and consumes it once after the animation. Core `moveLane` interprets
+pre-removal slots. Cross-board transfers use `insertLaneAt` and `deleteEntry`.
+The adapter in `state/laneMovement.ts` maps each pane's collapse flags by lane ID.
+A missing flag means expanded. Preparing a journal entry leaves all panes untouched.
+
 ### Creation, duplication and splitting
 
 Core `reservedBlockIds` combines the IDs in use with references from history, relations and
 epics. Both readers use the same metadata validators. Core `insertCards` reserves IDs across
-a batch. The plugin can allocate fresh IDs. Standalone creation rejects collisions and
+a batch. External text drops use `state/externalDrop.ts` to resolve the visible
+slot, parse the batch and ask Tasks about completion before a single insertion.
+The plugin can allocate fresh IDs. Standalone creation rejects collisions and
 checks the saved Markdown layout against the expected insertion before staging a write.
 `duplicateEntry` copies a card or list before the original
 and clears copied block IDs. `splitCard` edits the first line through the host parser,
@@ -355,6 +370,8 @@ existing history intact while relation and epic cleanup continue.
 Core `archiveCards` appends individual and completed cards and prepends whole lists.
 The host supplies Tasks status classification, date formatting and list collapse state.
 UI actions pass the rendered ID to protect neighbors against delayed delivery.
+When an open board exceeds its positive archive limit, `limitArchive` keeps the
+last entries in file order. Zero keeps the legacy unlimited behavior.
 
 `restoreCard` accepts an owning board snapshot, a block ID or live instance ID, and a
 destination lane ID and slot. It returns replacement collections only for an unambiguous

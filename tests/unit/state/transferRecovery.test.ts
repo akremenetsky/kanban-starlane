@@ -18,7 +18,11 @@ async function interrupted(
   const title = recurring ? 'Same 🔁 every day 📅 2030-01-15' : 'Same';
   const start = board(
     'kanban-starlane: board',
-    '## A\n\n- [ ] ' + title + ' ^card1\n- [ ] Same ^card2'
+    '## A\n\n- [ ] ' + title + ' ^card1\n- [ ] Same ^card2',
+    JSON.stringify({
+      'kanban-starlane': 'board',
+      'linked-lanes': { A: { sources: [{ file: to, lane: 'A' }] } },
+    })
   );
   const end = board(
     'kanban-starlane: board',
@@ -71,11 +75,18 @@ async function interrupted(
       (board) => ({ ...board, children: [{ ...lane, children: [...lane.children].reverse() }] })
     );
   } else
-    await sendCardToLinkedBoard(src.stateManager, dst.stateManager, [0, 0], {
-      lane: 'A',
-      file: to,
-      laneIndex: 0,
-    });
+    await sendCardToLinkedBoard(
+      src.stateManager,
+      dst.stateManager,
+      [0, 0],
+      {
+        lane: 'A',
+        file: to,
+        laneIndex: 0,
+        laneId: dst.board.children[0].id,
+      },
+      lane.children[0]
+    );
   const copy = dst.view.data;
   app.vault.contents.set(to, copy);
   const fresh = new TransferJournal(app);

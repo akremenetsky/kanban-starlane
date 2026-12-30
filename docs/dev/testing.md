@@ -160,6 +160,16 @@ guarded CLI refusal and reopens the same profile. It checks explicit recovery,
 one planning write and an unchanged destination. The normal drag tests cover
 the UI path. This probe does not simulate a machine losing power.
 
+## Offline completion and desktop parity
+
+Run `E2E_VERSIONS=all npm run test:e2e -- --spec tests/e2e/specs/standaloneExit.e2e.ts`.
+The harness starts with a different vault. CLI and MCP run as separate processes
+on a temporary vault before Obsidian opens it. The test compares the entire file
+after a completion, a retry and a refused recurrence. It opens the prepared copy
+in Obsidian and completes the same task on an untouched parallel board through
+the UI. Check both files, visible event times, actor, relation count and the
+resolved block links after reopening.
+
 ## Standalone writer interruption
 
 Run `npm run test:core` to build the optional tools and run the Node tests.

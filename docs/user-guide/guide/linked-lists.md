@@ -50,7 +50,10 @@ archive it, drag it — changes that board's file, even when that board is not o
   it is not obvious: it is named differently from yours, or the board has several). The card then appears in your
   list as a linked card, with its board's stripe, after the other linked cards. Its
   [history](card-history.md) goes with it. Cards of other boards don't have this item.
+  If the card or destination changes while the menu is open, reopen the menu on the updated card.
 - **New cards** added to a list always belong to the board you are looking at.
+  Dragging text onto a collapsed list uses your new-card insertion setting.
+  If a block ID in the dropped text is already in use, the new card gets a fresh ID.
 
 ## Recover an interrupted transfer
 

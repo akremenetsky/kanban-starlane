@@ -1,12 +1,12 @@
 /** Sending a card to a linked board: targets and keeping the other cards where they are. */
 import { removeEntity } from 'src/dnd/util/data';
 import { Board } from 'src/model/types';
+import { resolveDisplayPath } from 'src/state/linkedDrop';
 import { laneEntries, readLinkedLanes } from 'src/state/linkedLanes';
 import {
   dropOwnSlot,
   linkedMoveLabel,
   linkedMoveTargets,
-  ownCardPath,
   sendCardToLinkedBoard,
 } from 'src/state/linkedMove';
 import { describe, expect, it } from 'vitest';
@@ -54,8 +54,8 @@ describe('linkedMoveTargets', () => {
       ],
     });
     expect(linkedMoveTargets(d1, 0, getBoard)).toEqual([
-      { file: D2, lane: 'A', laneIndex: 0 },
-      { file: D3, lane: 'Done', laneIndex: 1 },
+      { file: D2, lane: 'A', laneIndex: 0, laneId: getBoard(D2).children[0].id },
+      { file: D3, lane: 'Done', laneIndex: 1, laneId: getBoard(D3).children[1].id },
     ]);
   });
 
@@ -66,11 +66,11 @@ describe('linkedMoveTargets', () => {
   });
 });
 
-describe('ownCardPath', () => {
-  it('maps a combined position to the own file and refuses linked cards', async () => {
+describe('combined lane paths', () => {
+  it('distinguishes own and linked positions', async () => {
     const { d1, getBoard } = await setup(one, ['self', 'D2.md#^x0', 'self', 'self', 'D2.md#^x1']);
-    expect(ownCardPath(d1, [0, 2], getBoard)).toEqual([0, 1]);
-    expect(ownCardPath(d1, [0, 1], getBoard)).toBeNull();
+    expect(resolveDisplayPath(d1, [0, 2], getBoard)).toEqual({ file: null, path: [0, 1] });
+    expect(resolveDisplayPath(d1, [0, 1], getBoard)).toEqual({ file: D2, path: [0, 0] });
   });
 });
 
@@ -125,14 +125,24 @@ describe('sendCardToLinkedBoard', () => {
     loadBoard(board('kanban-starlane: board', lanes), { path: D2 });
   const titles = (bd: Board, lane: number) =>
     bd.children[lane].children.map((i) => i.data.titleRaw);
-  const target = { file: D2, lane: 'A', laneIndex: 99 };
+  const send = (src: Awaited<ReturnType<typeof a>>, dst: Awaited<ReturnType<typeof b>>) =>
+    sendCardToLinkedBoard(
+      src.stateManager,
+      dst.stateManager,
+      [0, 0],
+      {
+        file: D2,
+        lane: 'A',
+        laneIndex: 99,
+        laneId: dst.board.children.find((lane) => lane.data.title === 'A')?.id ?? 'gone',
+      },
+      src.board.children[0].children[0]
+    );
 
   it('moves the card to the end of the lane found by title and keeps its history', async () => {
     const src = await a();
     const dst = await b();
-    expect(await sendCardToLinkedBoard(src.stateManager, dst.stateManager, [0, 0], target)).toBe(
-      true
-    );
+    expect(await send(src, dst)).toBe(true);
 
     expect(titles(src.stateManager.state, 0)).toEqual(['o1']);
     expect(titles(dst.stateManager.state, 1)).toEqual(['x1', 'o0']);
@@ -141,12 +151,33 @@ describe('sendCardToLinkedBoard', () => {
     expect(dst.stateManager.state.data.history?.[moved.data.blockId!]?.at(-1)?.type).toBe('moved');
   });
 
+  it('refuses a removed link or a replaced target even if the title still matches', async () => {
+    const src = await a();
+    const dst = await b();
+    const [target] = linkedMoveTargets(src.board, 0, () => dst.board);
+    const item = src.board.children[0].children[0];
+    const sendFromMenu = () =>
+      sendCardToLinkedBoard(src.stateManager, dst.stateManager, [0, 0], target, item);
+    const initial = dst.board;
+    dst.stateManager.setState({
+      ...initial,
+      children: initial.children.map((lane) => ({ ...lane, id: 'replacement-' + lane.id })),
+    });
+    expect(await sendFromMenu()).toBe(false);
+    dst.stateManager.setState(initial);
+    src.stateManager.setState({
+      ...src.board,
+      data: { ...src.board.data, settings: { ...src.board.data.settings, 'linked-lanes': {} } },
+    });
+    expect(await sendFromMenu()).toBe(false);
+    expect(src.toMarkdown()).toContain('o0');
+    expect(dst.toMarkdown()).not.toContain('o0');
+  });
+
   it('keeps the card when the lane is gone in the other board', async () => {
     const src = await a();
     const dst = await b('## B\n\n- [ ] x0');
-    expect(await sendCardToLinkedBoard(src.stateManager, dst.stateManager, [0, 0], target)).toBe(
-      false
-    );
+    expect(await send(src, dst)).toBe(false);
 
     expect(titles(src.stateManager.state, 0)).toEqual(['o0', 'o1']);
     expect(titles(dst.stateManager.state, 0)).toEqual(['x0']);
@@ -156,9 +187,7 @@ describe('sendCardToLinkedBoard', () => {
     const src = await a();
     const dst = await b();
     dst.stateManager.setError(new Error('broken'));
-    expect(await sendCardToLinkedBoard(src.stateManager, dst.stateManager, [0, 0], target)).toBe(
-      false
-    );
+    expect(await send(src, dst)).toBe(false);
     expect(titles(src.stateManager.state, 0)).toEqual(['o0', 'o1']);
   });
 
@@ -174,7 +203,7 @@ describe('sendCardToLinkedBoard', () => {
       { path: 'D1.md' }
     );
     const dst = await b('## A\n\n- [ ] x1 ^x1');
-    await sendCardToLinkedBoard(src.stateManager, dst.stateManager, [0, 0], target);
+    await send(src, dst);
     expect(readLinkedLanes(src.stateManager.state.data.settings).A.order).toEqual([
       'self',
       'D2.md#^x1',
@@ -183,7 +212,7 @@ describe('sendCardToLinkedBoard', () => {
 });
 
 describe('linkedMoveLabel', () => {
-  const t = (file: string, lane: string) => ({ file, lane, laneIndex: 0 });
+  const t = (file: string, lane: string) => ({ file, lane, laneIndex: 0, laneId: 'id' });
 
   it('names only the board when the lane is the obvious one', () => {
     const targets = [t(D2, 'A'), t(D3, 'A')];
@@ -201,4 +230,30 @@ describe('linkedMoveLabel', () => {
     expect(linkedMoveLabel(targets[0], targets, 'A', 'Work')).toBe('Work / A');
     expect(linkedMoveLabel(targets[1], targets, 'A', 'Work')).toBe('Work / B');
   });
+});
+
+it('does not send the replacement card after a reorder or repeat a completed send', async () => {
+  const settings = JSON.stringify({ 'kanban-starlane': 'board', 'linked-lanes': { A: one } });
+  const src = await loadBoard(
+    board('kanban-starlane: board', '## A\n\n- [ ] First\n- [ ] Next', settings),
+    { path: 'Source.md' }
+  );
+  const dst = await loadBoard(board('kanban-starlane: board', '## A'), { path: D2 });
+  const [target] = linkedMoveTargets(src.board, 0, () => dst.board);
+  const send = (index: number) =>
+    sendCardToLinkedBoard(
+      src.stateManager,
+      dst.stateManager,
+      [0, 0],
+      target,
+      src.board.children[0].children[index]
+    );
+  expect(await send(1)).toBe(false);
+  const original = src.board.children[0].children[0];
+  expect(await send(0)).toBe(true);
+  expect(
+    await sendCardToLinkedBoard(src.stateManager, dst.stateManager, [0, 0], target, original)
+  ).toBe(false);
+  expect(src.toMarkdown()).toContain('Next');
+  expect(dst.toMarkdown()).not.toContain('Next');
 });

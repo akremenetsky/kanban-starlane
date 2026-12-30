@@ -65,7 +65,7 @@ it('ignores delayed size and epic menu actions after a move or newer title', asy
   };
   setItemSize(manager, mods, item, path, 'L');
   stale();
-  mods.moveItemToTop(path);
+  mods.moveItemToTop(path, host.board.children[0].children[1]);
   stale();
   expect(host.toMarkdown()).toContain('Parse CSV #size/L ^k3f9a2');
   expect(host.toMarkdown()).toContain('Importer ^ep1mpt');
@@ -173,3 +173,23 @@ it('parses a multiline edit using the current custom Tasks mark and refuses stal
   });
   expect(reloaded.board.data.history.report.map((e) => e.type)).toEqual(['edited']);
 });
+
+it.each(['moveItemToTop', 'moveItemToBottom'] as const)(
+  '%s skips a stale or repeated action without saving the next card',
+  async (command) => {
+    const { host, mods, save } = await open(
+      board('kanban-starlane: board', '## Todo\n\n- [ ] First\n- [ ] Selected\n- [ ] Last')
+    );
+    const selected = host.board.children[0].children[1];
+    const click = () => mods[command]([0, 1], selected);
+    click();
+    expect(save).toHaveBeenCalledTimes(1);
+    const moved = host.board;
+    const index = command === 'moveItemToTop' ? 0 : 2;
+    expect(moved.children[0].children[index]).toBe(selected);
+    click();
+    mods[command]([0, index], selected);
+    expect(host.board).toBe(moved);
+    expect(save).toHaveBeenCalledTimes(1);
+  }
+);

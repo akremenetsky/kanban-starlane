@@ -107,3 +107,10 @@ export function restoreCard<T extends Card, L extends Lane<T>>(
   next[target] = { ...lanes[target], children };
   return { lanes: next, archive: remaining };
 }
+
+/** Keep the existing tail order. In older boards a zero limit also kept every card. */
+export function limitArchive<T>(archive: T[], limit: number | undefined): T[] {
+  return limit !== undefined && Number.isSafeInteger(limit) && limit > 0 && archive.length > limit
+    ? archive.slice(-limit)
+    : archive;
+}

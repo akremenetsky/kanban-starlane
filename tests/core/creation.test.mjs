@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { duplicateEntry, insertCards, splitCard } from '../../packages/core/dist/index.js';
+import {
+  duplicateEntry,
+  insertCards,
+  insertPreparedCards,
+  splitCard,
+} from '../../packages/core/dist/index.js';
 
 const card = { id: 'source', data: { blockId: 'original', checkChar: '/', titleRaw: 'Same' } };
 const lanes = [
@@ -63,4 +68,18 @@ test('split reads current text once and gives the remaining lines independent id
   assert.equal(splitCard(next, [0, 0], original.id, host), next);
   assert.equal(splitCard(source, [0, 0], 'missing', host), source);
   assert.equal(source[0].children.length, 1);
+});
+
+test('a prepared arrival keeps its assigned ID and a bad slot never allocates', () => {
+  const incoming = { id: 'ready', data: { blockId: 'kept' } };
+  for (const path of [[0], [0, 1, 0], [2, 0], [0, 2], [0, -1], [0, 0.5]]) {
+    assert.equal(insertPreparedCards(lanes, path, [incoming]), lanes);
+  }
+  assert.equal(
+    insertCards(lanes, 0, 2, [card], new Set(['original']), () => assert.fail()),
+    lanes
+  );
+  const next = insertPreparedCards(lanes, [0, 1], [incoming]);
+  assert.equal(next[0].children[1], incoming);
+  assert.equal(next[1], lanes[1]);
 });

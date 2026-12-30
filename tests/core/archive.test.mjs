@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { archiveCards, restoreCard } from '../../packages/core/dist/index.js';
+import { archiveCards, limitArchive, restoreCard } from '../../packages/core/dist/index.js';
 
 const open = { id: 'a', data: { checkChar: ' ' } };
 const done = { id: 'b', data: { checkChar: 'D' } };
@@ -89,4 +89,13 @@ test('restore rejects stale ownership, ambiguous IDs, missing cards and invalid 
     { ...board, data: { archive: [archived, { ...archived, data: { checkChar: 'x' } }] } },
   ])
     assert.equal(restoreCard(conflict, request), undefined);
+});
+
+test('only a positive whole archive limit discards earlier entries', () => {
+  const items = [done, open, other];
+  for (const limit of [undefined, -1, -2, 0, 3, 5, NaN, 1.5]) {
+    assert.equal(limitArchive(items, limit), items);
+  }
+  assert.deepEqual(limitArchive(items, 2), [open, other]);
+  assert.equal(items.length, 3);
 });

@@ -5,13 +5,13 @@ import { setCardSize } from 'src/parsers/cardSize';
 import { generateInstanceId } from 'src/shared/ids';
 import { KanbanView } from 'src/view/KanbanView';
 
-import { matchesIdentity } from '../../packages/core/src/cardIdentity';
 import { duplicateEntry, insertCards, splitCard } from '../../packages/core/src/creation';
 import { deleteEntry } from '../../packages/core/src/deletion';
 import { TextEditResult, editCardText, matchesCardText } from '../../packages/core/src/editing';
 import { addLane, insertLane, sortLane, updateLane } from '../../packages/core/src/lanes';
+import { menuMoveSlot } from '../../packages/core/src/movement';
 import { StateManager } from './StateManager';
-import { archiveSelection } from './archive';
+import { archiveSelection, enforceArchiveLimit } from './archive';
 import { addToEpic, markEpic, removeFromEpic, setEpicColor, unmarkEpic } from './cardEpics';
 import {
   historyTimestamp,
@@ -38,8 +38,8 @@ export interface BoardModifiers {
   toggleCardDone: (path: Path, expected: Item) => boolean;
   splitItem: (path: Path, id: string) => void;
   moveItemToLane: (item: Item, path: Path, lane: Lane, edge: 'top' | 'bottom') => void;
-  moveItemToTop: (path: Path) => void;
-  moveItemToBottom: (path: Path) => void;
+  moveItemToTop: (path: Path, item: Item) => void;
+  moveItemToBottom: (path: Path, item: Item) => void;
   addLane: (lane: Lane) => boolean;
   insertLane: (path: Path, anchor: Lane, side: 'before' | 'after', lane: Lane) => void;
   updateLane: (
@@ -52,6 +52,7 @@ export interface BoardModifiers {
     expected: Lane,
     sort: (live: Lane) => Pick<Lane, 'children'> & { sorted: NonNullable<LaneData['sorted']> }
   ) => void;
+  enforceArchiveLimit: () => void;
   archiveLane: (path: Path, id: string) => void;
   archiveLaneItems: (path: Path, id: string) => void;
   deleteEntity: (path: Path, id: string) => void;
@@ -77,6 +78,15 @@ export interface BoardModifiers {
 }
 
 export function getBoardModifiers(view: KanbanView, stateManager: StateManager): BoardModifiers {
+  function moveFromMenu(path: Path, item: Item, edge: 'top' | 'bottom', lane?: Lane) {
+    if (stateManager.loadingBoard || stateManager.hasError()) return;
+    const board = stateManager.state;
+    const slot = menuMoveSlot(board.children, path, item, edge, lane);
+    if (!slot) return;
+    const next = moveBoardCard(board, path, slot, lane ? stateManager : undefined);
+    if (next !== board) stateManager.setState(next);
+  }
+
   function createCards(lane: number, position: 'first' | 'last' | number, items: Item[]) {
     stateManager.setState((board) => {
       const slot =
@@ -236,29 +246,9 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
       if (children !== board.children) stateManager.setState({ ...board, children });
     },
 
-    moveItemToLane: (item, path, lane, edge) => {
-      if (stateManager.loadingBoard || stateManager.hasError()) return;
-      const board = stateManager.state;
-      const current = board.children[path[0]]?.children[path[1]];
-      if (!matchesIdentity(current, item) || current.data.checkChar !== item.data.checkChar) return;
-      const target = board.children.findIndex((candidate) => candidate.id === lane.id);
-      if (target < 0 || target === path[0]) return;
-      const index = edge === 'top' ? 0 : board.children[target].children.length;
-      const next = moveBoardCard(board, path, [target, index], stateManager);
-      if (next !== board) stateManager.setState(next);
-    },
-
-    moveItemToTop: (path: Path) => {
-      stateManager.setState((boardData) => moveBoardCard(boardData, path, [path[0], 0]));
-    },
-
-    moveItemToBottom: (path: Path) => {
-      stateManager.setState((boardData) => {
-        const laneIndex = path[0];
-        const lane = boardData.children[laneIndex];
-        return moveBoardCard(boardData, path, [laneIndex, lane.children.length]);
-      });
-    },
+    moveItemToLane: (item, path, lane, edge) => moveFromMenu(path, item, edge, lane),
+    moveItemToTop: (path, item) => moveFromMenu(path, item, 'top'),
+    moveItemToBottom: (path, item) => moveFromMenu(path, item, 'bottom'),
 
     addLane: (lane) => createLane(lane),
     insertLane: (path, expected, side, lane) => createLane(lane, { path, expected, side }),
@@ -290,6 +280,7 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
       );
     },
 
+    enforceArchiveLimit: () => enforceArchiveLimit(stateManager),
     archiveLane: (path, id) => archiveList(path, id, true),
     archiveLaneItems: (path, id) => archiveList(path, id, false),
 

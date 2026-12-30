@@ -16,6 +16,7 @@ and use `git checkout test-vault` to get the original notes back.
 
 | Note | What to try |
 |---|---|
+| `Boards/Welcome.md` | On a copy, collapse **In progress**, drag its grip before **Ideas**, then reopen the board. Only **In progress** should be collapsed. Use the card menu to move **Drag me to another list** to the bottom of **Ideas**. |
 | `Boards/Timers.md` in two panes | On a copy, start **Review** while **Draft** shows 25 minutes. Resume **Draft** from its footer, then stop **Review** in the second pane. Reopen the board and check that only **Draft** is running. Stop it when finished. |
 | `Boards/Status routing.md` | On a copy, check **Review the release notes**. It moves to **Delivered**. Uncheck it there and reopen the board. Its history should show one move, one completion and one reopen. With Tasks enabled, check **Standup**. Only the January 15 occurrence moves to **Delivered**. January 16 stays in **Open**, above **Keep this card in place**. |
 | `Boards/Timers.md` and `Areas/Personal.md` | Open copies side by side. In the Timers copy, append ` ^write1` to **Review** in Markdown. Drag the **Work** list to Personal. Expect a warning and both files unchanged. Remove the duplicate ID from **Review**, retry and reopen Personal. **Draft** should keep its timer events and show one move. |

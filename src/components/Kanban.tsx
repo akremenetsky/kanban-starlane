@@ -1,6 +1,5 @@
 import animateScrollTo from 'animated-scroll-to';
 import classcat from 'classcat';
-import update from 'immutability-helper';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/compat';
 import { FRONTMATTER_KEY } from 'src/constants';
 import { useIsAnythingDragging } from 'src/dnd/components/DragOverlay';
@@ -232,27 +231,13 @@ export const Kanban = ({ view, stateManager }: KanbanProps) => {
     };
   }, [searchQuery, view]);
 
-  useEffect(() => {
-    if (maxArchiveLength === undefined || maxArchiveLength === -1) {
-      return;
-    }
-
-    if (typeof maxArchiveLength === 'number' && boardData?.data.archive.length > maxArchiveLength) {
-      stateManager.setState((board) =>
-        update(board, {
-          data: {
-            archive: {
-              $set: board.data.archive.slice(maxArchiveLength * -1),
-            },
-          },
-        })
-      );
-    }
-  }, [boardData?.data.archive.length, maxArchiveLength]);
-
   const boardModifiers = useMemo(() => {
     return getBoardModifiers(view, stateManager);
   }, [stateManager, view]);
+
+  useEffect(() => {
+    boardModifiers.enforceArchiveLimit();
+  }, [boardModifiers, boardData?.data.archive.length, maxArchiveLength]);
 
   const laneCount = boardData?.children.length ?? 0;
   const kanbanContext = useMemo(() => {

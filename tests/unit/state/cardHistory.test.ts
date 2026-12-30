@@ -184,7 +184,7 @@ describe('card history', () => {
       { getViewState: (): boolean[] => [], setViewState: () => {} } as any,
       stateManager
     ).duplicateEntity([0], stateManager.state.children[0].id);
-    modifiers(stateManager).moveItemToTop([2, 0]);
+    modifiers(stateManager).moveItemToTop([2, 0], stateManager.state.children[2].children[0]);
 
     const [copy, original] = stateManager.state.children;
     expect(original.children[0].data.blockId).toBe(originalId);

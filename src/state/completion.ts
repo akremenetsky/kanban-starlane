@@ -15,7 +15,8 @@ import { StateManager } from './StateManager';
 // Multiple panes can submit the same gesture while the Tasks callback is running.
 const pending = new WeakSet<Item>();
 
-function resolveToggle(manager: StateManager, live: Item, complete?: boolean) {
+/** Ask Tasks to resolve a status once, falling back to the configured board mark. */
+export function resolveToggle(manager: StateManager, live: Item, complete?: boolean) {
   if (pending.has(live)) return;
   pending.add(live);
   try {

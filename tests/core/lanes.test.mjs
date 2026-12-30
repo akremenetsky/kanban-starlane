@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { addLane, insertLane, sortLane, updateLane } from '../../packages/core/dist/index.js';
+import {
+  addLane,
+  insertLane,
+  insertLaneAt,
+  moveLane,
+  sortLane,
+  updateLane,
+} from '../../packages/core/dist/index.js';
 
 const lane = (id) => ({ id, data: { title: 'Inbox', maxItems: 2 }, children: [] });
 const first = lane('first');
@@ -95,4 +102,24 @@ test('an in-place sort cannot mutate the current list or hide the order change',
     next[0].children.map((c) => c.id),
     ['b', 'a']
   );
+});
+
+test('list drops use pre-removal slots and reject stale or repeated gestures', () => {
+  const all = [...lanes, added];
+  assert.deepEqual(moveLane(all, [0], first, [3]), [second, added, first]);
+  assert.deepEqual(moveLane(all, [2], added, [0]), [added, first, second]);
+  for (const slot of [[], [1], [2], [3, 0], [-1], [4], [0.5], ['0']]) {
+    assert.equal(moveLane(all, [1], second, slot), all);
+  }
+  assert.equal(moveLane(all, [1], { ...second }, [0]), all);
+  assert.equal(moveLane(all, [1, 0], second, [0]), all);
+  assert.deepEqual(all, [first, second, added]);
+});
+
+test('a list transfer cannot overwrite a lane, duplicate an instance or clamp a bad slot', () => {
+  assert.deepEqual(insertLaneAt(lanes, [1], added), [first, added, second]);
+  assert.equal(insertLaneAt(lanes, [1], second), lanes);
+  for (const slot of [[], [0, 0], [-1], [3], [1.5], ['0']]) {
+    assert.equal(insertLaneAt(lanes, slot, added), lanes);
+  }
 });

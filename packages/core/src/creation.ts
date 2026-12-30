@@ -64,20 +64,40 @@ export function insertCards<L extends Lane>(
   reserved: ReadonlySet<string>,
   allocate: (used: Set<string>) => string
 ): L[] {
+  return insertAt(lanes, [lane, slot], () => assignBlockIds(items, reserved, false, allocate));
+}
+
+/** Transfer history has already reserved the incoming cards' block IDs. */
+export function insertPreparedCards<L extends Lane>(
+  lanes: L[],
+  path: readonly number[],
+  items: L['children']
+): L[] {
+  return insertAt(lanes, path, () => items);
+}
+
+function insertAt<L extends Lane>(
+  lanes: L[],
+  path: readonly number[],
+  prepare: () => L['children']
+): L[] {
+  const [lane, slot] = path;
   const current = lanes[lane];
   if (
+    path.length !== 2 ||
+    !Number.isInteger(lane) ||
     !current ||
     !Number.isInteger(slot) ||
     slot < 0 ||
-    slot > current.children.length ||
-    !items.length
+    slot > current.children.length
   )
     return lanes;
-  const added = assignBlockIds(items, reserved, false, allocate);
+  const items = prepare();
+  if (!items.length) return lanes;
   const next = lanes.slice();
   next[lane] = {
     ...current,
-    children: [...current.children.slice(0, slot), ...added, ...current.children.slice(slot)],
+    children: [...current.children.slice(0, slot), ...items, ...current.children.slice(slot)],
   };
   return next;
 }
