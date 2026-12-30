@@ -16,7 +16,7 @@ import { KanbanView } from 'src/view/KanbanView';
 import { statusTransition } from '../../packages/core/src/cards';
 import { duplicateEntry, insertCards, splitCard } from '../../packages/core/src/creation';
 import { deleteEntry } from '../../packages/core/src/deletion';
-import { editCardText, matchesCardText } from '../../packages/core/src/editing';
+import { TextEditResult, editCardText, matchesCardText } from '../../packages/core/src/editing';
 import { StateManager } from './StateManager';
 import { archiveSelection } from './archive';
 import { addToEpic, markEpic, removeFromEpic, setEpicColor, unmarkEpic } from './cardEpics';
@@ -45,7 +45,11 @@ export interface BoardModifiers {
   archiveLaneItems: (path: Path, id: string) => void;
   deleteEntity: (path: Path, id: string) => void;
   /** Recheck the rendered text before parsing a change against the live card. */
-  editItemText: (path: Path, expected: Item, text: string | ((live: Item) => string)) => void;
+  editItemText: (
+    path: Path,
+    expected: Item,
+    text: string | ((live: Item) => string)
+  ) => TextEditResult;
   archiveItem: (path: Path, id: string) => void;
   duplicateEntity: (path: Path, id: string) => void;
   /** Relates `from` to `to` as `kind` (seen from `from`). */
@@ -83,11 +87,11 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
     expected: Item,
     text: string | ((live: Item) => string),
     makeEpic = false
-  ) {
-    if (stateManager.hasError() || stateManager.loadingBoard) return;
+  ): TextEditResult {
+    if (stateManager.hasError() || stateManager.loadingBoard) return 'conflict';
     const board = stateManager.state;
     const revision = stateManager.data;
-    const children = editCardText<Item, Lane>(
+    const { status, lanes: children } = editCardText<Item, Lane>(
       board.children,
       path,
       expected,
@@ -100,15 +104,12 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
       }
     );
     // Host callbacks can synchronously change the board while resolving Tasks or metadata.
-    if (
-      children === board.children ||
-      board !== stateManager.state ||
-      revision !== stateManager.data ||
-      stateManager.loadingBoard
-    )
-      return;
+    if (board !== stateManager.state || revision !== stateManager.data || stateManager.loadingBoard)
+      return 'conflict';
+    if (status !== 'applied') return status;
     const next = { ...board, children };
     stateManager.setState(makeEpic ? markEpic(next, children[path[0]].children[path[1]]) : next);
+    return stateManager.hasError() ? 'conflict' : 'applied';
   }
 
   function afterEdit(board: Board, path: Path, replacements: Item[]) {

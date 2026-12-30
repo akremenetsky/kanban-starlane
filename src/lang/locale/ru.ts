@@ -343,6 +343,8 @@ const lang: Partial<Lang> = {
   'since an unknown time': 'с неизвестного времени',
   'No history has been recorded for this card yet.': 'Для этой карточки история пока не записана.',
   'From board': 'Из доски',
+  'This card was changed elsewhere. Your changes were not saved.':
+    'Карточка была изменена в другом месте. Ваши изменения не сохранены.',
   'The board changed on disk, so the last change to it was not saved.':
     'Доска изменилась на диске, поэтому последнее изменение в ней не сохранено.',
   'Show cards from other boards': 'Показывать карточки из других досок',

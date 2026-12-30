@@ -251,6 +251,11 @@ instance ID, prior text and any existing block ID before running a nested Tasks 
 or invoking the host parser. Parse against the current card to retain status changes
 and IDs assigned by a timer or relation. Copy only the affected list and card.
 
+Both Enter and the mobile submit button check the result before closing CodeMirror.
+An applied edit or an identical draft on the same card closes the editor. A conflict
+leaves the editor focused with its original comparison text, so another attempt
+cannot silently overwrite a newer edit. Escape discards the in-memory draft.
+
 The owning manager rejects text edits while rendering an incoming file revision.
 A change to the board or its Markdown during a host callback invalidates the result.
 Only the latest pending load can publish its board. Background writes retain their

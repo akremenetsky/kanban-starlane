@@ -55,8 +55,12 @@ the current text. Covered by `quickActions.e2e.ts` and `completionRules.test.ts`
 
 Removing a date from a menu left open across a move could overwrite the next
 card with a copy of the first. A delayed size change could undo a checkbox.
-See `cardEditing.e2e.ts` for the menu, concurrent Markdown edit and history
-after reload. `cardEditing.test.ts` covers newer marks, overlapping loads,
+The inline editor used to close before it learned that the board rejected a
+stale draft. It now keeps the text available to copy until the editor closes.
+See `cardEditing.e2e.ts` for the menu, repeated submissions after a concurrent
+Markdown edit, Escape, a fresh edit and history after reload. When Tasks suggestions
+are visible, Escape closes the menu first. The next Escape cancels the edit.
+`cardEditing.test.ts` covers newer marks, overlapping loads,
 callbacks during parsing and block IDs reserved by earlier relations.
 
 ## Resolved standalone creation discrepancies

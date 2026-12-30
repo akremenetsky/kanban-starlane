@@ -346,6 +346,8 @@ const en = {
   'No history has been recorded for this card yet.':
     'No history has been recorded for this card yet.',
   'From board': 'From board',
+  'This card was changed elsewhere. Your changes were not saved.':
+    'This card was changed elsewhere. Your changes were not saved.',
   'The board changed on disk, so the last change to it was not saved.':
     'The board changed on disk, so the last change to it was not saved.',
   'Show cards from other boards': 'Show cards from other boards',

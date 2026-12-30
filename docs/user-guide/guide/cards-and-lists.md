@@ -7,6 +7,12 @@ Click **Add a card** at the bottom (or top, depending on your
 card to edit it in place. By default, `Enter` finishes a card and `Shift+Enter` adds a new line
 — this can be swapped in [New line trigger](../settings/general.md#new-line-trigger).
 
+If someone changes the same text while you type, saving shows a warning and leaves
+your draft open. Copy the text you want to keep before pressing `Esc` to see the
+latest version. If the Tasks suggestion menu is open, the first `Esc` closes that
+menu. Press `Esc` again to leave the editor. Closing the editor discards the draft.
+Reopen the card to combine the changes.
+
 If a card moves while its menu is open, reopen the menu on the card at its new
 location. An old menu action cannot replace the card that took its place.
 Editing the text preserves changes to the checkbox and running timer.

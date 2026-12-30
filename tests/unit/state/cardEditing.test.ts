@@ -14,6 +14,43 @@ async function open(source = readFixture('boards/card-epics.md')) {
   return { host, manager, mods, save };
 }
 
+it('distinguishes a draft already saved by another view from a conflicting edit', async () => {
+  const { host, mods, save } = await open();
+  const path = [0, 1];
+  const original = host.board.children[0].children[1];
+  expect(mods.editItemText(path, original, original.data.titleRaw)).toBe('unchanged');
+  expect(mods.editItemText(path, original, 'Revised')).toBe('applied');
+  const latest = host.board;
+  expect(mods.editItemText(path, original, 'Revised')).toBe('unchanged');
+  expect(mods.editItemText(path, original, 'My draft')).toBe('conflict');
+  expect(mods.editItemText(path, original, original.data.titleRaw)).toBe('conflict');
+  expect(mods.editItemText(path, { ...original, id: 'other' }, 'Revised')).toBe('conflict');
+  const other = { ...original, data: { ...original.data, blockId: 'other' } };
+  expect(mods.editItemText(path, other, 'Revised')).toBe('conflict');
+  expect(mods.editItemText([0, 1, 0], original, 'Revised')).toBe('conflict');
+  expect(mods.editItemText([0, 99], original, 'Revised')).toBe('conflict');
+  expect(host.board).toBe(latest);
+  expect(save).toHaveBeenCalledTimes(1);
+});
+
+it('reports parser identity or status changes as conflicts and normalized edits as unchanged', async () => {
+  const { host, manager, mods, save } = await open();
+  const item = host.board.children[0].children[1];
+  const parse = vi.spyOn(manager, 'updateItemContent');
+  for (const parsed of [
+    { ...item, id: 'other' },
+    { ...item, data: { ...item.data, blockId: 'other' } },
+    { ...item, data: { ...item.data, checkChar: 'x' } },
+  ]) {
+    parse.mockReturnValueOnce(parsed);
+    expect(mods.editItemText([0, 1], item, 'My draft')).toBe('conflict');
+  }
+  parse.mockReturnValueOnce(item);
+  expect(mods.editItemText([0, 1], item, item.data.titleRaw + ' ')).toBe('unchanged');
+  expect(mods.editItemText([0, 1], item, (live) => live.data.titleRaw)).toBe('unchanged');
+  expect(save).not.toHaveBeenCalled();
+});
+
 it('ignores delayed size and epic menu actions after a move or newer title', async () => {
   const { host, manager, mods, save } = await open();
   const item = host.board.children[0].children[1];
@@ -57,6 +94,7 @@ it('does not write an old revision while a replacement board is being rendered',
   const original = host.board.children[0].children[1];
   const newer = host.toMarkdown().replace('Parse CSV', 'External edit');
   const loading = manager.newBoard(host.view as unknown as KanbanView, newer);
+  expect(mods.editItemText([0, 1], original, 'My draft')).toBe('conflict');
   setItemSize(manager, mods, original, [0, 1], 'XL');
   expect(mods.ensureCardId(host.board.children[0].children[3])).toBeUndefined();
   await loading;
@@ -73,7 +111,7 @@ it('keeps a reentrant change made during host parsing', async () => {
     mods.setTimer(live, true);
     return parse(live, text);
   });
-  setItemSize(manager, mods, item, [0, 1], 'XL');
+  expect(mods.editItemText([0, 1], item, 'Parse CSV #size/XL')).toBe('conflict');
   expect(save).toHaveBeenCalledTimes(1);
   expect(host.toMarkdown()).toContain('Parse CSV #size/M ^k3f9a2');
   expect(host.board.data.history.k3f9a2.map((e) => e.type)).toEqual(['timer-start']);
@@ -123,8 +161,8 @@ it('parses a multiline edit using the current custom Tasks mark and refuses stal
   );
   const item = host.board.children[0].children[0];
   const nested = vi.fn(() => 'Revised\n- [x] Sample');
-  mods.editItemText([0, 0], item, nested);
-  mods.editItemText([0, 0], item, nested);
+  expect(mods.editItemText([0, 0], item, nested)).toBe('applied');
+  expect(mods.editItemText([0, 0], item, nested)).toBe('conflict');
   expect(nested).toHaveBeenCalledTimes(1);
   expect(save).toHaveBeenCalledTimes(1);
   const reloaded = await loadBoard(host.toMarkdown());

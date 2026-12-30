@@ -18,11 +18,18 @@ const unexpected = () => assert.fail('unexpected parse');
 
 test('text edits preserve a status and ID assigned while editing and copy only the changed path', () => {
   const expected = edit(live, { blockId: undefined, checkChar: ' ', tags: [] });
-  const next = editCardText(lanes, path, expected, 'Budget\nReview', (card, text) => {
-    assert.equal(card, live);
-    assert.equal(text, 'Budget\nReview');
-    return edit(card, { titleRaw: text });
-  });
+  const { status, lanes: next } = editCardText(
+    lanes,
+    path,
+    expected,
+    'Budget\nReview',
+    (card, text) => {
+      assert.equal(card, live);
+      assert.equal(text, 'Budget\nReview');
+      return edit(card, { titleRaw: text });
+    }
+  );
+  assert.equal(status, 'applied');
   assert.notEqual(next, lanes);
   assert.notEqual(next[0], lanes[0]);
   assert.notEqual(next[0].children, lanes[0].children);
@@ -34,20 +41,24 @@ test('text edits preserve a status and ID assigned while editing and copy only t
   assert.equal(live.data.titleRaw, 'Report');
 });
 
+function expectNoWrite(result, status = 'conflict') {
+  assert.equal(result.status, status);
+  assert.equal(result.lanes, lanes);
+}
+
 test('missing paths, a same-title neighbor, changed identity and newer text stop before parsing', () => {
   for (const stale of [[], [0], [0, 0], [0, 1, 0], [-1, 1], [1, 0], [0, 2], [0, 0.5], [0, '1']])
-    assert.equal(editCardText(lanes, stale, live, 'Budget', unexpected), lanes);
+    expectNoWrite(editCardText(lanes, stale, live, 'Budget', unexpected));
   for (const expected of [
     { ...live, id: 'old' },
     edit(live, { blockId: 'old' }),
     edit(live, { titleRaw: 'Old report' }),
   ])
-    assert.equal(editCardText(lanes, path, expected, 'Budget', unexpected), lanes);
-  assert.equal(
-    editCardText(lanes, [0, 0], edit(neighbor, { blockId: 'gone' }), 'Budget', unexpected),
-    lanes
+    expectNoWrite(editCardText(lanes, path, expected, 'Budget', unexpected));
+  expectNoWrite(
+    editCardText(lanes, [0, 0], edit(neighbor, { blockId: 'gone' }), 'Budget', unexpected)
   );
-  assert.equal(editCardText(lanes, path, live, 'Report', unexpected), lanes);
+  expectNoWrite(editCardText(lanes, path, live, 'Report', unexpected), 'unchanged');
 });
 
 test('a text parser cannot replace the live identity or status, or trigger a normalized no-op', () => {
@@ -57,22 +68,22 @@ test('a text parser cannot replace the live identity or status, or trigger a nor
     edit(parsed, { checkChar: 'x' }),
     edit(parsed, { blockId: 'other' }),
     edit(parsed, { blockId: undefined }),
-    edit(live, {}),
   ]) {
-    assert.equal(
-      editCardText(lanes, path, live, 'Budget', () => result),
-      lanes
-    );
+    expectNoWrite(editCardText(lanes, path, live, 'Budget', () => result));
   }
+  expectNoWrite(
+    editCardText(lanes, path, live, 'Budget', () => edit(live, {})),
+    'unchanged'
+  );
 });
 
 test('resolve host text only once and only after matching the live card', () => {
   assert.equal(matchesCardText(undefined, live), false);
   assert.equal(matchesCardText(live, edit(live, { checkChar: 'x' })), true);
   for (const stale of [neighbor, edit(live, { titleRaw: 'Older' }), edit(live, { blockId: 'old' })])
-    assert.equal(editCardText(lanes, path, stale, unexpected, unexpected), lanes);
+    expectNoWrite(editCardText(lanes, path, stale, unexpected, unexpected));
   let calls = 0;
-  const next = editCardText(
+  const { status, lanes: next } = editCardText(
     lanes,
     path,
     live,
@@ -83,10 +94,11 @@ test('resolve host text only once and only after matching the live card', () => 
     },
     (card, titleRaw) => edit(card, { titleRaw })
   );
+  assert.equal(status, 'applied');
   assert.equal(calls, 1);
   assert.equal(next[0].children[1].data.titleRaw, 'Report\n- [x] Nested');
-  assert.equal(
+  expectNoWrite(
     editCardText(lanes, path, live, () => 'Report', unexpected),
-    lanes
+    'unchanged'
   );
 });

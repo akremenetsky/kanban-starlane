@@ -1,14 +1,7 @@
 import { EditorView } from '@codemirror/view';
+import { Notice } from 'obsidian';
 import { memo } from 'preact/compat';
-import {
-  Dispatch,
-  StateUpdater,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-} from 'preact/hooks';
+import { Dispatch, StateUpdater, useCallback, useContext, useMemo, useRef } from 'preact/hooks';
 import { MarkdownEditor, allowNewLine } from 'src/components/Editor/MarkdownEditor';
 import {
   MarkdownClonedPreviewRenderer,
@@ -19,6 +12,7 @@ import { c, useGetTagColorFn } from 'src/components/helpers';
 import { useNestedEntityPath } from 'src/dnd/components/Droppable';
 import { Path } from 'src/dnd/types';
 import { getTaskStatusDone, toggleTaskString } from 'src/integrations/tasks';
+import { t } from 'src/lang/helpers';
 import { EditState, EditingState, Item, isEditing } from 'src/model/types';
 import { sizeTag as sizeTagText } from 'src/parsers/cardSize';
 import { StateManager } from 'src/state/StateManager';
@@ -188,6 +182,50 @@ export function Tags({
   );
 }
 
+function CardEditor({
+  item,
+  editState,
+  setEditState,
+}: Pick<ItemContentProps, 'item' | 'editState' | 'setEditState'>) {
+  const { stateManager, boardModifiers } = useContext(KanbanContext);
+  const path = useNestedEntityPath();
+  // CodeMirror keeps its initial key handlers. Follow moves but never rebase a draft.
+  const original = useRef(item).current;
+  const latest = useRef({ boardModifiers, path });
+  latest.current = { boardModifiers, path };
+
+  const submit = (cm: EditorView) => {
+    const text = cm.state.doc.toString();
+    const { boardModifiers, path } = latest.current;
+    if (
+      text !== original.data.titleRaw &&
+      boardModifiers.editItemText(path, original, text.trim()) === 'conflict'
+    ) {
+      new Notice(t('This card was changed elsewhere. Your changes were not saved.'));
+      cm.focus();
+      return;
+    }
+    setEditState(EditingState.complete);
+  };
+
+  return (
+    <div className={c('item-input-wrapper')}>
+      <MarkdownEditor
+        editState={editState}
+        className={c('item-input')}
+        onEnter={(cm, mod, shift) => {
+          if (allowNewLine(stateManager, mod, shift)) return false;
+          submit(cm);
+          return true;
+        }}
+        onEscape={() => setEditState(EditingState.cancel)}
+        onSubmit={submit}
+        value={original.data.titleRaw}
+      />
+    </div>
+  );
+}
+
 export const ItemContent = memo(function ItemContent({
   item,
   editState,
@@ -201,31 +239,8 @@ export const ItemContent = memo(function ItemContent({
   const sizeWord = stateManager.useSetting('size-tag');
   const size = item.data.metadata.size;
   const sizeTag = size ? sizeTagText(size, sizeWord).toLowerCase() : undefined;
-  // The editor outlives prop changes from another view. Keep the item it opened with.
-  const draft = useRef<{ item: Item; text: string } | null>(null);
-
-  useEffect(() => {
-    if (editState === EditingState.complete) {
-      if (draft.current) {
-        boardModifiers.editItemText(path, draft.current.item, draft.current.text);
-      }
-      draft.current = null;
-    } else if (editState === EditingState.cancel) {
-      draft.current = null;
-    }
-  }, [editState, stateManager, item]);
-
   const path = useNestedEntityPath();
   const { onEditDate, onEditTime } = useDatePickers(item);
-  const onEnter = useCallback(
-    (cm: EditorView, mod: boolean, shift: boolean) => {
-      if (!allowNewLine(stateManager, mod, shift)) {
-        setEditState(EditingState.complete);
-        return true;
-      }
-    },
-    [stateManager]
-  );
 
   const onWrapperClick = useCallback(
     (e: MouseEvent) => {
@@ -244,13 +259,6 @@ export const ItemContent = memo(function ItemContent({
     },
     [onEditDate, onEditTime]
   );
-
-  const onSubmit = useCallback(() => setEditState(EditingState.complete), []);
-
-  const onEscape = useCallback(() => {
-    setEditState(EditingState.cancel);
-    return true;
-  }, [item]);
 
   const onCheckboxContainerClick = useCallback(
     (e: PointerEvent) => {
@@ -271,23 +279,7 @@ export const ItemContent = memo(function ItemContent({
   );
 
   if (!isStatic && isEditing(editState)) {
-    return (
-      <div className={c('item-input-wrapper')}>
-        <MarkdownEditor
-          editState={editState}
-          className={c('item-input')}
-          onEnter={onEnter}
-          onEscape={onEscape}
-          onSubmit={onSubmit}
-          value={item.data.titleRaw}
-          onChange={(update) => {
-            if (update.docChanged) {
-              draft.current = { item, text: update.state.doc.toString().trim() };
-            }
-          }}
-        />
-      </div>
-    );
+    return <CardEditor item={item} editState={editState} setEditState={setEditState} />;
   }
 
   return (
