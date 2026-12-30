@@ -88,7 +88,7 @@ const ItemInner = memo(function ItemInner({
 
   const path = useNestedEntityPath();
   const chips = useCardChips(item, stateManager);
-  const running = chips.footer.some((chip) => chip.id === 'timer' && chip.tone === 'accent');
+  const timer = chips.footer.find((chip) => chip.id === 'timer');
   // The panel follows the board being viewed, also on cards of linked boards.
   const quickActions = (viewStateManager ?? stateManager).useSetting('quick-actions');
   const isLinkedCard = stateManager.file !== view.file;
@@ -163,7 +163,7 @@ const ItemInner = memo(function ItemInner({
       className={classcat([
         c('item-content-wrapper'),
         {
-          [c('timer-running')]: running,
+          [c('timer-running')]: timer?.tone === 'accent',
           [c('item-blocked')]: chips.header.some((chip) => chip.id === 'blocked'),
           [c('item-epic')]: !!epicChip,
         },
@@ -180,7 +180,7 @@ const ItemInner = memo(function ItemInner({
           boardModifiers={boardModifiers}
           showMenu={showItemMenu}
           actions={quickActions}
-          running={running}
+          timer={timer}
           // A linked card's next list is in its own board, maybe not shown here.
           canMoveToNextLane={!isLinkedCard && path[0] < (laneCount ?? 0) - 1}
         />

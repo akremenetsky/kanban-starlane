@@ -41,6 +41,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ### Fixed
+- An old timer menu can no longer stop a restarted timer or start a new session after another pane already finished it. The plugin ignores timer actions while it loads a new version of the board.
 - Recurring tasks keep separate histories when Tasks rebuilds a card and the next occurrence needs a new ID.
 - Cards with a Markdown ID such as `^constructor` can display, record and carry their own history when other cards already have events.
 - An open picker can no longer link a card to a replacement or an archived card. An old epic menu preserves a newer assignment.

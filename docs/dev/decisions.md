@@ -3,6 +3,16 @@
 Short records of decisions that shape the project. Newest first. Add an entry when a
 decision is not obvious from the code (format changes, dependencies, trade-offs).
 
+## 2026-12-30 — Bind a timer action to the displayed session
+
+A card can be running both before and after another pane stops and restarts it.
+The two starts can share a timestamp. Compare the latest immutable timer event
+by reference, with `null` for a first start. Intervening edits and moves that retain
+the event keep the action valid. Reloading a file can replace the event object
+and invalidate an open menu. Reopening the menu picks up the current state.
+This check is local to the loaded board. A future standalone command needs its
+own revision and retry checks.
+
 ## 2026-12-30 — Resolve card ownership before recording history
 
 A new occurrence can precede the completed task in the same edit. First match all

@@ -135,6 +135,20 @@ Cross-board moves use `carryCardHistory` to bring previous events and one move e
 The receiving board skips creation for that arrival. `parsers/history.ts` owns the
 Markdown block. The card menu opens `components/Item/CardHistoryModal.ts`.
 
+## Card timers
+
+Core `planning/timers.ts` accepts an explicit start or stop and the timestamp supplied
+by the host. It checks the live card across active lists and the archive, the recording
+preference and the readable history block. The same timestamp parser and interval
+rules serve both writes and reports. A first start can reserve a new ID after
+validation. Repeated commands and rejected changes leave the board untouched.
+
+`state/cardTimer.ts` applies the ID and history together. The card menu captures
+the latest timer event when opened. Quick actions share the footer control when it
+exists. A changed timer event invalidates the old action, including a restart within
+the same second. The footer clock runs in the board window and writes no events
+on its ticks. Linked cards use their owning board's history.
+
 ## Card zones
 
 Layout and order of features: [card-roadmap.md](card-roadmap.md). Code:

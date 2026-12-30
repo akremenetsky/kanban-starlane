@@ -119,6 +119,14 @@ Two deliveries before the next render could archive a neighbor at the same posit
 Archive actions now check the captured item or lane ID before saving. The linked case
 in `archiveTargets.e2e.ts` also checks the viewing file stays unchanged.
 
+## Resolved stale timer actions
+
+A menu left open through a stop and restart could stop the newer session.
+`cardTimers.e2e.ts` reproduces that case and checks linked cards and reloads.
+`cardTimer.test.ts` also covers restarts within one second, stale starts,
+actions during a pending file load and invalid timestamps. Existing malformed
+history entries remain visible to reporting as incomplete evidence.
+
 ## Resolved history ID collisions
 
 When Tasks rebuilt a card without its ID, a new occurrence could claim the same ID

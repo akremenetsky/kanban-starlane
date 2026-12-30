@@ -56,6 +56,9 @@ The footer shows total tracked time as hours, minutes and seconds. Click it to
 stop or resume. A running card has an accent outline. Several cards can run at
 once, including on different boards.
 
+If another pane restarts a timer while its menu is open, the old menu cannot
+stop the new session. Reopen the menu to control the current timer.
+
 Timers use card history. Stop a timer before archiving a card or disabling
 history. Closing Obsidian or checking off a card leaves the timer running.
 You can inspect the starts and stops in **History**.

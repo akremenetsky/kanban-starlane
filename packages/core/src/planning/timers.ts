@@ -1,4 +1,12 @@
-import { eventTimestamp } from '../history.js';
+import { currentPlacement } from '../cardIdentity.js';
+import { reservedBlockIds } from '../creation.js';
+import {
+  CardEvent,
+  CardHistory,
+  HistoryData,
+  appendCardEvent,
+  eventTimestamp,
+} from '../history.js';
 import { trackedMinutes } from './days.js';
 
 interface EventStamp {
@@ -29,6 +37,57 @@ export function timerState(events: readonly EventStamp[]) {
     }
   }
   return { intervals, running, invalid };
+}
+
+/** The event reference distinguishes restarts even when their timestamps are identical. */
+export function lastTimerEvent(events: readonly CardEvent[]): CardEvent | null {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const event = events[i];
+    if (event.type === 'timer-start' || event.type === 'timer-stop') return event;
+  }
+  return null;
+}
+
+interface TimerIntent {
+  running: boolean;
+  at: string;
+  enabled: boolean;
+  expectedTimer?: CardEvent | null;
+}
+
+/** Apply an explicit start or stop to one live card, allocating its first ID only on success. */
+export function setCardTimer<P extends { item: { id: string; data: { blockId?: string } } }>(
+  placements: readonly P[],
+  expected: P['item'],
+  data: HistoryData,
+  intent: TimerIntent,
+  allocate: (used: Set<string>) => string
+): { placement: P; blockId: string; history: CardHistory } | undefined {
+  if (intent.enabled !== true || data.historyRaw !== undefined) return;
+  if (typeof intent.running !== 'boolean' || typeof intent.at !== 'string') return;
+  const at = eventTimestamp(intent.at);
+  if (!Number.isFinite(at)) return;
+  const placement = currentPlacement(placements, expected);
+  if (!placement) return;
+  let blockId = placement.item.data.blockId;
+  const history = data.history ?? {};
+  const events =
+    blockId && Object.prototype.hasOwnProperty.call(history, blockId) ? history[blockId] : [];
+  if (intent.expectedTimer !== undefined && intent.expectedTimer !== lastTimerEvent(events)) return;
+  const { running } = timerState(events);
+  if (intent.running === (running !== undefined) || (running !== undefined && at < running)) return;
+
+  if (!blockId) {
+    const ids = new Set<string>();
+    for (const { item } of placements) if (item.data.blockId) ids.add(item.data.blockId);
+    blockId = allocate(reservedBlockIds(ids, history, data.relations, data.epics));
+  }
+  const event: CardEvent = { at: intent.at, type: intent.running ? 'timer-start' : 'timer-stop' };
+  return {
+    placement,
+    blockId,
+    history: { ...history, [blockId]: appendCardEvent(events, event) },
+  };
 }
 
 /** Union finished work across distinct cards within a half-open reporting window. */

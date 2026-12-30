@@ -108,7 +108,7 @@ export interface HistoryPlacement {
   laneTitle?: string;
 }
 
-interface HistoryData {
+export interface HistoryData {
   history?: CardHistory;
   historyRaw?: string;
   relations?: Record<string, { card: string }[]>;

@@ -122,14 +122,16 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Standalone text edits | Local branch `feature/standalone-edit`, 95c553a on 343f20d. [Edit one card](standalone.md#edit-one-card) via CLI and MCP. Verified title and revision checks, revoked approval after staging, interrupted writes on both sides of rename and refusal after a later edit. 86 Node tests, 612 Vitest tests, docs and all 56 pinned desktop specs passed. History and writer guard passed on Obsidian 1.8.7 and 1.16.2. Also verified the CLI edit, MCP retry and desktop edit with Tasks 8.4.0 on both versions. | Ordinary single-line cards only. History omits earlier text. Only the most recent recorded edit with matching current text can acknowledge a retry. |
 | List operations | Local branch `refactor/core-list-mutations`, 4e5e89e on 95c553a. Core validates list updates, insertion anchors and permutations of live cards. 91 Node tests, 617 Vitest tests, docs and all 57 pinned desktop specs passed. `listEditing.e2e.ts`, `laneDescription.e2e.ts` and `linkedLanes.e2e.ts` passed on 1.8.7 and 1.16.2. Reproduced a dropped card during sorting, conflicting title and description saves, missed completion flag and missing focus on insertion. | No new file syntax or standalone command. An external replacement with the same heading at the same position may be indistinguishable. Drafts live only in the open editor. |
 | Card relations and epics | Local branch `refactor/core-relations-epics`, f6a6ad7 on 4e5e89e. Core resolves both sides, checks for blocking cycles, edits epic membership and counts progress. On 1.16.2 both stale pickers linked to replacement cards before the fix. 107 Node tests, 631 Vitest tests, docs and all 57 pinned desktop specs passed. On 1.8.7 and 1.16.2, `cardRelations.e2e.ts` and `cardEpics.e2e.ts` passed with changed IDs, archive moves and concurrent membership. Tasks 8.4.0 status changes updated blockers and epic progress on both versions. | Keep blocking cycles editable and existing file syntax. New standalone commands remain out of scope. |
-| History matching and recording | Local branch `refactor/core-card-history` on f6a6ad7. Core matches instances before block IDs across active and archived cards. `historyIdentity.test.ts` reproduced a rebuilt card losing its ID to a new occurrence and a failed first edit for `^constructor`. 117 Node tests, 636 Vitest tests, docs and all 57 pinned desktop specs passed. Obsidian 1.8.7 and 1.16.2 passed history, creation and cross-board history tests plus three Tasks 8.4.0 integration specs each. | Keep time and ID generation injectable. Existing ambiguous IDs retain the previous tie breaks. No new commands or Markdown syntax. |
+| History matching and recording | Local branch `refactor/core-card-history`, 92d2a1c on f6a6ad7. Core matches instances before block IDs across active and archived cards. `historyIdentity.test.ts` reproduced a rebuilt card losing its ID to a new occurrence and a failed first edit for `^constructor`. 117 Node tests, 636 Vitest tests, docs and all 57 pinned desktop specs passed. Obsidian 1.8.7 and 1.16.2 passed history, creation and cross-board history tests plus three Tasks 8.4.0 integration specs each. | Keep time and ID generation injectable. Existing ambiguous IDs retain the previous tie breaks. No new commands or Markdown syntax. |
+| Timer actions | Local branch `refactor/core-card-timers` on 92d2a1c. Reproduced an old menu stopping a restarted session on 1.16.2. Core now checks the selected event, card identity and timestamp before writing. 124 Node tests, 642 Vitest tests, docs and all 57 pinned desktop specs passed. Obsidian 1.8.7 and 1.16.2 passed `cardTimers.e2e.ts`, `timerReport.e2e.ts` and `cardEditing.e2e.ts`, including linked ownership and independent timers after reload. | The event reference is local to the loaded board. Reopen the menu after a reload. No standalone command or format change. |
 
-**Next engineering action:** review the seven local slices above. Continue section 1
-with explicit timer starts and stops in `src/state/cardTimer.ts`. Move event validation
-and generation alongside `packages/core/src/planning/timers.ts`. Test missing or
-duplicate identities, repeated requests, timestamps before a start, disabled and
-unreadable history and independent timers after a reload. Keep the live clock and
-display in the host. Review approval and retry
+**Next engineering action:** review the eight local slices above. Continue section 1
+with block ID allocation and history carried between boards. Extract shared rules
+from `withFreeBlockId` and `carryCardHistory` in `src/state/cardHistory.ts`. Compare
+the menu and drag paths for a single card and the drag path for an entire list.
+Check collisions within the incoming list and against reserved IDs, disabled and
+unreadable history, timers and recurring Tasks. Keep destination verification,
+recovery, planning updates and file writes in the host. Review approval and retry
 requirements before exposing additional operations through CLI or MCP.
 Keep standalone multi-file changes disabled.
 Real delivery and scheduled job checks remain separate and require explicit authorization.
@@ -202,6 +204,8 @@ Do not replay the separate UI worktrees. The combined code is in Git.
       including tentative ID allocation and size removal.
 - [x] Match card history and determine block ID ownership in core before deriving events.
       Cover copied and split cards, Tasks rebuilds, archives, transfers and unreadable history.
+- [x] Share timer start and stop validation and event generation. Keep the display clock
+      in the plugin and protect restarted sessions against stale menu actions.
 - [ ] Move remaining board mutations and history generation behind shared operations.
       Use existing plugin integration adapters for host-specific capabilities.
 

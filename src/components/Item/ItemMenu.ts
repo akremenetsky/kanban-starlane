@@ -10,9 +10,10 @@ import { escapeRegExpStr } from 'src/shared/util';
 import { StateManager } from 'src/state/StateManager';
 import { BoardModifiers } from 'src/state/boardModifiers';
 import { isEpic } from 'src/state/cardEpics';
+import { getCardHistory } from 'src/state/cardHistory';
 import { LinkedMoveTarget, linkedMoveLabel } from 'src/state/linkedMove';
 
-import { timerState } from '../../../packages/core/src/planning';
+import { lastTimerEvent, timerState } from '../../../packages/core/src/planning';
 import { CardHistoryModal } from './CardHistoryModal';
 import { addMoveToLaneItems, addSizeItems, createNoteFromCard } from './cardActions';
 import { addEpicItems } from './epicActions';
@@ -77,13 +78,14 @@ export function useItemMenu({
         stateManager.getSetting('card-history') !== false &&
         stateManager.state.data.historyRaw === undefined
       ) {
-        const events = stateManager.state.data.history?.[item.data.blockId];
-        const running = Array.isArray(events) && timerState(events).running !== undefined;
+        const events = getCardHistory(stateManager.state, item);
+        const running = timerState(events).running !== undefined;
+        const expectedTimer = lastTimerEvent(events);
         menu.addItem((i) =>
           i
             .setIcon('lucide-timer')
             .setTitle(running ? t('Stop timer') : t('Start timer'))
-            .onClick(() => boardModifiers.setTimer(item, !running))
+            .onClick(() => boardModifiers.setTimer(item, !running, expectedTimer))
         );
       }
 
