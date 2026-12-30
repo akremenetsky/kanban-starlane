@@ -38,6 +38,15 @@ duplicated mobile menu item, archive/complete markers depending on the UI langua
 failing to open when it embeds a missing note with markdown link syntax.
 | Card highlight | The table view does not show the *Highlight card* stripe and tint. If *Tag colors* has two entries for one tag, the tag takes the last one's colors and the highlight the first one's. | — |
 
+## Shared card references
+
+A folder or file renamed outside Obsidian while the plugin is closed may leave
+an unresolved path. A different file reusing the path and block ID cannot be
+distinguished from a restore. A missing or ambiguous card is omitted from
+cross-board progress and blocker calculations. Keep the shared note with the
+boards when moving or syncing a vault. Interrupted ID assignment can leave
+a harmless block ID on one card before a link is committed.
+
 ## Resolved recommendation issues
 
 Open views now use the validated ISO expiry instant even for week and ordinal dates.

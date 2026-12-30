@@ -6,6 +6,7 @@
 import type { Board, CardSize, EpicColor, Item } from 'src/model/types';
 
 import { countsAsDone } from '../../packages/core/src/cards';
+import type { CrossMembership } from '../../packages/core/src/crossBoardCards';
 import {
   type EpicAction,
   type EpicProgress,
@@ -15,11 +16,16 @@ import {
   resolveEpics,
 } from '../../packages/core/src/epics';
 import { currentCard, placements, withBlockIds } from './cardHistory';
+import { crossView } from './crossBoardIndex';
+
+export type { CrossMembership } from '../../packages/core/src/crossBoardCards';
 
 export { type EpicProgress, epicSizes, isEpicColor } from '../../packages/core/src/epics';
 
 /** A card of an epic, where it is now. */
 export interface EpicMember {
+  board?: string;
+  cross?: CrossMembership;
   item: Item;
   archived: boolean;
   separateArchive?: boolean;
@@ -28,6 +34,9 @@ export interface EpicMember {
 }
 
 export interface ResolvedEpic {
+  weights?: Record<CardSize, number>;
+  board?: string;
+  cross?: CrossMembership;
   /** Block id of the epic card. */
   id: string;
   item: Item;
@@ -70,7 +79,10 @@ function epicIndex(board: Board): EpicIndex {
 /** The epic this card is, or undefined. */
 export function epicOfCard(board: Board, item: Item): ResolvedEpic | undefined {
   const id = item.data.blockId;
-  return id && board.data.epics ? epicIndex(board).epics.get(id) : undefined;
+  if (!id || !board.data.epics) return;
+  const local = epicIndex(board).epics.get(id);
+  const remote = crossView(board)?.members.get(id);
+  return local && remote ? { ...local, members: local.members.concat(remote) } : local;
 }
 
 export function isEpic(board: Board, item: Item): boolean {
@@ -80,18 +92,29 @@ export function isEpic(board: Board, item: Item): boolean {
 /** The epic the card belongs to, or undefined. */
 export function epicOfMember(board: Board, item: Item): ResolvedEpic | undefined {
   const id = item.data.blockId;
-  if (!id || !board.data.epics) return undefined;
+  if (!id) return;
+  const parent = crossView(board)?.parents.get(id);
+  if (parent) {
+    const owner = epicOfCard(parent.board, parent.item);
+    if (owner)
+      return {
+        ...owner,
+        board: parent.board === board ? undefined : parent.edge.epic.board,
+        cross: parent.edge,
+        weights: parent.weights,
+      };
+  }
+  if (!board.data.epics) return;
   const { epics, memberOf } = epicIndex(board);
   const epicId = memberOf.get(id);
-  return epicId ? epics.get(epicId) : undefined;
+  return epicId ? epicOfCard(board, epics.get(epicId).item) : undefined;
 }
 
 /** The board's epics in file order (lanes, then the archive). */
 export function boardEpics(board: Board): ResolvedEpic[] {
   if (!board.data.epics) return [];
-  const { epics } = epicIndex(board);
   return placements(board)
-    .map((p) => p.item.data.blockId && epics.get(p.item.data.blockId))
+    .map((p) => epicOfCard(board, p.item))
     .filter((e): e is ResolvedEpic => !!e);
 }
 
@@ -139,7 +162,8 @@ function applyEpic(board: Board, action: EpicAction): Board {
 
 // Only a successful promotion or membership change may assign a new persistent ID.
 function assignEpic(board: Board, card: Item, action: (id: string) => EpicAction): Board {
-  if (board.data.epicsRaw !== undefined) return board;
+  if (board.data.epicsRaw !== undefined || crossView(board)?.claimed.has(card.data.blockId))
+    return board;
   const {
     board: next,
     ids: [id],

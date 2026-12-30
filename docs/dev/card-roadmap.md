@@ -109,10 +109,19 @@ Each step is a separate PR from `main`. Steps 1–3 need no new syntax in board 
 - [x] **7. Timers.** Per-card start/stop from the panel and the footer chip. Several timers may
       run at once (independent cards need no coordination, so this is also the simplest).
       Finished intervals go to card history.
-- [ ] **8. Relations across boards.** Built on `plugin.retainBoard` like linked lanes.
+- [x] **8. Relations across boards.** Select another board and a card, follow
+      the link in either direction and remove it from either side. The blocker
+      follows its own board's status and archive rules. See
+      [the shared note](board-format.md#links-between-boards) and
+      `crossBoardRelations.e2e.ts`. Branch `feature/cross-board-relations`
+      builds on PR #120 at 8c06627 and the shared core in cc14e19.
 - [ ] **9. Epics across boards.** Same mechanism as step 8.
 
 ## Decisions
+
+- 2026-12-30 — The owner chose one shared `Starlane/Card links.md` note and
+  preservation of cross-board references through transfers. Local records
+  keep their previous behavior. Store the path and the owning block ID together.
 
 - 2026-11-12 — Layout: variant A (header + footer) with chip popovers from variant C.
 - 2026-11-12 — Scaffold first, then one feature per PR, in the order above.

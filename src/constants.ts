@@ -53,3 +53,6 @@ export const RECOMMENDATION_PATH = 'Assistant/Recommendations.md';
 /** The planning tab and docked weekly pane have independent saved workspace leaves. */
 export const PLANNING_VIEW = 'kanban-starlane-planning';
 export const WEEK_VIEW = 'kanban-starlane-week';
+
+/** Shared across all boards, independent of the optional planning folder. */
+export const CARD_LINKS_PATH = 'Starlane/Card links.md';

@@ -1,4 +1,5 @@
 import update from 'immutability-helper';
+import type { TFile } from 'obsidian';
 import { Path } from 'src/dnd/types';
 import { Board, CardEvent, CardRelation, EpicColor, Item, Lane, LaneData } from 'src/model/types';
 import { setCardSize } from 'src/parsers/cardSize';
@@ -12,6 +13,7 @@ import { addLane, insertLane, sortLane, updateLane } from '../../packages/core/s
 import { menuMoveSlot } from '../../packages/core/src/movement';
 import { StateManager } from './StateManager';
 import { archiveSelection, enforceArchiveLimit } from './archive';
+import type { CrossMembership } from './cardEpics';
 import { addToEpic, markEpic, removeFromEpic, setEpicColor, unmarkEpic } from './cardEpics';
 import {
   historyTimestamp,
@@ -21,9 +23,11 @@ import {
   withFreeBlockId,
 } from './cardHistory';
 import { moveBoardCard } from './cardMovement';
+import type { ResolvedRelation } from './cardRelations';
 import { RelationKind, addRelation, removeRelation } from './cardRelations';
 import { setCardTimer } from './cardTimer';
 import { toggleCardDone } from './completion';
+import { crossView } from './crossBoardIndex';
 import { followLaneRename } from './linkedLanes';
 
 export interface BoardModifiers {
@@ -66,6 +70,21 @@ export interface BoardModifiers {
   duplicateEntity: (path: Path, id: string) => void;
   /** Relates `from` to `to` as `kind` (seen from `from`). */
   addRelation: (from: Item, kind: RelationKind, to: Item) => void;
+  retainBoard(file: TFile): Promise<StateManager>;
+  addCrossBoardRelation(
+    item: Item,
+    kind: RelationKind,
+    other: Item,
+    target: StateManager
+  ): Promise<void>;
+  removeCrossBoardRelation(item: Item, r: ResolvedRelation): Promise<void>;
+  joinExternalEpic(
+    owner: StateManager,
+    epic: Item,
+    target: StateManager,
+    member: Item
+  ): Promise<void>;
+  leaveExternalEpic(edge: CrossMembership): Promise<void>;
   /** Removes a stored relation; `owner` is the block id of the card that stores it. */
   removeRelation: (owner: string, relation: CardRelation) => void;
   /** Makes the card at `path` an epic; an epic has no size, so its size tag is removed. */
@@ -305,6 +324,15 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
       );
     },
 
+    retainBoard: (file) => view.plugin.retainBoard(file),
+    addCrossBoardRelation: (item, kind, other, target) =>
+      view.plugin.cardLinks.connect(stateManager, item, target, other, kind),
+    removeCrossBoardRelation: (item, r) =>
+      view.plugin.cardLinks.disconnect(stateManager, item, r.cross),
+    joinExternalEpic: (owner, epic, target, member) =>
+      view.plugin.cardLinks.connect(owner, epic, target, member),
+    leaveExternalEpic: (edge) => view.plugin.cardLinks.leave(edge),
+
     addRelation: (from: Item, kind: RelationKind, to: Item) => {
       editMetadata((boardData) => addRelation(boardData, from, kind, to));
     },
@@ -317,7 +345,7 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
       if (stateManager.hasError() || stateManager.loadingBoard) return;
       const board = stateManager.state;
       const live = board.children[path[0]]?.children[path[1]];
-      if (!matchesCardText(live, item)) return;
+      if (!matchesCardText(live, item) || crossView(board)?.claimed.has(live.data.blockId)) return;
       // Remove the size even when sizes are hidden. The two changes share one history diff.
       const text = setCardSize(live.data.titleRaw, null, stateManager.getSetting('size-tag'));
       if (text !== live.data.titleRaw) editText(path, live, text, { expectedEpic });

@@ -223,6 +223,32 @@ id, member → epic) is built once per board state. UI: `zones/epicChip.tsx` (me
 `zones/useBoardSelector.ts`. The epic card's content wrapper gets `item-epic` and the
 `--kanban-starlane__epic-color` variable (top band). `LaneSizeTotal` and the size chip skip epics.
 
+### Cross-board links
+
+The core modules `crossBoardCards.ts` and `crossBoardNote.ts` validate, update and
+encode [shared references](board-format.md#links-between-boards). They have no
+Obsidian dependency. The Obsidian adapter owns the following steps.
+
+1. The card picker holds a temporary `retainBoard` reference until the selection
+   completes or is cancelled. `boardModifiers` forwards both managers and the
+   selected card instances to `plugin/cardLinks.ts`.
+2. Check the exact current files, the selected instances and block IDs. Persist
+   any missing IDs before creating the link. A failed later write can leave
+   an assigned ID, never a link to an unconfirmed new ID. There is no atomic
+   transaction across the three notes.
+3. `CardLinkStore` compares the note identity and original Markdown in
+   `Vault.process`. `CardLinks` serializes changes and vault notifications.
+   `CardLinkBoards` retains one manager for each participating board, releasing
+   it when the file or the last reference disappears or the plugin unloads.
+   `state/crossBoardIndex.ts` projects both directions onto live board snapshots.
+   Updates notify subscribers without serializing derived data into a board.
+4. Classify a blocker or member using its own board's archive and Tasks rules.
+   Weight members using the epic owner's settings. A direct planning goal wins
+   over one inherited from the epic on another board.
+5. After both transfer writes, retarget the shared links before clearing the
+   transfer journal. Recovery repeats this step safely. Local references retain
+   their existing cleanup rules. The CLI and MCP do not edit the shared note.
+
 ## Quick action panel
 
 `components/Item/QuickActions.tsx`, setting `quick-actions` (fixed order `QUICK_ACTIONS` in

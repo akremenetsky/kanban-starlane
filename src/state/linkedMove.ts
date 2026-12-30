@@ -15,8 +15,9 @@ import { removeOwnSlot, resolveLaneSources } from '../../packages/core/src/linke
 import { linkedMenuLane, selectedMoveCard } from '../../packages/core/src/movement';
 import { hasSharedCardHistory } from '../../packages/core/src/transferHistory';
 import { StateManager } from './StateManager';
-import { prepareCardTransfer } from './cardHistory';
+import { placements, prepareCardTransfer, reservedBlockIds } from './cardHistory';
 import { maybeCompleteForMove } from './completion';
+import { crossView } from './crossBoardIndex';
 import { GetBoard, linkedBoards, readLinkedLanes } from './linkedLanes';
 
 export interface LinkedMoveTarget {
@@ -72,6 +73,54 @@ export function dropOwnSlot(board: Board, ownPath: Path): Board {
     : update(board, { data: { settings: { 'linked-lanes': { $set: next } } } });
 }
 
+// Match the IDs after allocation, before the journal records either revision.
+function transferLinks(
+  before: Board,
+  previous: Board,
+  inserted: Board,
+  sent: Item[],
+  ids: Map<string, string>
+): Board | undefined {
+  const links = crossView(before);
+  const target = crossView(previous);
+  const originals = new Map<string, string | null>();
+  for (const { item } of placements(before)) {
+    const id = item.data.blockId;
+    if (id) originals.set(id, originals.has(id) ? null : item.id);
+  }
+  const arrived = new Map(
+    inserted.children.flatMap((lane) => lane.children.map((i) => [i.id, i.data.blockId] as const))
+  );
+  const reserved =
+    links?.reserved.size || target?.reserved.size ? reservedBlockIds(previous) : undefined;
+  let epics = inserted.data.epics;
+  for (const item of sent) {
+    const old = item.data.blockId;
+    const next = arrived.get(item.id);
+    if (next && reserved) {
+      if (reserved.has(next)) return;
+      reserved.add(next);
+    }
+    const unique = old && originals.get(old) === item.id;
+    if (unique && next) ids.set(old, next);
+    if (!links?.reserved.has(old)) continue;
+    if (!unique || !next) return;
+    if (!links.owners.has(old)) continue;
+
+    // The remote members follow the card. Local claims stay scoped to the old board.
+    if (
+      before.data.epicsRaw !== undefined ||
+      inserted.data.epicsRaw !== undefined ||
+      !Object.prototype.hasOwnProperty.call(before.data.epics ?? {}, old)
+    )
+      return;
+    epics = { ...epics, [next]: { ...before.data.epics[old], cards: [] } };
+  }
+  return epics === inserted.data.epics
+    ? inserted
+    : { ...inserted, data: { ...inserted.data, epics } };
+}
+
 const pendingTransfers = new WeakSet<Nestable>();
 
 /** Commit the destination first, then remove only from the original source snapshot. */
@@ -125,7 +174,7 @@ export async function transferBetweenBoards(
   const resumeDestination = destination.deferMetadataRefresh();
   const journal = source.transferJournal;
   try {
-    const inserted = destination.prepareEdit(insert(previous));
+    let inserted = destination.prepareEdit(insert(previous));
     const arrived = inserted.children.some((lane) =>
       entity.type === DataTypes.Lane
         ? lane.id === entity.id
@@ -133,20 +182,19 @@ export async function transferBetweenBoards(
     );
     if (!arrived || inserted === previous) return interrupted();
     const ids = new Map<string, string>();
-    if (source.onTransfer) {
-      const arrivedCards = new Map(
-        inserted.children.flatMap((l) => l.children.map((i) => [i.id, i.data.blockId] as const))
-      );
-      // A duplicate ID, including one in the archive, cannot identify the owner.
-      const originals = [...before.children.flatMap((l) => l.children), ...before.data.archive];
-      const unique = new Map<string, string>();
-      for (const { id, data } of originals) {
-        if (data.blockId) unique.set(data.blockId, unique.has(data.blockId) ? null : id);
-      }
-      const sentIds = new Set(sent.map((item) => item.id));
-      for (const [old, id] of unique) {
-        const next = arrivedCards.get(id);
-        if (id && next && sentIds.has(id)) ids.set(old, next);
+    if (
+      source.onTransfer ||
+      crossView(before)?.reserved.size ||
+      crossView(previous)?.reserved.size
+    ) {
+      inserted = transferLinks(before, previous, inserted, sent, ids);
+      if (!inserted) {
+        new Notice(
+          t(
+            'Cannot move cards. Check card IDs and epic data on both boards to preserve cross-board links.'
+          )
+        );
+        return false;
       }
     }
     const remaining = source.prepareEdit(remove(before));
@@ -174,7 +222,7 @@ export async function transferBetweenBoards(
     source.setState(remaining, true, true);
     if (source.state === remaining) onApplied?.(source);
     if (source.state === before || !(await source.confirmSaved())) return interrupted();
-    if (ids.size) await source.onTransfer(destination.file.path, ids);
+    if (ids.size) await source.onTransfer?.(destination.file.path, ids);
     if (ticket) await journal.clear(ticket);
     return true;
   } catch {

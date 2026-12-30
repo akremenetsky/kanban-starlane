@@ -43,6 +43,7 @@ const chipOf = async (title: string, chip: string) =>
 async function pickMenuItem(title: string) {
   const item = await browser.$(`.menu-item-title=${title}`);
   await item.waitForDisplayed();
+  await item.waitForStable();
   await item.click();
 }
 

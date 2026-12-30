@@ -6,6 +6,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 ## Unreleased
 
 ### Added
+- Link cards on different boards and open either card from the relation. Blocked indicators follow completion on the blocking card's board.
 - Archive or restore a single card through CLI and MCP. Restoration keeps its checkbox and links, even in a completing list. The tools refuse changes that would trim other archived cards.
 - Edit an ordinary card's text through CLI or MCP. The command checks the original title and board revision, keeps the checkbox and records the author in History when enabled.
 - Create an open card at the top of a list through CLI or MCP and see the recorded author in History.

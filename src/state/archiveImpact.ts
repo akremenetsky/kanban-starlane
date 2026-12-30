@@ -20,8 +20,8 @@ export function archiveImpact(board: Board) {
       const relations = resolveRelations(board, item);
       // Show how many cards gain a blocked indicator, even if several blockers return.
       if (
-        relations.some((r) => isActiveBlocker({ ...r, separateArchive: true })) &&
-        !relations.some((r) => isActiveBlocker({ ...r, separateArchive: false }))
+        relations.some((r) => !r.otherBoard && isActiveBlocker({ ...r, separateArchive: true })) &&
+        !relations.some((r) => isActiveBlocker(r.otherBoard ? r : { ...r, separateArchive: false }))
       )
         result.blocked++;
     }

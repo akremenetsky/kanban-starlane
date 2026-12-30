@@ -16,6 +16,7 @@ import {
   withFreeBlockId as freeId,
   prepareCardTransfer as prepareTransfer,
 } from '../../packages/core/src/transferHistory';
+import { crossView } from './crossBoardIndex';
 
 export { EDIT_MERGE_MS } from '../../packages/core/src/history';
 
@@ -62,7 +63,9 @@ export function usedBlockIds(board: Board) {
  */
 export function reservedBlockIds(board: Board): Set<string> {
   const { history, relations, epics } = board.data;
-  return reserveIds(usedBlockIds(board), history, relations, epics);
+  const ids = reserveIds(usedBlockIds(board), history, relations, epics);
+  crossView(board)?.reserved.forEach((id) => ids.add(id));
+  return ids;
 }
 
 /** A block id not in `used` (see `reservedBlockIds`); it is added to `used`. */

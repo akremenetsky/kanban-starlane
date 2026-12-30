@@ -505,7 +505,10 @@ export class PlanningStore implements PlanCardAccess {
     const direct = this.data.links.find((l) => same(l.card, card));
     const link =
       direct ??
-      (epic && this.data.links.find((l) => l.card.board === board && l.card.blockId === epic.id));
+      (epic &&
+        this.data.links.find(
+          (l) => l.card.board === (epic.board ?? board) && l.card.blockId === epic.id
+        ));
     return {
       focus: this.week.outcomes.some((o) => o.cards.some((c) => same(c, card))),
       goal: this.data.goals.find((g) => g.id === link?.goalId)?.outcome,

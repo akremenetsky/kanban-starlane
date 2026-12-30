@@ -1,17 +1,23 @@
 import { Menu } from 'obsidian';
-import { useContext, useEffect, useState } from 'preact/compat';
+import { useContext } from 'preact/compat';
 import { Icon } from 'src/components/Icon/Icon';
-import { plainCardTitle, revealCard } from 'src/components/Item/cardPicker';
+import {
+  boardLabel,
+  plainCardTitle,
+  revealCard,
+  revealExternalCard,
+} from 'src/components/Item/cardPicker';
 import { KanbanContext } from 'src/components/context';
 import { c } from 'src/components/helpers';
 import { t } from 'src/lang/helpers';
-import { Board, Item } from 'src/model/types';
+import { Item } from 'src/model/types';
 import { StateManager } from 'src/state/StateManager';
 import { BoardModifiers } from 'src/state/boardModifiers';
 import { ResolvedRelation, isActiveBlocker, resolveRelations } from 'src/state/cardRelations';
 
 import { addRelationItems, relationLabel } from '../relationActions';
 import { ChipSource } from './chips';
+import { useBoardSelector } from './useBoardSelector';
 
 function sameRelations(a: ResolvedRelation[], b: ResolvedRelation[]) {
   return (
@@ -19,6 +25,8 @@ function sameRelations(a: ResolvedRelation[], b: ResolvedRelation[]) {
     a.every(
       (r, i) =>
         r.relation === b[i].relation &&
+        r.cross === b[i].cross &&
+        r.otherBoard === b[i].otherBoard &&
         r.outgoing === b[i].outgoing &&
         r.other === b[i].other &&
         r.doneMarks === b[i].doneMarks &&
@@ -28,27 +36,9 @@ function sameRelations(a: ResolvedRelation[], b: ResolvedRelation[]) {
   );
 }
 
-/**
- * The card's relations, kept up to date with the whole board: a relation added on another
- * card, or a blocker checked, changes this card's chips although this card did not change.
- */
-function useCardRelations(stateManager: StateManager, item: Item): ResolvedRelation[] {
-  const [relations, setRelations] = useState(() => resolveRelations(stateManager.state, item));
-
-  useEffect(() => {
-    const receiver = (board: Board) =>
-      setRelations((prev) => {
-        const next = resolveRelations(board, item);
-        return sameRelations(prev, next) ? prev : next;
-      });
-    stateManager.stateReceivers.push(receiver);
-    receiver(stateManager.state);
-    return () => {
-      stateManager.stateReceivers.remove(receiver);
-    };
-  }, [stateManager, item]);
-
-  return relations;
+function relationTitle({ otherBoard, other }: ResolvedRelation) {
+  const title = plainCardTitle(other);
+  return otherBoard ? `${boardLabel(otherBoard)} · ${title}` : title;
 }
 
 interface RelationsPopoverProps {
@@ -82,7 +72,7 @@ function RelationsPopover({
           <div className={c('relations-label')}>{label}</div>
           {list.map((r) => (
             <div
-              key={`${r.owner}:${r.relation.type}:${r.relation.card}`}
+              key={`${r.otherBoard ?? ''}:${r.owner}:${r.relation.type}:${r.relation.card}`}
               className={c('relation')}
               data-blocking={isActiveBlocker(r) || undefined}
             >
@@ -92,17 +82,21 @@ function RelationsPopover({
                 disabled={r.archived}
                 onClick={() => {
                   close();
-                  revealCard(container, r.other);
+                  if (r.otherBoard) void revealExternalCard(stateManager, r.otherBoard, r.other);
+                  else revealCard(container, r.other);
                 }}
               >
-                {plainCardTitle(r.other)}
+                {relationTitle(r)}
               </button>
               {r.archived && <span className={c('relation-note')}>{t('in archive')}</span>}
               <button
                 type="button"
                 className={`${c('relation-remove')} clickable-icon`}
                 aria-label={t('Remove relation')}
-                onClick={() => boardModifiers.removeRelation(r.owner, r.relation)}
+                onClick={() => {
+                  if (r.cross) void boardModifiers.removeCrossBoardRelation(item, r);
+                  else boardModifiers.removeRelation(r.owner, r.relation);
+                }}
               >
                 <Icon name="lucide-x" />
               </button>
@@ -135,7 +129,11 @@ function RelationsPopover({
 export const useRelationChips: ChipSource = (item, stateManager) => {
   const show = stateManager.useSetting('show-card-relations');
   const { boardModifiers, view } = useContext(KanbanContext);
-  const relations = useCardRelations(stateManager, item);
+  const relations = useBoardSelector(
+    stateManager,
+    (board) => resolveRelations(board, item),
+    sameRelations
+  );
 
   if (!show || !relations.length) return [];
 
@@ -171,7 +169,7 @@ export const useRelationChips: ChipSource = (item, stateManager) => {
       icon: 'lucide-lock',
       label: t('Blocked'),
       tone: 'danger',
-      tooltip: `${t('Blocked by')}: ${blockers.map((r) => plainCardTitle(r.other)).join(', ')}`,
+      tooltip: `${t('Blocked by')}: ${blockers.map(relationTitle).join(', ')}`,
       popover,
     });
   }
