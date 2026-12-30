@@ -112,6 +112,7 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Creation and copies | Merged #111, ce865c2. Share insertion order and duplication in core. Check pasted block IDs against live, archived and reserved identities even with history off. | Obsidian parses new content and provides instance IDs. |
 | Standalone move | Merged #116, fa4928f. CLI and MCP bind approval, replay and operator recovery to a same-board destination. Test preserved Markdown and epic membership after reload. | Status-changing moves, linked ordering, custom marks and recurrence require the plugin. See [local commands](standalone.md#move-one-card). |
 | Desktop upgrade and parity | Merged #118, 5f5414d. Minimum and pinned desktop builds preserved settings, Markdown and history across a local 0.4.0 upgrade. CLI move replayed through MCP retained attribution after a desktop edit. See [upgrade rehearsal](testing.md#desktop-upgrade-rehearsal). | Mobile and published artifact verification remain open. |
+| Desktop list test readiness | Local branch `fix/desktop-list-ci` on 7abb580. PR #120 failed 2 of 114 desktop specs. Wait for a stable insertion menu and the new list count before resolving the editor. Keep the forbidden lane visible and verify a real drag starts before testing refusal. Both affected specs passed on 1.8.7 and 1.16.2. | The PR still needs the local test fix. |
 | Fast time entry | Merged #119, d8fea16. All three CI checks passed. Reproduced trailing digits from #114 and #117 CI locally on both desktop versions. Wait for editor focus and the active query in tagDates.e2e.ts before simulating pending input. | Keep the pending input cases when changing editor suggestions. |
 | Creation actions | Merged #112, 4ce2d7a. Check the live ID before duplicating or inserting next to a rendered card. cardCreation.e2e.ts reproduced three cards from a repeated action. | Copy placement stays before the original. |
 | Split identity | Merged #113, c7c59eb. The first line edits the live card. Additional lines create open cards. Verify custom marks, history, relations and epic membership after a reload, with and without history. | No new standalone command. |
@@ -124,14 +125,20 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Card relations and epics | PR #120, f6a6ad7 on 4e5e89e. Core resolves both sides, checks for blocking cycles, edits epic membership and counts progress. On 1.16.2 both stale pickers linked to replacement cards before the fix. 107 Node tests, 631 Vitest tests, docs and all 57 pinned desktop specs passed. On 1.8.7 and 1.16.2, `cardRelations.e2e.ts` and `cardEpics.e2e.ts` passed with changed IDs, archive moves and concurrent membership. Tasks 8.4.0 status changes updated blockers and epic progress on both versions. | Keep blocking cycles editable and existing file syntax. New standalone commands remain out of scope. |
 | History matching and recording | PR #120, 92d2a1c on f6a6ad7. Core matches instances before block IDs across active and archived cards. `historyIdentity.test.ts` reproduced a rebuilt card losing its ID to a new occurrence and a failed first edit for `^constructor`. 117 Node tests, 636 Vitest tests, docs and all 57 pinned desktop specs passed. Obsidian 1.8.7 and 1.16.2 passed history, creation and cross-board history tests plus three Tasks 8.4.0 integration specs each. | Keep time and ID generation injectable. Existing ambiguous IDs retain the previous tie breaks. No new commands or Markdown syntax. |
 | Timer actions | PR #120, 7abb580 on 92d2a1c. Reproduced an old menu stopping a restarted session on 1.16.2. Core now checks the selected event, card identity and timestamp before writing. 124 Node tests, 642 Vitest tests, docs and all 57 pinned desktop specs passed. Obsidian 1.8.7 and 1.16.2 passed `cardTimers.e2e.ts`, `timerReport.e2e.ts` and `cardEditing.e2e.ts`, including linked ownership and independent timers after reload. | The event reference is local to the loaded board. Reopen the menu after a reload. No standalone command or format change. |
-| Cross-board history | Local branch `refactor/core-transfer-history` on [PR #120](https://github.com/akremenetsky/kanban-starlane/pull/120), 7abb580. Reproduced duplicate IDs on a list drag with history off and a transfer sharing events with an archived card. Core reserves incoming IDs together and carries history for card and list moves. 132 Node tests, 649 Vitest tests, docs and all 58 pinned desktop specs passed. On Obsidian 1.8.7 and 1.16.2, verified an unchanged pair of files after a warning, timer continuity, linked menus, drag, interrupted transfers and both Tasks 8.4.0 integration specs. | The owner chose to block a move when a selected source ID shares events with another card, including the archive. Disabled or unreadable destination history still cannot receive events. No standalone transfer. |
+| Cross-board history | Local branch `refactor/core-transfer-history`, 2d8a9ae on [PR #120](https://github.com/akremenetsky/kanban-starlane/pull/120), 7abb580. Reproduced duplicate IDs on a list drag with history off and a transfer sharing events with an archived card. Core reserves incoming IDs together and carries history for card and list moves. 132 Node tests, 649 Vitest tests, docs and all 58 pinned desktop specs passed. On Obsidian 1.8.7 and 1.16.2, verified an unchanged pair of files after a warning, timer continuity, linked menus, drag, interrupted transfers and both Tasks 8.4.0 integration specs. | The owner chose to block a move when a selected source ID shares events with another card, including the archive. Disabled or unreadable destination history still cannot receive events. No standalone transfer. |
+| Linked list ordering | Local branch `refactor/core-linked-order` on 2d8a9ae includes the desktop test fixes. Core merges slots and references, follows renames, plans drops against loaded boards and checks the resulting order. On 1.8.7 and 1.16.2 deleting a card during a drag previously moved its neighbor. Verify the card and links before applying a gesture once. 145 Node tests, 655 Vitest tests, docs and all 58 pinned desktop specs passed. After extracting slot removal and order updates, reran eight relevant specs on both versions plus linked lists and two integration specs with Tasks 8.4.0 on both. | Keep loaded board access, Tasks, persistence and recovery in the host. A refresh that replaces the selection requires another drag. |
 
-**Next engineering action:** check CI on #120 and review the local transfer commit.
-Continue section 1 with ordering of linked lists. Extract the merge and drop rules
-from `src/state/linkedLanes.ts` and `src/state/linkedDrop.ts`. Verify local slots,
-linked references, archived and reserved IDs, unavailable sources, repeated drops
-and changes to membership during a drag. Keep access to loaded boards, task
-completion, saves and recovery in the plugin. Review approval and retry
+**Next engineering action:** PR #120 remains open at 7abb580 with two failed
+desktop tests. The isolated fix is a83bf19 on `fix/desktop-list-ci`. It passed
+`npm run check` and both specs on both versions in a separate worktree. Automatic
+review declined the remote update. Get explicit owner authorization before pushing.
+The local linked list branch includes both fixes and a separate regression test.
+
+Continue section 1 with status changes and replacement of the original occurrence.
+Review `toggleCardDone` in `src/components/Item/cardActions.ts` and `afterEdit` in
+`src/state/boardModifiers.ts`. Move replacement and automatic routing rules into core.
+Verify stale actions, custom marks, linked ownership, daily repeats and timestamps
+against the standalone path. Keep the Tasks integration in the plugin. Review approval and retry
 requirements before exposing additional operations through CLI or MCP.
 Keep standalone multi-file changes disabled.
 Real delivery and scheduled job checks remain separate and require explicit authorization.
@@ -208,6 +215,8 @@ Do not replay the separate UI worktrees. The combined code is in Git.
       in the plugin and protect restarted sessions against stale menu actions.
 - [x] Share block ID reservations and cross-board history for card and list transfers.
       Stop before either write when a selected source ID has multiple owners and events.
+- [x] Share linked list merging, slot updates and drop planning. Preserve unavailable
+      sources, reserve IDs per file and reject stale selections and repeated gestures.
 - [ ] Move remaining board mutations and history generation behind shared operations.
       Use existing plugin integration adapters for host-specific capabilities.
 

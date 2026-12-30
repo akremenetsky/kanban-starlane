@@ -91,13 +91,19 @@ A lane can show the cards of lanes on other boards (`linked-lanes` setting, see
   ignoring events of its own pending writes. When a view opens the file
   it attaches to the same manager, re-parses the view's data and takes over saving. One
   manager per file still holds, so a board edited from two places cannot diverge.
-- **State** (`state/linkedLanes.ts`): `mergeLane` builds a lane's combined card list from
-  own cards, linked lanes and the stored `order`; `laneEntries` does it for a lane of a board.
-- **Drops** (`state/linkedDrop.ts`, `view/linkedDrop.ts`): the DnD engine reports positions
-  in combined lists. `planLinkedDrop` turns a drop into a move inside the card's own file,
-  new `order`s and the block ids needed to remember positions; the view layer applies it
-  with the usual completion rules. `getLinkedDropFilter` (via the engine's
-  `getDropFilter`) keeps a linked card from targeting lanes that do not show its board.
+- **Order.** `state/linkedLanes.ts` takes a snapshot of each available source for
+  the requested lanes. Core `linkedLanes.ts` resolves file and heading pairs, merges
+  own slots and linked references in file order, and follows renames. It also
+  removes a departing own card's slot during a transfer or its recovery.
+- **Drops.** Core `linkedDrop.ts` converts visible positions to owning file paths.
+  It simulates the move and checks that the proposed order can reproduce the drop.
+  The host supplies reserved IDs and an allocator per file. An unavailable source
+  leaves the saved order intact. `state/linkedDrop.ts` applies IDs by runtime
+  identity after Tasks has resolved any new occurrence.
+- **Drag lifetime.** `view/linkedDrop.ts` limits targets to lanes showing the card's
+  board. It captures the card object, owner path and link settings at drag start.
+  Each drop consumes this selection once and rechecks it after the animation,
+  before any completion rules, order changes or writes.
 - **UI** (`components/linkedLanes.tsx`): `useLinkedBoards` retains the linked boards of the
   open board and provides `LinkedLanesContext`. A linked card is rendered inside
   `LinkedBoardProvider` (its board's `stateManager`/`boardModifiers`) and an

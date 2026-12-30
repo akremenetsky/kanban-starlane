@@ -5,7 +5,7 @@
  */
 import { TFile } from 'obsidian';
 import { Entity, Path } from 'src/dnd/types';
-import { DataTypes, Item } from 'src/model/types';
+import { DataTypes, Item, LinkedLanes } from 'src/model/types';
 import type KanbanPlugin from 'src/plugin/KanbanPlugin';
 import { getBoardColor } from 'src/shared/colors';
 import { StateManager } from 'src/state/StateManager';
@@ -36,17 +36,37 @@ function stateManagerOf(plugin: KanbanPlugin, entity: Entity) {
   return view ? plugin.stateManagers.get(view.file) : undefined;
 }
 
+// Drag completion runs after the drop animation. The same slot may already hold a different card.
+const origins = new WeakMap<Entity, { item: Item; file: string | null; links?: LinkedLanes }>();
+
+function ready(manager: StateManager | undefined): manager is StateManager {
+  return !!manager?.state && !manager.loadingBoard && !manager.hasError();
+}
+
 /** Cards of linked boards may only be dropped into lanes that show a lane of their board. */
 export function getLinkedDropFilter(plugin: KanbanPlugin, dragEntity: Entity) {
   if (dragEntity.getData().type !== DataTypes.Item) return null;
 
   const stateManager = stateManagerOf(plugin, dragEntity);
-  if (!stateManager?.state) return null;
+  origins.delete(dragEntity);
+  if (!ready(stateManager)) return null;
 
   const getBoard = boardGetter(plugin, stateManager);
   const board = stateManager.state;
   const resolved = resolveDisplayPath(board, dragEntity.getPath(), getBoard);
-  if (!resolved?.file) return null;
+  if (!resolved) return null;
+  const owner = resolved.file ? stateManagerByPath(plugin, resolved.file) : stateManager;
+  if (!ready(owner)) return null;
+  const [lane, index] = resolved.path;
+  const item = owner.state.children[lane]?.children[index];
+  const rendered = getEntityData(dragEntity.getData());
+  if (!item || item.id !== rendered.id || item.data !== rendered.data) return null;
+  origins.set(dragEntity, {
+    item,
+    file: resolved.file,
+    links: board.data.settings['linked-lanes'],
+  });
+  if (!resolved.file) return null;
 
   const linked = readLinkedLanes(board.data.settings);
   const allowed = new Set<number>();
@@ -78,11 +98,21 @@ export function handleLinkedDrop(
 
   const dragStateManager = stateManagerOf(plugin, dragEntity);
   const dropStateManager = stateManagerOf(plugin, dropEntity);
-  if (!dragStateManager || !dropStateManager) return null;
+  const origin = origins.get(dragEntity);
+  origins.delete(dragEntity);
+  if (!origin || !ready(dragStateManager) || !ready(dropStateManager)) return 'handled';
+  if (origin.links !== dragStateManager.state.data.settings['linked-lanes']) return 'handled';
 
   const dragGetBoard = boardGetter(plugin, dragStateManager);
   const dropGetBoard = boardGetter(plugin, dropStateManager);
   const dragPath = dragEntity.getPath();
+  const resolved = resolveDisplayPath(dragStateManager.state, dragPath, dragGetBoard);
+  if (!resolved || resolved.file !== origin.file) return 'handled';
+  const owner = resolved.file ? stateManagerByPath(plugin, resolved.file) : dragStateManager;
+  const [lane, index] = resolved.path;
+  // A Markdown reload can reuse a runtime ID for the replacement at the same position.
+  if (!ready(owner) || owner.state.children[lane]?.children[index] !== origin.item)
+    return 'handled';
   const dragMixed = isMixedLane(dragStateManager.state, dragPath[0], dragGetBoard);
   const dropMixed = isMixedLane(dropStateManager.state, dropPath[0], dropGetBoard);
   if (!dragMixed && !dropMixed) return null;
@@ -94,20 +124,19 @@ export function handleLinkedDrop(
   }
 
   // Between two boards: only own cards travel, and only their own-board positions matter.
-  const resolved = dragMixed
-    ? resolveDisplayPath(dragStateManager.state, dragPath, dragGetBoard)
-    : { file: null, path: dragPath };
-  if (!resolved || resolved.file !== null) return 'handled';
-
-  return {
-    dragPath: resolved.path,
-    dropPath: dropMixed ? toOwnSlot(dropStateManager.state, dropPath, dropGetBoard) : dropPath,
-  };
+  if (resolved.file !== null) return 'handled';
+  const slot = dropMixed ? toOwnSlot(dropStateManager.state, dropPath, dropGetBoard) : dropPath;
+  return slot ? { dragPath: resolved.path, dropPath: slot } : 'handled';
 }
 
 function applyPlan(plugin: KanbanPlugin, stateManager: StateManager, plan: LinkedDropPlan) {
   const idsByFile = new Map<string, LinkedDropPlan['blockIds']>();
   plan.blockIds.forEach((b) => idsByFile.set(b.file, [...(idsByFile.get(b.file) ?? []), b]));
+
+  // Do not save slots for IDs whose owners are still loading an external revision.
+  for (const file of idsByFile.keys()) {
+    if (!ready(stateManagerByPath(plugin, file))) return;
+  }
 
   if (plan.move) {
     const { file, from, to } = plan.move;

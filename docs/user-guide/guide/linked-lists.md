@@ -40,6 +40,8 @@ archive it, drag it — changes that board's file, even when that board is not o
   may disappear from your overview if its new list is not linked here.
 - **Dragging.** A linked card can go to any list that shows the same board, and it moves to
   the matching list there. Lists that do not show its board don't accept it.
+  If a refresh replaces the card or changes the links while you drag, the move
+  stops. Check the updated lists and drag the card again if needed.
 - **Order.** Put cards of all boards in any order. The other board only changes when its own
   cards change order among themselves or move to another list.
 - **Sending your own card away.** In a list that shows another board, the menu of your own

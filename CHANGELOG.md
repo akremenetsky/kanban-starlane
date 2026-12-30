@@ -41,6 +41,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ### Fixed
+- A drag that loses its card during a board refresh now stops before moving the neighboring card. Linked lists also avoid assigning IDs already used by archived cards, history, relations or epics.
 - Moving a list between boards now gives its cards distinct block IDs even with history off. If a card shares history with another card on the source board, the move stops with a warning before either file changes.
 - An old timer menu can no longer stop a restarted timer or start a new session after another pane already finished it. The plugin ignores timer actions while it loads a new version of the board.
 - Recurring tasks keep separate histories when Tasks rebuilds a card and the next occurrence needs a new ID.

@@ -127,6 +127,18 @@ A menu left open through a stop and restart could stop the newer session.
 actions during a pending file load and invalid timestamps. Existing malformed
 history entries remain visible to reporting as incomplete evidence.
 
+## Resolved linked drags
+
+Deleting the selected card in Markdown during a drag could move its neighbor when
+the pointer was released. A reload can reuse a runtime ID at the old position.
+`linkedLanes.e2e.ts` reproduces this on both desktop versions and checks both files.
+`linkedDrag.test.ts` also covers a changed target link and a repeated drop.
+When a refresh invalidates the selection, start a fresh drag.
+
+A generated position ID could belong to an archived card or a stored reference.
+`linkedDrop.test.ts` forces these collisions and checks the assignment when a
+recurring task adds a successor during a move.
+
 ## Resolved history ID collisions
 
 A list moved to another board could keep duplicate IDs with recording disabled or

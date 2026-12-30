@@ -122,6 +122,7 @@ describe('list editing', () => {
       .click();
     const menu = browser.$('.menu-item-title=Insert list before');
     await menu.waitForDisplayed();
+    await menu.waitForStable();
     await menu.click();
     await expectEventually(() => browser.$$(cls('lane')).length, 8);
     const selector = cls('lane-title') + ' .cm-content';
@@ -151,7 +152,10 @@ describe('list editing', () => {
         .click();
       const menu = browser.$('.menu-item-title=Insert list ' + side);
       await menu.waitForDisplayed();
+      await menu.waitForStable();
       await menu.click();
+      // Resolve the lane by index only once the new list has displaced the old one.
+      await expectEventually(() => browser.$$(cls('lane')).length, side === 'before' ? 4 : 5);
       const input = lane(side === 'before' ? 0 : 2).$(cls('lane-title') + ' .cm-content');
       await input.waitForDisplayed();
       await browser.waitUntil(() => input.isFocused());

@@ -30,25 +30,11 @@ export interface LaneData {
   sorted?: LaneSort | string;
 }
 
-/** A lane of another board whose cards are shown in one of this board's lanes. */
-export interface LinkedLaneSource {
-  /** Vault path of the other board. */
-  file: string;
-  /** Title of the lane on that board (without the WIP limit). */
-  lane: string;
-}
-
-/**
- * Stored per own lane (keyed by its title) in the `linked-lanes` setting.
- * `order` is the combined card order: `self` stands for the next own card (in file order),
- * `<path>#^<blockId>` for a specific card of a linked board.
- */
-export interface LinkedLane {
-  sources: LinkedLaneSource[];
-  order?: string[];
-}
-
-export type LinkedLanes = Record<string, LinkedLane>;
+export type {
+  LinkedLane,
+  LinkedLaneSource,
+  LinkedLanes,
+} from '../../packages/core/src/linkedLanes';
 
 export interface DataKey {
   metadataKey: string;

@@ -10,12 +10,13 @@ import { getEntityFromPath, insertEntity, removeEntity } from 'src/dnd/util/data
 import { t } from 'src/lang/helpers';
 import { Board, DataTypes, Item, Lane } from 'src/model/types';
 
+import { removeOwnSlot } from '../../packages/core/src/linkedLanes';
 import { hasSharedCardHistory } from '../../packages/core/src/transferHistory';
 import { StateManager } from './StateManager';
 import { prepareCardTransfer } from './cardHistory';
 import { maybeCompleteForMove } from './completion';
 import { resolveDisplayPath } from './linkedDrop';
-import { GetBoard, SELF_TOKEN, readLinkedLanes, resolveLaneSources } from './linkedLanes';
+import { GetBoard, readLinkedLanes, resolveLaneSources } from './linkedLanes';
 
 export interface LinkedMoveTarget {
   file: string;
@@ -68,25 +69,11 @@ export function dropOwnSlot(board: Board, ownPath: Path): Board {
   const [laneIndex, ownIndex] = ownPath;
   const title = board.children[laneIndex]?.data.title;
   const linked = readLinkedLanes(board.data.settings);
-  const order = linked[title]?.order;
-  if (!order) return board;
-
-  let seen = 0;
-  const slot = order.findIndex((token) => token === SELF_TOKEN && seen++ === ownIndex);
-  if (slot < 0) return board;
-
-  return update(board, {
-    data: {
-      settings: {
-        'linked-lanes': {
-          $set: {
-            ...linked,
-            [title]: { ...linked[title], order: order.filter((_, i) => i !== slot) },
-          },
-        },
-      },
-    },
-  });
+  if (title === undefined) return board;
+  const next = removeOwnSlot(linked, title, ownIndex);
+  return next === linked
+    ? board
+    : update(board, { data: { settings: { 'linked-lanes': { $set: next } } } });
 }
 
 const pendingTransfers = new WeakSet<Nestable>();
