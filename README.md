@@ -4,69 +4,80 @@
 [![Obsidian](https://img.shields.io/badge/Obsidian-%E2%89%A51.8.7-7C3AED)](https://obsidian.md)
 [![BRAT](https://img.shields.io/badge/install%20with-BRAT-8b5cf6)](https://github.com/TfTHacker/obsidian42-brat)
 
-Kanban boards for [Obsidian](https://obsidian.md), stored as plain markdown notes.
+**Kanban boards for [Obsidian](https://obsidian.md), stored as Markdown notes.** Keep a board
+for each project and bring work from several boards into one view. Lists are headings and
+cards are checkbox tasks, so you can still read and edit your work without the plugin.
 
-Kanban Starlane turns a note into a board: lists are headings and cards are task-list items, so
-the note stays readable and editable without the plugin. Cards carry dates, tags and links to
-other notes, move between lists and boards by drag and drop, and keep a history of what happened
-to them. One list can also show the cards of lists on other boards, so you can keep a board per
-area and still see all your work in one place.
+**In preview** — plan your week and day with the same cards, on your own or with an
+AI assistant such as Hermes Agent or OpenClaw.
 
-Documentation: [akremenetsky.github.io/kanban-starlane](https://akremenetsky.github.io/kanban-starlane/)
+[Install](#installation) · [User guide](https://akremenetsky.github.io/kanban-starlane/) ·
+[Planning preview](#planning-preview) · [AI assistants](#optional-ai-assistants) · [Changelog](CHANGELOG.md)
 
-![A Kanban board in Obsidian](docs/user-guide/assets/home-board-overview-3.png)
+![Atlas launch board in Obsidian with an Offline maps epic, a blocked card and three weekly outcomes in the sidebar](docs/user-guide/assets/atlas-launch-week.png)
 
-## Features
+*Atlas launch, shown in the [development build](CHANGELOG.md#unreleased). Two of the four
+tasks for “Make maps work offline” are done. The weekly plan on the right updates as you work.*
 
-- **[Three views](https://akremenetsky.github.io/kanban-starlane/guide/views/)** of the same note: board, table and list.
-- **[Cards and lists](https://akremenetsky.github.io/kanban-starlane/guide/cards-and-lists/)**: edit cards in place,
-  embed images, turn a card into a note, search the board, drag cards between lists and boards.
-- **[Linked lists](https://akremenetsky.github.io/kanban-starlane/guide/linked-lists/)**: a list also shows the cards of
-  lists on other boards; each board's cards carry its color, and changes go to that board's file.
-- **[Dates and times](https://akremenetsky.github.io/kanban-starlane/guide/dates-and-times/)** on cards, shown as dates or
-  relative ("in 3 days").
-- **[Tags](https://akremenetsky.github.io/kanban-starlane/guide/tags/)** with their own colors.
-- **[WIP limits](https://akremenetsky.github.io/kanban-starlane/guide/cards-and-lists/#wip-limits)** per list.
-- **[Card history](https://akremenetsky.github.io/kanban-starlane/guide/card-history/)**: when a card was created, edited,
-  moved, checked or archived, even across boards.
-- **[Archive](https://akremenetsky.github.io/kanban-starlane/guide/archive/)** for finished cards.
-- **[Linked page metadata](https://akremenetsky.github.io/kanban-starlane/guide/linked-page-metadata/)**: a card linking
-  to a note shows that note's properties, and
-  [Tasks and Dataview fields](https://akremenetsky.github.io/kanban-starlane/settings/inline-metadata/) on the card
-  are shown too.
-- **[Settings](https://akremenetsky.github.io/kanban-starlane/settings/)** set globally or overridden per board.
+## What you can do in [0.4.0](https://github.com/akremenetsky/kanban-starlane/releases/tag/0.4.0)
+
+- **See what needs attention.** Use [linked lists](https://akremenetsky.github.io/kanban-starlane/guide/linked-lists/)
+  to bring the “In progress” lists from several projects together. Edit a card there and the change
+  goes back to its original board.
+- **Track a feature from start to finish.** Group cards on a board into an
+  [epic](https://akremenetsky.github.io/kanban-starlane/guide/cards-and-lists/#epics),
+  mark [dependencies](https://akremenetsky.github.io/kanban-starlane/guide/cards-and-lists/#card-relations)
+  and follow progress by card count or size.
+- **Choose a view.** Drag cards on a board, sort them in a table, or scan tasks as a list.
+  All [three views](https://akremenetsky.github.io/kanban-starlane/guide/views/) use the same note.
+- **Keep context on the card.** Show [linked note properties](https://akremenetsky.github.io/kanban-starlane/guide/linked-page-metadata/)
+  and [Tasks or Dataview fields](https://akremenetsky.github.io/kanban-starlane/settings/inline-metadata/).
+  Open [card history](https://akremenetsky.github.io/kanban-starlane/guide/card-history/) to see what changed.
+
+## Planning preview
+
+The features below are [unreleased](CHANGELOG.md#unreleased). In a development build,
+run **Open planning**. Pick an outcome for the week, select cards from your boards and
+choose **Pin week**. Check off a card in the sidebar and its original board updates too.
+
+Use **Today** to choose what fits, then **Review** to compare your morning plan with work
+that came in later. You can also track measurable goals, time a card, and link dependencies
+or group cards into epics across boards. Planning works without an AI assistant.
+
+[Plan your first week](docs/user-guide/guide/planning.md#start-with-one-outcome) ·
+[Card timers](docs/user-guide/guide/cards-and-lists.md#card-timers) ·
+[Cross-board links](docs/user-guide/guide/cards-and-lists.md#card-relations)
+
+### Optional AI assistants
+
+In the preview, **Set up a secretary** prepares instructions for **Hermes Agent**,
+**OpenClaw** or another AI assistant. Copy them into a private chat and start with a
+summary you choose to share. The wizard sends nothing and grants no access. Configure
+file permissions, schedules and notification delivery separately in your agent.
+
+[Assistant setup](docs/user-guide/guide/secretary.md) · [Agent kit](agent-kit/README.md)
+
+The experimental [CLI and MCP server](docs/dev/standalone.md) are separate builds for
+working with ordinary cards. Use them on an isolated copy with Obsidian closed.
 
 ## Installation
 
-- **Community plugins** (recommended): in Obsidian open _Settings → Community plugins → Browse_,
-  search for _Kanban Starlane_, install and enable it
-  ([plugin page](https://community.obsidian.md/plugins/kanban-starlane)).
-- **BRAT**: install [Obsidian42 - BRAT](https://github.com/TfTHacker/obsidian42-brat) and add
-  this repository as a beta plugin.
-- **Manually**: download `main.js`, `manifest.json` and `styles.css` from the latest release into
-  `<your vault>/.obsidian/plugins/kanban-starlane/`, then enable _Kanban Starlane_ in
-  _Settings → Community plugins_.
+1. In Obsidian 1.8.7 or newer, open **Settings → Community plugins → Browse**.
+2. Search for [Kanban Starlane](https://community.obsidian.md/plugins/kanban-starlane),
+   then choose **Install** and **Enable**.
+3. Right-click a folder and choose **New Kanban board**. Add lists such as *Up next*,
+   *In progress* and *Done*, then drag your first card between them.
 
-Requires Obsidian 1.8.7 or newer.
+[BRAT and manual installation](https://akremenetsky.github.io/kanban-starlane/getting-started/installation/) ·
+[Board settings](https://akremenetsky.github.io/kanban-starlane/settings/)
 
 ## Coming from the Kanban plugin
 
-Kanban Starlane can be installed next to the original plugin; it does not open the original's
-boards until you convert them. Open the command palette and run:
-
-- **Convert all boards from the Kanban plugin** — converts every board in the vault, or
-  **Convert board from the Kanban plugin** for the current note;
-- **Import settings from the Kanban plugin** — copies your global settings.
-
-Conversion changes only the plugin identifiers in each file (`kanban-plugin` →
-`kanban-starlane`); lanes, cards, archive and board settings are kept. After converting,
-disable the original plugin.
-
-## Documentation
-
-- User guide: [akremenetsky.github.io/kanban-starlane](https://akremenetsky.github.io/kanban-starlane/)
-  (source: [docs/user-guide](docs/user-guide/index.md))
-- Changes: [CHANGELOG.md](CHANGELOG.md)
+You can install both plugins side by side. To try one board, open it and run
+**Convert board from the Kanban plugin** from the command palette. Conversion changes
+the plugin identifiers and keeps lists, cards, the archive and board settings.
+The [migration guide](https://akremenetsky.github.io/kanban-starlane/getting-started/migrating-from-kanban-plugin/)
+covers converting all boards, importing global settings and disabling the original plugin.
 
 ## Development
 
@@ -90,6 +101,6 @@ Copyright (C) 2021–2024 Matthew Meyers — original Kanban plugin
 ([his note on the project's history](docs/history/original-maintainers-note.md)).
 Copyright (C) 2026 Anton Kremenetsky — Kanban Starlane modifications (see [CHANGELOG.md](CHANGELOG.md)).
 
-Licensed under the [GNU General Public License v3.0](LICENSE). Bundled third-party code
-keeps its own license: flatpickr (MIT), parts of Dataview and Tasks (MIT),
-Hot Reload in the test vault (ISC).
+Licensed under the [GNU General Public License v3.0](LICENSE). Flatpickr and the bundled
+parts of Dataview and Tasks retain their MIT licenses. Hot Reload in the test vault uses
+the ISC license.
