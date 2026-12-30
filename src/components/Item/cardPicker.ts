@@ -1,8 +1,9 @@
-import { App, FuzzyMatch, FuzzySuggestModal, Notice } from 'obsidian';
+import { FuzzyMatch, FuzzySuggestModal, Notice } from 'obsidian';
 import { c } from 'src/components/helpers';
 import { getParentWindow } from 'src/dnd/util/getWindow';
 import { t } from 'src/lang/helpers';
 import { Item } from 'src/model/types';
+import type { StateManager } from 'src/state/StateManager';
 import { Placement } from 'src/state/cardHistory';
 
 /** A card's text without markdown syntax, on one line, for lists of cards. */
@@ -19,12 +20,13 @@ export function plainCardTitle(item: Item): string {
 /** Lets the user pick a card of the board from `cards`; the texts default to "another card". */
 export class CardPickerModal extends FuzzySuggestModal<Placement> {
   constructor(
-    app: App,
+    private stateManager: StateManager,
+    private source: Item,
     private cards: Placement[],
     private onPick: (item: Item) => void,
     texts: { placeholder?: string; empty?: string } = {}
   ) {
-    super(app);
+    super(stateManager.app);
     this.setPlaceholder(texts.placeholder ?? t('Choose a card'));
     this.emptyStateText = texts.empty ?? t('No other cards on this board');
   }
@@ -45,7 +47,11 @@ export class CardPickerModal extends FuzzySuggestModal<Placement> {
   }
 
   onChooseItem(p: Placement) {
-    this.onPick(p.item);
+    // The picker lists active cards only. A move to the archive invalidates either end.
+    const { children } = this.stateManager.state;
+    const active = (card: Item) =>
+      children.some((lane) => lane.children.some((c) => c.id === card.id));
+    if (active(this.source) && active(p.item)) this.onPick(p.item);
   }
 }
 

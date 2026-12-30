@@ -41,6 +41,8 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ### Fixed
+- An open picker can no longer link a card to a replacement or an archived card. An old epic menu preserves a newer assignment.
+- A failed attempt to make an epic keeps the card's size tag.
 - Sorting from an open list menu now includes cards added while the menu was open.
 - Renaming a list or editing its description keeps newer cards and unrelated changes. Conflicting text stays available to copy.
 - Inserting a list opens its title editor in the pane that requested it. Pressing Enter in the new list form honors the completion toggle.

@@ -59,8 +59,8 @@ export function pickEpicMember(
       !inEpic.has(p.item.id) &&
       !epicOfCard(board, p.item)
   );
-  new CardPickerModal(stateManager.app, cards, (member) =>
-    boardModifiers.addToEpic(epic, member)
+  new CardPickerModal(stateManager, epic, cards, (member) =>
+    boardModifiers.addToEpic(epic, member, epicOfMember(board, member)?.id ?? null)
   ).open();
 }
 
@@ -75,10 +75,16 @@ export function pickEpic(stateManager: StateManager, boardModifiers: BoardModifi
       .map((e) => e.item.id)
   );
   const epics = placements(board).filter((p) => ids.has(p.item.id));
-  new CardPickerModal(stateManager.app, epics, (epic) => boardModifiers.addToEpic(epic, item), {
-    placeholder: t('Choose an epic'),
-    empty: t('No other epics on this board'),
-  }).open();
+  new CardPickerModal(
+    stateManager,
+    item,
+    epics,
+    (epic) => boardModifiers.addToEpic(epic, item, current ?? null),
+    {
+      placeholder: t('Choose an epic'),
+      empty: t('No other epics on this board'),
+    }
+  ).open();
 }
 
 /**
@@ -110,11 +116,14 @@ export function addEpicItems(
     return;
   }
 
+  const parent = epicOfMember(board, item);
   menu.addItem((i) =>
     i
       .setIcon('lucide-layers')
       .setTitle(t('Make epic'))
-      .onClick(() => canEditEpics(stateManager) && boardModifiers.markEpic(path, item))
+      .onClick(
+        () => canEditEpics(stateManager) && boardModifiers.markEpic(path, item, parent?.id ?? null)
+      )
   );
   if (boardEpics(board).some((e) => !e.archived)) {
     menu.addItem((i) =>
@@ -124,12 +133,12 @@ export function addEpicItems(
         .onClick(() => pickEpic(stateManager, boardModifiers, item))
     );
   }
-  if (epicOfMember(board, item)) {
+  if (parent) {
     menu.addItem((i) =>
       i
         .setIcon('lucide-folder-output')
         .setTitle(t('Remove from epic'))
-        .onClick(() => canEditEpics(stateManager) && boardModifiers.removeFromEpic(item))
+        .onClick(() => canEditEpics(stateManager) && boardModifiers.removeFromEpic(item, parent.id))
     );
   }
 }

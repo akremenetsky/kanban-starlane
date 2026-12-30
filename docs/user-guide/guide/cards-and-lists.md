@@ -86,6 +86,9 @@ dashed checkbox. Completing the blocker clears the mark. By default, archiving
 it also clears the mark. [Keep archived tasks open](archive.md#completion-and-archiving)
 keeps an unfinished dependency active. You can still move or check a blocked card.
 
+If someone archives or replaces a card while you are choosing a relation, the board
+skips that choice. Reopen the picker to see the current cards.
+
 The footer shows how many relations a card has. Click the number (or **Blocked**) to see them:
 click a card there to scroll the board to it, `×` to remove the relation, **Add relation** to add
 another. Relations to archived cards stay in the list, marked *in archive*. Deleting a card
@@ -101,6 +104,9 @@ An epic is a card that groups other cards of the board, for example a feature an
 Right-click a card → **Epic** → **Make epic**. To add a card to it, right-click that card →
 **Epic** → **Add to epic** and pick the epic, or right-click the epic → **Epic** → **Add cards
 to epic** and pick the card.
+
+If another edit moves the card to a different epic while the picker is open,
+the newer assignment stays in place. Reopen the picker to change it.
 
 Each card of an epic shows the epic's name and colour above its text. The epic card has a band
 of its colour at the top, **Epic** above its text, and its progress at the bottom: a bar, how

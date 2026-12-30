@@ -128,6 +128,56 @@ describe('card relations', function () {
     await expectEventually(async () => (await chipOf('Build', 'blocked')).isExisting(), false);
   });
 
+  async function selectBlocker() {
+    await createBoard({
+      relations: false,
+      settings: { 'show-checkboxes': true, 'quick-actions': ['archive'] },
+    });
+    await (await card(0, 'Docs')).click({ button: 'right' });
+    await pickMenuItem('Add relation');
+    await pickMenuItem('Blocked by');
+    const input = browser.$('.prompt-input');
+    await input.waitForDisplayed();
+    await input.setValue('Build');
+    await expectEventually(
+      async () => (await browser.$('.suggestion-item.is-selected').getText()).includes('Build'),
+      true
+    );
+    return input;
+  }
+
+  it('leaves both cards alone when a picker target has a different block ID', async () => {
+    const input = await selectBlocker();
+    await browser.executeObsidian(async ({ app }, file) => {
+      await app.vault.process(app.vault.getFileByPath(file), (md) =>
+        md.replace('^bbbbbb', '^replacement').replace('Design', 'Updated design')
+      );
+    }, BOARD);
+    // The picker still holds the original Build. Wait for the board to see its replacement.
+    await card(0, 'Updated design');
+    await browser.keys('Enter');
+    await input.waitForExist({ reverse: true });
+    await (await card(0, 'Updated design')).$('input[type=checkbox]').click();
+    const saved = await waitForFile(BOARD, (md) => md.includes('[x] Updated design'));
+    expect(saved).toContain('- [ ] Build ^replacement\n- [ ] Docs\n');
+    expect(saved).not.toContain('kanban-starlane:relations');
+  });
+
+  it('ignores a card archived while the relation picker was open', async () => {
+    const input = await selectBlocker();
+    // Dispatch the same action another pane can trigger without closing the picker.
+    const archive = await (await card(0, 'Build')).$('[data-action="archive"]');
+    await browser.execute((button: HTMLElement) => button.click(), await archive.getElement());
+    await waitForFile(BOARD, (md) => md.includes('## Archive'));
+    await browser.keys('Enter');
+    await input.waitForExist({ reverse: true });
+    await (await card(0, 'Design')).$('input[type=checkbox]').click();
+    const saved = await waitForFile(BOARD, (md) => md.includes('[x] Design'));
+    expect(saved).toContain('- [ ] Docs\n');
+    expect(saved).toContain('## Archive\n\n- [ ] Build ^bbbbbb');
+    expect(saved).not.toContain('kanban-starlane:relations');
+  });
+
   it('adds a relation from the quick action panel', async function () {
     await createBoard({ relations: false, settings: { 'quick-actions': ['relate'] } });
 

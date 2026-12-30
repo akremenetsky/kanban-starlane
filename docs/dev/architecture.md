@@ -150,8 +150,16 @@ The row measures its intrinsic chip widths and the +N button with a ResizeObserv
 
 ## Card relations
 
-Logic in `state/cardRelations.ts` (add, remove, resolve both sides), format
-in `parsers/relations.ts` (shares `parsers/helpers/jsonBlock.ts` with the history block).
+Core `relations.ts` stores each relation once, indexes both directions, evaluates active
+blockers and can test whether a proposed `blocks` edge closes a directed cycle. The plugin
+keeps cycles editable. `state/cardRelations.ts` supplies the owning board's placements and
+completion policy. `parsers/relations.ts` shares the JSON codec with history.
+
+Relations and epics resolve selections through core `cardIdentity.ts`. Match the runtime
+ID and any previously observed block ID. Include the archive when checking uniqueness.
+`state/cardHistory.ts` reserves IDs named by cards and stored metadata, then assigns
+missing IDs provisionally. A rejected operation discards the provisional board.
+
 [Deletion cleanup](#deletion-and-reference-cleanup) covers both sides of a relation.
 `resolveRelations` reads from an index built once per board state (a `WeakMap` cache).
 UI: `zones/relationsChip.tsx`. A card's chips depend on other cards (a blocker checked, a
@@ -161,8 +169,12 @@ has `data-card-id` (its instance id), used to scroll to a related card.
 
 ## Epics
 
-Logic in `state/cardEpics.ts` (mark/unmark, add/remove members, colour, progress),
-format in `parsers/epics.ts` (on `parsers/helpers/jsonBlock.ts`).
+Core `epics.ts` resolves membership, applies changes, selects colours and totals member
+counts and size weights. The picker and card menu pass the expected parent ID, or
+`null` for a card without a parent. Core checks it before moving a member, removing
+it or promoting it to an epic. `state/cardEpics.ts` supplies the owning board's Tasks and archive
+classification. `boardModifiers.ts` commits size removal and promotion together.
+`parsers/epics.ts` reads and writes the existing JSON block.
 [Deletion cleanup](#deletion-and-reference-cleanup) covers epic cards and members. The epic index (epic by
 id, member → epic) is built once per board state. UI: `zones/epicChip.tsx` (member chip
 `epic`, epic card chips `epic-card` and `epic-progress`), menu items in

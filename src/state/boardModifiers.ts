@@ -61,11 +61,11 @@ export interface BoardModifiers {
   /** Removes a stored relation; `owner` is the block id of the card that stores it. */
   removeRelation: (owner: string, relation: CardRelation) => void;
   /** Makes the card at `path` an epic; an epic has no size, so its size tag is removed. */
-  markEpic: (path: Path, item: Item) => void;
+  markEpic: (path: Path, item: Item, expectedEpic?: string | null) => void;
   unmarkEpic: (epic: Item) => void;
   /** Adds `member` to `epic`, taking it out of its current epic. */
-  addToEpic: (epic: Item, member: Item) => void;
-  removeFromEpic: (member: Item) => void;
+  addToEpic: (epic: Item, member: Item, expectedEpic?: string | null) => void;
+  removeFromEpic: (member: Item, expectedEpic?: string) => void;
   setEpicColor: (epic: Item, color: EpicColor) => void;
 }
 
@@ -86,11 +86,18 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
     });
   }
 
+  function editMetadata(apply: (board: Board) => Board) {
+    if (stateManager.hasError() || stateManager.loadingBoard) return;
+    const current = stateManager.state;
+    const next = apply(current);
+    if (next !== current) stateManager.setState(next);
+  }
+
   function editText(
     path: Path,
     expected: Item,
     text: string | ((live: Item) => string),
-    makeEpic = false
+    promotion?: { expectedEpic?: string | null }
   ): TextEditResult {
     if (stateManager.hasError() || stateManager.loadingBoard) return 'conflict';
     const board = stateManager.state;
@@ -112,7 +119,12 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
       return 'conflict';
     if (status !== 'applied') return status;
     const next = { ...board, children };
-    stateManager.setState(makeEpic ? markEpic(next, children[path[0]].children[path[1]]) : next);
+    const result = promotion
+      ? markEpic(next, children[path[0]].children[path[1]], promotion.expectedEpic)
+      : next;
+    // The size removal belongs to the promotion. Neither change may be saved alone.
+    if (promotion && result === next) return 'conflict';
+    stateManager.setState(result);
     return stateManager.hasError() ? 'conflict' : 'applied';
   }
 
@@ -313,38 +325,38 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
     },
 
     addRelation: (from: Item, kind: RelationKind, to: Item) => {
-      stateManager.setState((boardData) => addRelation(boardData, from, kind, to));
+      editMetadata((boardData) => addRelation(boardData, from, kind, to));
     },
 
     removeRelation: (owner: string, relation: CardRelation) => {
-      stateManager.setState((boardData) => removeRelation(boardData, owner, relation));
+      editMetadata((boardData) => removeRelation(boardData, owner, relation));
     },
 
-    markEpic: (path, item) => {
+    markEpic: (path, item, expectedEpic) => {
       if (stateManager.hasError() || stateManager.loadingBoard) return;
       const board = stateManager.state;
       const live = board.children[path[0]]?.children[path[1]];
       if (!matchesCardText(live, item)) return;
       // Remove the size even when sizes are hidden. The two changes share one history diff.
       const text = setCardSize(live.data.titleRaw, null, stateManager.getSetting('size-tag'));
-      if (text !== live.data.titleRaw) editText(path, live, text, true);
-      else stateManager.setState(markEpic(board, live));
+      if (text !== live.data.titleRaw) editText(path, live, text, { expectedEpic });
+      else editMetadata((current) => markEpic(current, live, expectedEpic));
     },
 
     unmarkEpic: (epic: Item) => {
-      stateManager.setState((boardData) => unmarkEpic(boardData, epic));
+      editMetadata((boardData) => unmarkEpic(boardData, epic));
     },
 
-    addToEpic: (epic: Item, member: Item) => {
-      stateManager.setState((boardData) => addToEpic(boardData, epic, member));
+    addToEpic: (epic, member, expectedEpic) => {
+      editMetadata((boardData) => addToEpic(boardData, epic, member, expectedEpic));
     },
 
-    removeFromEpic: (member: Item) => {
-      stateManager.setState((boardData) => removeFromEpic(boardData, member));
+    removeFromEpic: (member, expectedEpic) => {
+      editMetadata((current) => removeFromEpic(current, member, expectedEpic));
     },
 
     setEpicColor: (epic: Item, color: EpicColor) => {
-      stateManager.setState((boardData) => setEpicColor(boardData, epic, color));
+      editMetadata((boardData) => setEpicColor(boardData, epic, color));
     },
 
     duplicateEntity: (path, id) => {

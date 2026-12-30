@@ -1,18 +1,11 @@
+import { matchesIdentity } from './cardIdentity.js';
+
 interface TextCard {
   id: string;
   data: { titleRaw: string; blockId?: string; checkChar: string };
 }
 
 export type TextEditResult = 'applied' | 'unchanged' | 'conflict';
-
-function matchesIdentity(live: TextCard | undefined, expected: TextCard): boolean {
-  return (
-    !!live &&
-    !!expected.id &&
-    live.id === expected.id &&
-    (expected.data.blockId === undefined || live.data.blockId === expected.data.blockId)
-  );
-}
 
 /** An unrelated action can assign the card its first persistent ID or change its mark. */
 export function matchesCardText<T extends TextCard>(live: T | undefined, expected: T): boolean {

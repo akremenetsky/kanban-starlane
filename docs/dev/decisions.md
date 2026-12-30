@@ -3,6 +3,14 @@
 Short records of decisions that shape the project. Newest first. Add an entry when a
 decision is not obvious from the code (format changes, dependencies, trade-offs).
 
+## 2026-12-30 — Preserve existing blocking cycles
+
+A directed `blocks` cycle is valid input on existing boards. Core callers can check
+a proposed edge with `wouldCreateBlockingCycle` in either direction before applying
+it. Keep the existing editor behavior, including the ability to remove any edge.
+Only live endpoints and `blocks` links contribute to the path. Epic membership
+keeps its separate rule against nesting.
+
 ## 2026-12-30 — Apply list changes to the current board
 
 A menu can outlive the snapshot that supplied its cards. Replacing the entire list

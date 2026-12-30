@@ -9,6 +9,7 @@ import { Board, CardEvent, CardHistory, Item } from 'src/model/types';
 import { generateInstanceId } from 'src/shared/ids';
 import { moment } from 'src/shared/moment';
 
+import { currentPlacement } from '../../packages/core/src/cardIdentity';
 import { reservedBlockIds as reserveIds } from '../../packages/core/src/creation';
 import { appendCardEvent, cardEvents } from '../../packages/core/src/history';
 
@@ -87,21 +88,31 @@ export function withBlockId(board: Board, p: Placement, id: string): Board {
   });
 }
 
-/**
- * Gives each card (found by id, so the passed object may predate a block id) a block id if it
- * has none. Returns the board and the cards' block ids; undefined for a card not on the board.
- */
+/** Find a selected card only while both its runtime and persistent IDs are unambiguous. */
+export function currentCard(board: Board, item: Item): Item | undefined {
+  return currentPlacement(placements(board), item)?.item;
+}
+
+/** Resolve all selections before allocating IDs so a stale endpoint leaves no partial edit. */
 export function withBlockIds(
   board: Board,
   items: Item[]
 ): { board: Board; ids: (string | undefined)[] } {
+  const all = placements(board);
+  const selected: Placement[] = [];
+  for (const item of items) {
+    const p = currentPlacement(all, item);
+    if (!p) return { board, ids: items.map((): undefined => undefined) };
+    selected.push(p);
+  }
   const used = reservedBlockIds(board);
+  const assigned = new Map<Placement, string>();
   let next = board;
-  const ids = items.map((item) => {
-    const p = placements(next).find((p) => p.item.id === item.id);
-    if (!p) return undefined;
-    if (p.item.data.blockId) return p.item.data.blockId;
+  const ids = selected.map((p) => {
+    const existing = p.item.data.blockId ?? assigned.get(p);
+    if (existing) return existing;
     const id = newBlockId(used);
+    assigned.set(p, id);
     next = withBlockId(next, p, id);
     return id;
   });

@@ -40,7 +40,7 @@ export function pickRelatedCard(
   const cards = placements(stateManager.state).filter(
     (p) => p.laneIndex >= 0 && p.item.id !== item.id
   );
-  new CardPickerModal(stateManager.app, cards, (other) =>
+  new CardPickerModal(stateManager, item, cards, (other) =>
     boardModifiers.addRelation(item, kind, other)
   ).open();
 }

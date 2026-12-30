@@ -51,6 +51,15 @@ Two clicks before the next render could replace the neighboring card after a com
 move. The handler checks the live card identity and mark before invoking Tasks and uses
 the current text. Covered by `quickActions.e2e.ts` and `completionRules.test.ts`.
 
+## Stale relation and epic selections
+
+Rereading a board can reuse a runtime card ID when its title stays the same and its
+block ID changes. A picker could then link a replacement card. Commands now check both
+IDs, reject ambiguous endpoints and skip saves on failure. A rejected promotion keeps
+the original size. A card that had no block ID when selected can still receive its
+first ID from a timer or edit. A replacement reusing both identities is indistinguishable.
+See `metadataTargets.test.ts`, `cardRelations.e2e.ts` and `cardEpics.e2e.ts`.
+
 ## Stale list actions
 
 An open sort menu could drop a newly added card. A stale title or description
