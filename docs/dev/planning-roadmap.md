@@ -134,11 +134,12 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Secretary access and shutdown | Local branch `test/planning-delivery`, 429ccd0 on b2d6254. Reproduced ambiguous job aliases, unchecked access in manual mode, hidden recipient and permission errors on duplicate jobs, and invalid dates and zones with missing jobs. All 27 agent kit tests passed. | [Offline snapshots](../../agent-kit/verification.md) use fictional receipts. The owner skipped live provider checks. |
 | Desktop installation and release files | Local branch `test/planning-delivery` on 429ccd0. 188 Node tests, 693 Vitest tests, all 64 pinned desktop specs and docs passed. Rechecked first run, planning and upgrade from the published 0.4.0 files on 1.8.7 and 1.16.2. Tested touch in desktop mobile emulation. Verified the [release run](https://github.com/akremenetsky/kanban-starlane/actions/runs/44898500973) with Sigstore, including workflow identity, issuer, tag, commit 769e517 and the digests of all three assets. Rebuilding the tag reproduced the published bytes. | No native mobile run. The current plugin builds without optional tools. The workflow is unchanged. Only the published tag has verified provenance. |
 
-**Next engineering action:** PR #120 remains open at 7abb580 with two failed
-desktop tests. The isolated fix is a83bf19 on `fix/desktop-list-ci`. It passed
-`npm run check` and both specs on both versions in a separate worktree. Automatic
-review declined the remote update. Get explicit owner authorization before pushing.
-The local linked list branch includes both fixes and a separate regression test.
+**Integration checkpoint:** [PR #120](https://github.com/akremenetsky/kanban-starlane/pull/120)
+collects the local branches through 4f26f88. The owner authorized pushing the
+remaining commits and merging after green CI. The two desktop failures at
+7abb580 were fixed in 3cabead. Do not apply the isolated copy a83bf19 again.
+Check the latest PR status before resuming. Once merged, use `main` as the
+baseline for subsequent work.
 
 All six sections are complete within the desktop scope agreed on 2026-12-30.
 The owner skipped live delivery and scheduling. Do not send, schedule or connect
