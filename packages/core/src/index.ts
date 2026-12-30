@@ -5,6 +5,7 @@ export * from './standaloneEdit.js';
 export * from './policy.js';
 export * from './session.js';
 export * from './statusCommand.js';
+export * from './statusRouting.js';
 export * from './history.js';
 export * from './historyMatching.js';
 export * from './transferHistory.js';

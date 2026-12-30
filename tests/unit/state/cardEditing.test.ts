@@ -1,4 +1,4 @@
-import { setItemSize, toggleCardDone } from 'src/components/Item/cardActions';
+import { setItemSize } from 'src/components/Item/cardActions';
 import { getBoardModifiers } from 'src/state/boardModifiers';
 import type { KanbanView } from 'src/view/KanbanView';
 import { expect, it, vi } from 'vitest';
@@ -78,7 +78,7 @@ it('keeps a newer checkbox, first timer ID and running interval during a text ed
   const item = host.board.children[0].children[0];
   mods.setTimer(item, true);
   const id = host.board.children[0].children[0].data.blockId;
-  toggleCardDone(manager, mods, item, [0, 0]);
+  mods.toggleCardDone([0, 0], item);
   setItemSize(manager, mods, item, [0, 0], 'S');
   const reloaded = await loadBoard(host.toMarkdown());
   expect(reloaded.toMarkdown()).toContain('[x] Report #size/S ^' + id);

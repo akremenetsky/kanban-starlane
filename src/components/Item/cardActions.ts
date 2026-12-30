@@ -1,7 +1,5 @@
-import update from 'immutability-helper';
 import { Menu, TFolder } from 'obsidian';
 import { Path } from 'src/dnd/types';
-import { getTaskStatusDone, toggleTask } from 'src/integrations/tasks';
 import { applyTemplate } from 'src/integrations/templates';
 import { t } from 'src/lang/helpers';
 import { CARD_SIZES, CardSize, Item } from 'src/model/types';
@@ -10,47 +8,7 @@ import { StateManager } from 'src/state/StateManager';
 import { BoardModifiers } from 'src/state/boardModifiers';
 import { linkCardTitleToNote, noteNameFromCardTitle } from 'src/state/noteFromCard';
 
-import { statusMark } from '../../../packages/core/src/cards';
 import { matchesCardText } from '../../../packages/core/src/editing';
-
-/** Checks or unchecks a card, through the Tasks plugin when it handles the line. */
-export function toggleCardDone(
-  stateManager: StateManager,
-  boardModifiers: BoardModifiers,
-  rendered: Item,
-  path: Path
-) {
-  // The first click may have moved the card before the view rendered the next order.
-  // Check before Tasks runs, since it can create a recurring successor.
-  const item = stateManager.state.children[path[0]]?.children[path[1]];
-  if (!item || item.id !== rendered.id || item.data.checkChar !== rendered.data.checkChar) return;
-  const updates = toggleTask(stateManager.app, item, stateManager.file);
-  if (updates) {
-    const [itemStrings, checkChars, thisIndex] = updates;
-    const replacements: Item[] = itemStrings.map((str, i) => {
-      const next = stateManager.getNewItem(str, checkChars[i]);
-      if (i === thisIndex) {
-        next.id = item.id;
-        next.data.blockId = item.data.blockId;
-      }
-      return next;
-    });
-
-    boardModifiers.replaceItem(path, replacements);
-    return;
-  }
-
-  const action = rendered.data.checkChar === ' ' ? 'complete' : 'reopen';
-  const mark = statusMark(action, item.data.checkChar, {
-    kind: 'obsidian',
-    doneMark: getTaskStatusDone(stateManager.app),
-  });
-  boardModifiers.replaceItem(path, [
-    update(item, {
-      data: { checkChar: { $set: mark }, checked: { $set: mark !== ' ' } },
-    }),
-  ]);
-}
 
 /** Adds one item per lane of the card's board; picking one moves the card there. */
 export function addMoveToLaneItems(

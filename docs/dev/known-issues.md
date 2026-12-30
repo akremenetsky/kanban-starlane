@@ -46,6 +46,13 @@ Covered by `recommendation.test.ts` and `recommendations.e2e.ts`.
 
 ## Resolved duplicate completion
 
+A synchronous change during a Tasks callback could replace a neighboring card
+with the completed original. The owning board now checks the revision again before
+writing. A malformed repeat used to insert partial results and leave a selected
+checkbox. Both cases are covered in `specs/statusRouting.e2e.ts`. With history
+disabled, a copied ID could also link the next occurrence to the original card's
+dependencies. `statusRouting.test.ts` checks both recurrence orders and manual moves.
+
 Two clicks before the next render could replace the neighboring card after a completion
 move. The handler checks the live card identity and mark before invoking Tasks and uses
 the current text. Covered by `quickActions.e2e.ts` and `completionRules.test.ts`.

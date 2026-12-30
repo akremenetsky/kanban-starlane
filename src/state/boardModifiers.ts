@@ -1,13 +1,11 @@
 import update from 'immutability-helper';
 import { Path } from 'src/dnd/types';
-import { getEntityFromPath, insertEntity, removeEntity } from 'src/dnd/util/data';
-import { getTaskStatusDone } from 'src/integrations/tasks';
 import { Board, CardEvent, CardRelation, EpicColor, Item, Lane, LaneData } from 'src/model/types';
 import { setCardSize } from 'src/parsers/cardSize';
 import { generateInstanceId } from 'src/shared/ids';
 import { KanbanView } from 'src/view/KanbanView';
 
-import { statusTransition } from '../../packages/core/src/cards';
+import { matchesIdentity } from '../../packages/core/src/cardIdentity';
 import { duplicateEntry, insertCards, splitCard } from '../../packages/core/src/creation';
 import { deleteEntry } from '../../packages/core/src/deletion';
 import { TextEditResult, editCardText, matchesCardText } from '../../packages/core/src/editing';
@@ -25,6 +23,7 @@ import {
 import { moveBoardCard } from './cardMovement';
 import { RelationKind, addRelation, removeRelation } from './cardRelations';
 import { setCardTimer } from './cardTimer';
+import { toggleCardDone } from './completion';
 import { followLaneRename } from './linkedLanes';
 
 export interface BoardModifiers {
@@ -35,7 +34,8 @@ export interface BoardModifiers {
   appendItems: (path: Path, items: Item[]) => void;
   prependItems: (path: Path, items: Item[]) => void;
   insertAdjacent: (path: Path, id: string, side: 'before' | 'after') => void;
-  replaceItem: (path: Path, items: Item[]) => void;
+  /** Resolve the displayed card through its owner, returning whether a change was applied. */
+  toggleCardDone: (path: Path, expected: Item) => boolean;
   splitItem: (path: Path, id: string) => void;
   moveItemToLane: (item: Item, path: Path, lane: Lane, edge: 'top' | 'bottom') => void;
   moveItemToTop: (path: Path) => void;
@@ -135,22 +135,6 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
     return stateManager.hasError() ? 'conflict' : 'applied';
   }
 
-  function afterEdit(board: Board, path: Path, replacements: Item[]) {
-    const original = getEntityFromPath<Item>(board, path);
-    const edited = insertEntity(removeEntity(board, path), path, replacements);
-    const index = replacements.findIndex((i) => i.id === original.id);
-    if (index < 0) return edited;
-    const transition = statusTransition({
-      previous: original.data.checkChar,
-      mark: replacements[index].data.checkChar,
-      doneMarks: board.data.doneMarks ?? [getTaskStatusDone(stateManager.app)],
-      lanes: board.children.map((l) => l.data),
-      destination: board.data.settings['completion-destination'],
-    });
-    if (!transition.changed || transition.destination < 0 || transition.destination === path[0])
-      return edited;
-    return moveBoardCard(edited, [path[0], path[1] + index], [transition.destination, 0]);
-  }
   function archiveList(path: Path, id: string, remove: boolean) {
     const board = stateManager.state;
     const index = path[0];
@@ -239,9 +223,7 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
       ]);
     },
 
-    replaceItem: (path: Path, items: Item[]) => {
-      stateManager.setState((boardData) => afterEdit(boardData, path, items));
-    },
+    toggleCardDone: (path, expected) => toggleCardDone(stateManager, path, expected),
 
     splitItem: (path, id) => {
       const board = stateManager.state;
@@ -255,16 +237,15 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
     },
 
     moveItemToLane: (item, path, lane, edge) => {
-      stateManager.setState((board) => {
-        // A second click or an open menu may still reference the previous row.
-        const current = board.children[path[0]]?.children[path[1]];
-        if (!current || current.id !== item.id || current.data.checkChar !== item.data.checkChar)
-          return board;
-        const target = board.children.findIndex((candidate) => candidate.id === lane.id);
-        if (target < 0 || target === path[0]) return board;
-        const index = edge === 'top' ? 0 : board.children[target].children.length;
-        return moveBoardCard(board, path, [target, index], stateManager);
-      });
+      if (stateManager.loadingBoard || stateManager.hasError()) return;
+      const board = stateManager.state;
+      const current = board.children[path[0]]?.children[path[1]];
+      if (!matchesIdentity(current, item) || current.data.checkChar !== item.data.checkChar) return;
+      const target = board.children.findIndex((candidate) => candidate.id === lane.id);
+      if (target < 0 || target === path[0]) return;
+      const index = edge === 'top' ? 0 : board.children[target].children.length;
+      const next = moveBoardCard(board, path, [target, index], stateManager);
+      if (next !== board) stateManager.setState(next);
     },
 
     moveItemToTop: (path: Path) => {

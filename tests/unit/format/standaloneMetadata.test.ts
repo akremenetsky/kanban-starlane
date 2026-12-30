@@ -1,4 +1,3 @@
-import { toggleCardDone } from 'src/components/Item/cardActions';
 import { convertLegacyBoard } from 'src/parsers/legacy';
 import { getBoardModifiers } from 'src/state/boardModifiers';
 import { describe, expect, it } from 'vitest';
@@ -30,7 +29,7 @@ describe('standalone metadata preservation', () => {
     );
     const cards = ui.board.children[lane].children;
     const index = cards.findIndex((i) => i.data.blockId === blockId);
-    toggleCardDone(ui.stateManager, modifiers(ui), cards[index], [lane, index]);
+    modifiers(ui).toggleCardDone([lane, index], cards[index]);
     const changed = changeStatus(source, { ...request, blockId }, clock);
     const next = await loadBoard(changed);
     expect(next.toMarkdown()).toBe(changed);

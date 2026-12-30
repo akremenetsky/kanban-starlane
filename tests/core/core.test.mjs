@@ -151,6 +151,10 @@ test('card slots refer to the original lane and only a lane change resolves Task
   assert.deepEqual(moveCard(lanes, [0, 0], [0, 3], resolve)[0].children, ['b', 'c', 'a']);
   assert.deepEqual(moveCard(lanes, [0, 2], [0, 0], resolve)[0].children, ['c', 'a', 'b']);
   assert.equal(calls, 0);
+  assert.equal(
+    moveCard(lanes, [0, 1], [1, 1], () => undefined),
+    lanes
+  );
   const result = moveCard(lanes, [0, 1], [1, 1], resolve);
   assert.equal(calls, 1);
   assert.equal(result[2], lanes[2]);

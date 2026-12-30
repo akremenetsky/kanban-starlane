@@ -1,12 +1,14 @@
+interface MoveResult<T> {
+  next: T;
+  replacement?: T;
+}
+
 /** Move within a board using insertion slots measured before removal. Resolve a lane change once. */
 export function moveCard<L extends { children: unknown[] }>(
   lanes: L[],
   from: readonly number[],
   to: readonly number[],
-  resolve?: (card: L['children'][number]) => {
-    next: L['children'][number];
-    replacement?: L['children'][number];
-  }
+  resolve?: (card: L['children'][number]) => MoveResult<L['children'][number]> | undefined
 ): L[] {
   const [source, index] = from;
   const [target, slot] = to;
@@ -27,7 +29,10 @@ export function moveCard<L extends { children: unknown[] }>(
   const insert = same && slot > index ? slot - 1 : slot;
   if (same && insert === index) return lanes;
   const original = lanes[source].children[index];
-  const { next, replacement } = !same && resolve ? resolve(original) : { next: original };
+  const resolved: MoveResult<L['children'][number]> | undefined =
+    !same && resolve ? resolve(original) : { next: original };
+  if (!resolved) return lanes;
+  const { next, replacement } = resolved;
   const remaining = lanes[source].children.slice();
   remaining.splice(index, 1, ...(replacement === undefined ? [] : [replacement]));
   const destination = same ? remaining : lanes[target].children.slice();

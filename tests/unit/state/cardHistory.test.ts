@@ -210,10 +210,7 @@ describe('card history', () => {
       const item = stateManager.state.children[0].children[0];
       const blockId = item.data.blockId;
 
-      // What ItemCheckbox does: the card is rebuilt from the text Tasks returns.
-      const rebuilt = stateManager.getNewItem('one edited ✅ 2026-09-25', 'x');
-      rebuilt.id = item.id;
-      modifiers(stateManager).replaceItem([0, 0], [rebuilt]);
+      modifiers(stateManager).toggleCardDone([0, 0], item);
 
       expect(stateManager.state.children[0].children[0].data.blockId).toBe(blockId);
       expect(eventsOf(stateManager.state, 0, 0)).toEqual([

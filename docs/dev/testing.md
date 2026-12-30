@@ -135,6 +135,13 @@ event, day changes, epic count, dependency, card styling and quick action.
 It compares board bytes before and after. The test writes only the temporary
 profile's settings and does not require a configured Tasks data file.
 
+Run `tests/e2e/integrations/statusRouting.e2e.ts` with the same Tasks setup
+to complete a daily repeat from a linked list. The owner and overview have
+different destinations. Verify both files after reopening, including one successor,
+the original ID, prior attribution and one status change. The ordinary suite runs
+`tests/e2e/specs/statusRouting.e2e.ts` with a temporary Tasks stub for synchronous
+edits and malformed responses.
+
 ## Desktop process exit
 
 On Linux run `unset OBSIDIAN_PLUGIN_DIR`, `npm run build:tools` and `npm run build`, then run both probes.

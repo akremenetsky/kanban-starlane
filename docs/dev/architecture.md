@@ -364,11 +364,20 @@ restore today. There is no new command, file format or standalone write capabili
 
 ### Complete and reopen
 
-An ordinary status edit uses `statusMark`, `statusTransition` and `statusEvent` in the core.
-The UI checks the live item ID and prior mark at the rendered position before calling Tasks.
-Tasks may supply a custom cycle or a successor. Board modifiers route only the original,
-and the normal state diff records the user's changes. UI actions use the live board session
-and do not add agent attribution or operation IDs to a user's file.
+Checkboxes, quick actions and Planning call the owning board's `toggleCardDone`
+modifier. Core `applyCardStatus` validates the position, runtime ID, previously known
+block ID and prior mark before asking the host to resolve the live text. The plugin
+adapter in `state/completion.ts` calls Tasks once and parses its result. A nested
+toggle of the same card is ignored. The adapter discards results if a participating
+board changes during resolution.
+
+Core `statusOccurrences` preserves the original card's identity and strips copied
+block IDs from new occurrences, including on manual moves with recording disabled.
+`statusTransition` selects a unique completing destination on entry into DONE.
+Only the original moves there. A manual lane change uses its chosen destination.
+The usual history comparison records all changes from one edit at the same time.
+The plugin and standalone adapter share `statusMark`, `statusTransition` and
+`statusEvent`. Only the standalone adapter adds agent attribution and retry IDs.
 
 The CLI and MCP pass a trusted policy, board snapshot, typed command and clock to
 `prepareWriteCommand` for creation, text edits, moves and status changes. Unsupported recurrence, archived cards and custom marks

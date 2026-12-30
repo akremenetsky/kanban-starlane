@@ -120,10 +120,14 @@ export function DragDropApp({ win, plugin }: { win: Window; plugin: KanbanPlugin
           dropPath.push(0);
         }
 
+        if (dragEntityData.type === DataTypes.Item) {
+          const board = stateManager.state;
+          const next = moveBoardCard(board, dragPath, dropPath, stateManager);
+          if (next !== board) stateManager.setState(next);
+          return;
+        }
         return stateManager.setState((board) => {
           const entity = getEntityFromPath(board, dragPath);
-          if (entity.type === DataTypes.Item)
-            return moveBoardCard(board, dragPath, dropPath, stateManager);
           const newBoard: Board = moveEntity(board, dragPath, dropPath);
           if (entity.type === DataTypes.Lane) {
             const from = dragPath.last();

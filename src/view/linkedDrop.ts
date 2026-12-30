@@ -142,12 +142,16 @@ function applyPlan(plugin: KanbanPlugin, stateManager: StateManager, plan: Linke
     const { file, from, to } = plan.move;
     const target = file === null ? stateManager : stateManagerByPath(plugin, file);
 
-    target?.setState((board) => {
-      let next = moveBoardCard(board, from, to, target);
-      if (file === null) next = applyOrders(next, plan.orders);
-      else next = applyBlockIds(next, idsByFile.get(file) ?? []);
-      return next;
-    });
+    if (!ready(target)) return;
+    const before = target.state;
+    const display = stateManager.state;
+    const next = moveBoardCard(before, from, to, target);
+    if (next === before || stateManager.state !== display) return;
+    target.setState(
+      file === null
+        ? applyOrders(next, plan.orders)
+        : applyBlockIds(next, idsByFile.get(file) ?? [])
+    );
 
     if (file) idsByFile.delete(file);
   }

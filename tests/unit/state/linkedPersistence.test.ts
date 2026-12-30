@@ -1,3 +1,4 @@
+import { getBoardModifiers } from 'src/state/boardModifiers';
 import { sendCardToLinkedBoard, transferBetweenBoards } from 'src/state/linkedMove';
 import { expect, it, vi } from 'vitest';
 
@@ -5,9 +6,12 @@ import { board } from '../../setup/fixtures';
 import { loadBoard } from '../../setup/harness';
 
 const target = { file: 'Target.md', lane: 'A', laneIndex: 0 };
-async function pair() {
+async function pair(complete = false) {
   const start = board('kanban-starlane: board', '## A\n\n- [ ] Keep me ^card1\n- [ ] Another');
-  const end = board('kanban-starlane: board', '## A\n\n- [ ] Existing');
+  const end = board(
+    'kanban-starlane: board',
+    '## A\n\n' + (complete ? '**Complete**\n' : '') + '- [ ] Existing'
+  );
   const src = await loadBoard(start, { path: 'Source.md', contents: { 'Source.md': start } });
   const dst = await loadBoard(end, { path: target.file, contents: { [target.file]: end } });
   dst.stateManager.retain();
@@ -15,6 +19,26 @@ async function pair() {
   const send = () => sendCardToLinkedBoard(src.stateManager, dst.stateManager, [0, 0], target);
   return { src, dst, send, start, end };
 }
+
+it('abandons a transfer if Tasks changes the destination while completing the incoming card', async () => {
+  const { src, dst, send, start } = await pair(true);
+  const manager = dst.stateManager;
+  const original = manager.state.children[0].children[0];
+  const tasks = vi.fn(() => {
+    getBoardModifiers(manager.getAView(), manager).editItemText([0, 0], original, 'Updated');
+    return '- [x] Keep me';
+  });
+  dst.app.plugins.enabledPlugins.add('obsidian-tasks-plugin');
+  dst.app.plugins.plugins['obsidian-tasks-plugin'] = {
+    apiV1: { executeToggleTaskDoneCommand: tasks },
+  };
+  expect(await send()).toBe(false);
+  expect(tasks).toHaveBeenCalledTimes(1);
+  expect(await manager.confirmSaved()).toBe(true);
+  expect(dst.app.vault.contents.get(target.file)).toContain('[ ] Updated');
+  expect(dst.app.vault.contents.get(target.file)).not.toContain('Keep me');
+  expect(src.view.data).toBe(start);
+});
 
 it('keeps the source when the background destination refuses the write', async () => {
   const { src, dst, send, start, end } = await pair();

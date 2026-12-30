@@ -14,12 +14,7 @@ import { isEpic } from 'src/state/cardEpics';
 import { getCardHistory } from 'src/state/cardHistory';
 
 import { lastTimerEvent } from '../../../packages/core/src/planning/timers';
-import {
-  addMoveToLaneItems,
-  addSizeItems,
-  createNoteFromCard,
-  toggleCardDone,
-} from './cardActions';
+import { addMoveToLaneItems, addSizeItems, createNoteFromCard } from './cardActions';
 import { addEpicItems } from './epicActions';
 import { constructDatePicker, constructMenuDatePickerOnChange } from './pickers';
 import { focusLabel, planAction } from './planActions';
@@ -75,7 +70,7 @@ function actionButton(
         icon: 'lucide-check',
         label: done ? t('Mark as not done') : t('Mark as done'),
         pressed: done,
-        run: () => toggleCardDone(stateManager, boardModifiers, item, path),
+        run: () => boardModifiers.toggleCardDone(path, item),
       };
     }
     case 'focus':

@@ -200,15 +200,9 @@ export function insertTransferredCard(
   to: Path,
   item: Item
 ) {
-  const { next, replacement } = maybeCompleteForMove(
-    source,
-    sourceBoard,
-    from,
-    destination,
-    board,
-    to,
-    item
-  );
+  const completed = maybeCompleteForMove(source, sourceBoard, from, destination, board, to, item);
+  if (!completed) return { board, replacement: undefined };
+  const { next, replacement } = completed;
   const moved = prepareCardTransfer(
     sourceBoard,
     board,
