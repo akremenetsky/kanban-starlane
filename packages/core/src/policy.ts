@@ -1,4 +1,13 @@
-const actions = ['list', 'complete', 'reopen', 'move', 'create', 'edit'] as const;
+const actions = [
+  'list',
+  'complete',
+  'reopen',
+  'move',
+  'create',
+  'edit',
+  'archive',
+  'restore',
+] as const;
 export type Action = (typeof actions)[number];
 export type Access = 'deny' | 'confirm' | 'allow';
 export interface Policy {
@@ -33,7 +42,15 @@ export interface EditCommand extends WriteTarget {
   expectedTitle: string;
   title: string;
 }
-export type WriteCommand = StatusCommand | MoveCommand | CreateCommand | EditCommand;
+export interface ArchiveCommand extends WriteTarget {
+  action: 'archive';
+}
+export interface RestoreCommand extends WriteTarget {
+  action: 'restore';
+  destination: string;
+}
+export type WriteCommand =
+  StatusCommand | MoveCommand | CreateCommand | EditCommand | ArchiveCommand | RestoreCommand;
 export type Request = { board: string; action: 'list' } | WriteCommand;
 
 function defaultAccess(profile: Policy['profile'], action: Action): Access {
@@ -89,6 +106,17 @@ export function validateEditFields({
   validateTitle(title);
 }
 
+/** Restoring an archived card requires an explicit, exact list title on its owning board. */
+export function validateArchiveFields(
+  request:
+    | Pick<ArchiveCommand, 'action' | 'blockId'>
+    | Pick<RestoreCommand, 'action' | 'blockId' | 'destination'>
+) {
+  validateBlockId(request.blockId);
+  if (request.action === 'restore' && !singleLine(request.destination))
+    throw Error('Expected destination list');
+}
+
 /** Only use policy supplied by the trusted local adapter. An agent cannot assert user intent. */
 export function authorize(policy: Policy, request: Request) {
   if (
@@ -137,6 +165,7 @@ export function authorize(policy: Policy, request: Request) {
     throw Error('Expected destination list');
   if (request.action === 'create') validateCreateFields(request);
   if (request.action === 'edit') validateEditFields(request);
+  if (request.action === 'archive' || request.action === 'restore') validateArchiveFields(request);
   if (access === 'allow') return;
   const approved = policy.approval;
   if (
@@ -147,7 +176,7 @@ export function authorize(policy: Policy, request: Request) {
     approved.blockId !== request.blockId ||
     approved.revision !== request.revision ||
     approved.operationId !== request.operationId ||
-    ((request.action === 'move' || request.action === 'create') &&
+    ((request.action === 'move' || request.action === 'create' || request.action === 'restore') &&
       (!('destination' in approved) || approved.destination !== request.destination)) ||
     ((request.action === 'create' || request.action === 'edit') &&
       (!('title' in approved) || approved.title !== request.title)) ||

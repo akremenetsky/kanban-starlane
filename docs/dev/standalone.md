@@ -2,7 +2,7 @@
 
 Run `npm run build:tools` from the repository. The ordinary Obsidian plugin needs none of
 these tools. The adapter lists top-level cards and lists. It can create, edit, complete,
-reopen and move an ordinary card with a unique block ID. Use an isolated copy of the
+reopen, move, archive and restore an ordinary card with a unique block ID. Use an isolated copy of the
 board with Obsidian closed. A board using custom Tasks behavior requires the host. Do not enable the
 adapter on such boards. For ordinary tasks it honors a board's optional completion destination.
 It can move the card to the top of a uniquely named completing list on the same board.
@@ -12,7 +12,8 @@ preferences remain unsupported.
 ## What the adapter can change
 
 - Migrate original obsidian-kanban identifiers in the plugin first. Translated archive
-  and completion markers are recognized after migration. Archived cards are read-only.
+  and completion markers are recognized after migration. Only `restore` can change the placement
+  of an archived card. Restore it before editing or changing its status.
 - Use a unique first-line block ID. The adapter omits ambiguous IDs from its listing.
   Resolve conflicts in the board before trying again.
 - A linked lane exposes only the local cards stored in this file. A remote ID in its
@@ -36,7 +37,7 @@ node packages/mcp/dist/index.js policy.json
 ~~~
 
 The MCP process accepts one JSON-RPC message per line on stdio. Tool names are `list`,
-`complete`, `reopen`, `move`, `create` and `edit`. Only the CLI needs the action in the JSON object. A write needs
+`complete`, `reopen`, `move`, `create`, `edit`, `archive` and `restore`. Only the CLI needs the action in the JSON object. A write needs
 the returned revision, a unique operation ID, owning board and block ID. For a confirmed
 operation the user must put the exact request under `approval` in the protected policy:
 
@@ -45,9 +46,9 @@ operation the user must put the exact request under `approval` in the protected 
 ~~~
 
 The adapter treats every write as proactive because a model cannot attest to direct user
-intent. Advisor denies creation and requires confirmation for status changes, moves and edits.
-Assistant requires confirmation for all writes. Autonomous permits all five supported writes.
-Optional `overrides` keys are `list`, `complete`, `reopen`, `move`, `create` and `edit`. Each value must be
+intent. Advisor denies creation and requires confirmation for every other supported write.
+Assistant requires confirmation for all writes. Autonomous permits all seven supported writes.
+The seven write actions and `list` each accept an independent entry in `overrides`. Each value must be
 `allow`, `deny` or `confirm`. Only `allow` permits listing. A malformed override or unknown
 action key invalidates the policy. A grant on a linked view never grants access to
 a source board. Remove a board to revoke
@@ -132,6 +133,42 @@ archived cards, custom marks and repeating tasks require Obsidian. A move cannot
 checkbox. If entering or leaving a completing list would change the mark, use Obsidian.
 Each write permission is independent. A grant to complete a task cannot authorize a move.
 
+## Archive and restore one card
+
+Start with a disposable copy of `test-vault/Boards/Standalone editing.md` named
+`Example.md`. Keep Obsidian closed on this vault. Run `list` and use its revision
+in the request. With the Assistant profile, approve each request separately.
+
+~~~json
+{"action":"archive","board":"Example.md","blockId":"review-1","revision":"<from list>","operationId":"archive-1"}
+~~~
+
+The card moves to the end of the archive. Run `list` again and find the same
+`id` with `archived: true`. Restore it using the **new** revision and a new
+operation ID. Use the exact destination title without its WIP limit.
+
+~~~json
+{"action":"restore","board":"Example.md","blockId":"review-1","revision":"<after archive>","operationId":"restore-1","destination":"In progress"}
+~~~
+
+The card appears first in **In progress**. Compare with
+`test-vault/Boards/Standalone archive.md`. The original checkbox, text, date
+prefix if present, block ID, relations and epic membership stay intact. Even
+a completing destination leaves an unfinished task open. The board's
+`separate-archive` setting still controls counts and blocking.
+
+Use an ordinary board saved by Starlane. Archive creation and removal of the
+last entry require unambiguous section boundaries. Linked ordering, repeating
+tasks, custom marks and ambiguous IDs or lists require Obsidian. Archiving
+also refuses automatic date stamping. A result that would exceed the board's
+archive limit is refused before any write. The adapter cannot see global
+Obsidian preferences. Use the plugin if these settings come from global defaults.
+
+Restoring an already active card to its current list or archiving an archived
+card leaves the file unchanged. A different active list requires a deliberate
+`move`. Repeating an earlier recorded request after the reverse operation reports
+`replayed` and preserves the newer placement.
+
 ## Write command results
 
 CLI and MCP write replies include `changed`, the current board `revision` and an `outcome`.
@@ -140,7 +177,7 @@ CLI and MCP write replies include `changed`, the current board `revision` and an
 - `unchanged` means the requested status, placement or text already held at the supplied revision.
   There is no write or new history record.
 - `replayed` means the trusted actor's operation was already recorded for this card and
-  action, including the original destination of a move or creation. For creation and text edits the
+  action, including the original destination of a move, creation or restoration. For creation and text edits the
   current card title must also match. History does not store earlier titles.
   A later edit may have changed the card again.
   Read the current board before proposing another operation. Conflicting or repeated history identities fail closed.
@@ -160,6 +197,8 @@ power-loss recovery or coordinate independent copies.
 
 Existing history records support retry recognition. With history disabled the revision
 still protects stale writes but an operation cannot be recognized across revisions.
+A revision represents file contents. If an intervening edit restores identical
+bytes, the same revision returns. With recording off, inspect the board before retrying.
 Without the optional guard, live Obsidian buffers do not participate. External editors
 and independent sync copies never participate. A competing write between the final
 check and rename cannot be excluded. Multi-file commands are not supported.
@@ -176,7 +215,7 @@ node packages/cli/dist/recover.js policy.json Example.md
 ~~~
 
 Compare the board, action, block ID, operation ID and revision with your records.
-Check the destination for moves and creations, and the proposed title for creations.
+Check the destination for moves, creations and restorations, and the proposed title for creations.
 For edits, verify both `expectedTitle` and `title` against the approved proposal.
 A `pending` result means the board still has the original bytes. A `committed` result
 means it has the intended new bytes. If these match your expectations, replace

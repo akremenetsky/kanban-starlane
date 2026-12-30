@@ -66,6 +66,7 @@ export function readBoard(source: string) {
   const cards: SourceCard[] = [];
   const lanes: { title: string; shouldMarkItemsComplete?: boolean; insert?: number }[] = [];
   let ordinaryLayout = true;
+  const archiveLayout: { start?: number; safe: boolean } = { safe: true };
   let lane = '',
     beforeList = false,
     archived = false,
@@ -91,6 +92,8 @@ export function readBoard(source: string) {
       break;
     }
     if (node.type === 'thematicBreak') {
+      if (archiveLayout.start !== undefined) archiveLayout.safe = false;
+      archiveLayout.start = offset;
       lane = '';
       continue;
     }
@@ -117,6 +120,8 @@ export function readBoard(source: string) {
         ordinaryLayout = false;
       if (lane && !archived) lanes.push({ title: lane });
     }
+    // Removing the last card must not turn trailing prose into a lane description.
+    if (lane && !beforeList && node.type !== 'list') archiveLayout.safe = false;
     if (node.type === 'list') {
       if (!beforeList || node.ordered || !lane) ordinaryLayout = false;
       beforeList = false;
@@ -157,6 +162,7 @@ export function readBoard(source: string) {
     footer,
     lanes,
     ordinaryLayout,
+    archiveLayout,
     blockIds: new Set(counts.keys()),
     frontmatter: meta,
   };

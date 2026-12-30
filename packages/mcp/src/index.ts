@@ -15,9 +15,13 @@ const tools = Object.entries({
   create:
     'Add one open card with a plain single-line title and a new block ID at the top of an ordinary non-completing list by exact destination title',
   edit: 'Replace the exact single-line title of one ordinary card by block ID, preserving the checkbox. Omit the checkbox and block ID from both titles.',
+  archive:
+    'Move one ordinary card to its owning board’s archive by block ID, preserving the checkbox.',
+  restore:
+    'Restore one archived card by block ID to a list on its owning board by exact destination title, preserving the checkbox.',
 }).map(([action, description]) => {
   const names = action === 'list' ? ['board'] : ['board', 'blockId', 'revision', 'operationId'];
-  if (action === 'move' || action === 'create') names.push('destination');
+  if (action === 'move' || action === 'create' || action === 'restore') names.push('destination');
   if (action === 'edit') names.push('expectedTitle');
   if (action === 'create' || action === 'edit') names.push('title');
   return {

@@ -256,7 +256,10 @@ The plugin still reads existing cards as before. No IDs are assigned or repaired
 ### Optional standalone event metadata
 
 The [experimental standalone adapter](standalone.md) adds `actor` and `operationId` to
-new `created`, `edited`, `checked`, `unchecked` and explicitly requested `moved` events.
+new `created`, `edited`, `checked`, `unchecked`, `archived`, `restored` and explicitly requested `moved` events.
+For archive and restore, `lane` identifies the original and destination list respectively.
+The checkbox and block ID stay on the original card. Removing the last archive entry
+also removes its separator and heading.
 Both fields are strings. A text edit preserves the checkbox and block ID. The
 `edited` event contains no copies of the original or replacement text.
 Creation uses the requested ID and stores the original list in `lane`. The title stays on the card.

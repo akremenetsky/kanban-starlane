@@ -3,6 +3,18 @@
 Short records of decisions that shape the project. Newest first. Add an entry when a
 decision is not obvious from the code (format changes, dependencies, trade-offs).
 
+## 2026-12-30 — Keep standalone archive operations reversible
+
+Treat a single archive or restore as a same-board placement change with its own
+grant. Require the original revision and a unique card ID. Restore to the first
+position in an explicitly approved list, preserving the original checkbox even
+under a completion marker. Never substitute a move for a restore.
+
+Reject the edit if reopening would trim another card under the board's archive
+cap. Date stamping needs the host's format and clock preferences. Preserve
+existing date text when restoring. Use the existing archive events and single-file
+journal to recognize retries and recover interrupted writes.
+
 ## 2026-12-30 — Stop a transfer when cards share recorded history
 
 A block ID can appear twice after a Markdown edit. If the ID has events, the

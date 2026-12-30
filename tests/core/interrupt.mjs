@@ -19,7 +19,8 @@ fs.open = async (path, ...args) => {
       if (fault === 'change-approval') {
         const config = join(dirname(board), 'policy.json');
         const policy = JSON.parse(await fs.readFile(config, 'utf8'));
-        policy.approval.title = 'Approved a different edit';
+        if (policy.approval.action === 'restore') policy.approval.destination = 'Todo';
+        else policy.approval.title = 'Approved a different edit';
         await fs.writeFile(config, JSON.stringify(policy));
       }
       if (fault === 'lock') {

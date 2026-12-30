@@ -1,5 +1,6 @@
 import { type StatusEdit, prepareBoardEdit, prepareCreateEdit } from './board.js';
 import { type Policy, type StatusCommand, type WriteCommand, authorize } from './policy.js';
+import { prepareArchiveEdit } from './standaloneArchive.js';
 import { prepareTextEdit } from './standaloneEdit.js';
 
 export interface BoardSnapshot {
@@ -47,6 +48,15 @@ export function prepareWriteCommand(
       return prepareBoardEdit(
         snapshot.source,
         { ...target, destination: command.destination },
+        clock,
+        command.revision === snapshot.revision
+      );
+    case 'archive':
+    case 'restore':
+      return prepareArchiveEdit(
+        snapshot.source,
+        command,
+        policy.actor,
         clock,
         command.revision === snapshot.revision
       );

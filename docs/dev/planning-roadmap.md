@@ -128,8 +128,9 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Cross-board history | Local branch `refactor/core-transfer-history`, 2d8a9ae on [PR #120](https://github.com/akremenetsky/kanban-starlane/pull/120), 7abb580. Reproduced duplicate IDs on a list drag with history off and a transfer sharing events with an archived card. Core reserves incoming IDs together and carries history for card and list moves. 132 Node tests, 649 Vitest tests, docs and all 58 pinned desktop specs passed. On Obsidian 1.8.7 and 1.16.2, verified an unchanged pair of files after a warning, timer continuity, linked menus, drag, interrupted transfers and both Tasks 8.4.0 integration specs. | The owner chose to block a move when a selected source ID shares events with another card, including the archive. Disabled or unreadable destination history still cannot receive events. No standalone transfer. |
 | Linked list ordering | Local branch `refactor/core-linked-order`, 3cabead on 2d8a9ae includes the desktop test fixes. Core merges slots and references, follows renames, plans drops against loaded boards and checks the resulting order. On 1.8.7 and 1.16.2 deleting a card during a drag previously moved its neighbor. Verify the card and links before applying a gesture once. 145 Node tests, 655 Vitest tests, docs and all 58 pinned desktop specs passed. After extracting slot removal and order updates, reran eight relevant specs on both versions plus linked lists and two integration specs with Tasks 8.4.0 on both. | Keep loaded board access, Tasks, persistence and recovery in the host. A refresh that replaces the selection requires another drag. |
 | Status routing and recurrence | Local branch `refactor/core-status-routing`, f2a2faa on 3cabead. Core validates the selection, preserves identity across Tasks rebuilds and routes the completed occurrence. On both desktop versions the old handler overwrote a neighbor after a move inside Tasks. Reproduced inherited block IDs with recording off. 153 Node tests, 669 Vitest tests, docs and all 59 pinned desktop specs passed. On Obsidian 1.8.7 and 1.16.2, five focused specs and four Tasks 8.4.0 integrations passed per version. Verified owner routing, one daily successor, alternate DONE, interrupted transfers, malformed results and standalone timestamp parity. | Tasks still resolves custom cycles and recurrence in the host. No new standalone capability or syntax. Try `Boards/Status routing.md` on a disposable copy. |
-| Final board audit | Local branch `refactor/core-board-audit` on f2a2faa. Centralized live menu selection, list reordering, transfer insertion and removal, external drops and the archive limit. Reproduced wrong-card moves, a missing linked send action, a stale list drag, null collapse flags, a reused external block ID and source removal during a reload. 162 Node tests, 684 Vitest tests, docs and all 63 pinned desktop specs passed. Seven focused specs and four Tasks 8.4.0 integrations passed on each of Obsidian 1.8.7 and 1.16.2. | The plugin owns the clock, Tasks, view state, settings, storage and journal recovery. No new file syntax or standalone capability. |
+| Final board audit | Local branch `refactor/core-board-audit`, f75f341 on f2a2faa. Centralized live menu selection, list reordering, transfer insertion and removal, external drops and the archive limit. Reproduced wrong-card moves, a missing linked send action, a stale list drag, null collapse flags, a reused external block ID and source removal during a reload. 162 Node tests, 684 Vitest tests, docs and all 63 pinned desktop specs passed. Seven focused specs and four Tasks 8.4.0 integrations passed on each of Obsidian 1.8.7 and 1.16.2. | The plugin owns the clock, Tasks, view state, settings, storage and journal recovery. No new file syntax or standalone capability. |
 | Section 1 exit | `standaloneExit.e2e.ts` runs CLI completion, an MCP replay and a refused recurrence before Obsidian opens a disposable vault. The desktop test repeats the operation through the UI on a second board. Verified exact bytes, matching event times, actor, operation ID, dependency and both resolved links. | The test runner initially has a separate profile open. The target vault has no live writer. |
+| Standalone archive and restore | Local branch `feature/standalone-archive` on f75f341. [Archive and restore](standalone.md#archive-and-restore-one-card) share placement and event rules with the plugin. Verified archive limits, attribution, stale and recorded retries, changed grants after staging and interruption before and after rename. 186 Node tests, 687 Vitest tests, all 64 pinned desktop specs and the docs build passed. Five focused specs passed per version on Obsidian 1.8.7 and 1.16.2, including an unfinished blocker restored to a completing list. | The two actions preserve the checkbox. No deletion, standalone transfer or recurrence. Only board-local preferences are visible. See `Boards/Standalone archive.md`. |
 
 **Next engineering action:** PR #120 remains open at 7abb580 with two failed
 desktop tests. The isolated fix is a83bf19 on `fix/desktop-list-ci`. It passed
@@ -137,14 +138,13 @@ desktop tests. The isolated fix is a83bf19 on `fix/desktop-list-ci`. It passed
 review declined the remote update. Get explicit owner authorization before pushing.
 The local linked list branch includes both fixes and a separate regression test.
 
-Continue section 2 with the remaining CLI and MCP command coverage. Compare
-`packages/core/src/policy.ts`, `packages/cli/src/commands.ts`, the MCP tool list
-and [standalone limits](standalone.md) before choosing the next single-board
-operation. Check revision-bound approval, retries with history disabled and explicit
-refusal when a command needs an unavailable host capability. The product specification
-requires confirmation for deletion even under the autonomous profile.
-Keep standalone multi-file changes disabled.
-Real delivery and scheduled job checks remain separate and require explicit authorization.
+Continue section 6. The offline setup comparisons in #115 use fictional
+receipts. Real delivery and scheduled job checks require explicit authorization
+and isolated provider profiles. Do not send, schedule or connect a real provider
+without it. Independently check the release workflow and the current local desktop
+install and upgrade against [the rehearsal](testing.md#desktop-upgrade-rehearsal).
+Verify actual mobile installation separately. Keep multi-file standalone writes
+and publication out of scope.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
 #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
@@ -251,7 +251,11 @@ fails explicitly without a partial write.
       Check approval, destination, retries, interruption recovery and desktop history.
 - [x] Edit ordinary single-line card text through CLI and MCP. Verify both titles,
       the owning board, block ID and revision, history preference and replay after a later edit.
-- [ ] Extend command coverage to other supported mutations and verify each host capability.
+- [x] Extend command coverage to other supported mutations and verify each host capability.
+      Archive and restore one ordinary card by ID on its owning board. Compare desktop
+      placement and history with both adapters. Verify all seven exposed write commands
+      against the local session guard and check the read-only listing on both adapters.
+      See `standaloneArchive.e2e.ts`, `archiveAccess.test.mjs` and `hostCapabilities.test.mjs`.
 - [x] Enforce permission profiles, source allowlists, overrides and confirmation across adapters.
       Test denied operations, revoked grants, missing approvals, replay, stale approval and
       unauthorized linked sources. Do not depend on prompt compliance.

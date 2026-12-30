@@ -21,6 +21,7 @@ export function actionFields(request: WriteCommand) {
     case 'create':
       return { action, destination: request.destination, title: request.title };
     case 'move':
+    case 'restore':
       return { action, destination: request.destination };
     case 'edit':
       return { action, expectedTitle: request.expectedTitle, title: request.title };

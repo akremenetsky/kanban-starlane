@@ -6,6 +6,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 ## Unreleased
 
 ### Added
+- Archive or restore a single card through CLI and MCP. Restoration keeps its checkbox and links, even in a completing list. The tools refuse changes that would trim other archived cards.
 - Edit an ordinary card's text through CLI or MCP. The command checks the original title and board revision, keeps the checkbox and records the author in History when enabled.
 - Create an open card at the top of a list through CLI or MCP and see the recorded author in History.
 - Move ordinary cards between lists on one board through CLI and MCP without changing their status.
@@ -41,6 +42,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ### Fixed
+- Standalone writes keep history in its original position when a hand-edited board stores relations before it.
 - If the source board starts loading a newer file while a transfer saves the destination, Starlane leaves the source intact for recovery.
 - A move from an old card menu or an interrupted list drag now stops if the selection has changed. Reordering lists keeps the correct lists collapsed in each pane.
 - **Move to board** works for your own cards even when linked cards appear above them.

@@ -376,8 +376,17 @@ last entries in file order. Zero keeps the legacy unlimited behavior.
 `restoreCard` accepts an owning board snapshot, a block ID or live instance ID, and a
 destination lane ID and slot. It returns replacement collections only for an unambiguous
 match. Keep archive dates as part of the text. Restoring into a completing lane preserves
-the original mark. The caller owns history comparison and persistence. Only tests call
-restore today. There is no new command, file format or standalone write capability.
+the original mark. The caller owns history comparison and persistence.
+
+For standalone `archive` and `restore`, `archiveLayout.ts` splices one original
+Markdown row with its continuations, then compares the parsed result with
+`archiveCards` or `restoreCard`. The owner, card, action and revision come from
+the authorized command. Restore approval includes the exact destination.
+`standaloneArchive.ts` rejects any resulting archive that `limitArchive` would
+truncate on reopening. It compares placements with `cardEvents` and records
+one attributed event when history is enabled. Both commands use the existing
+single-file journal. The desktop has an archive action. Restoration is available
+through the optional tools.
 
 ### Complete and reopen
 
@@ -397,8 +406,8 @@ The plugin and standalone adapter share `statusMark`, `statusTransition` and
 `statusEvent`. Only the standalone adapter adds agent attribution and retry IDs.
 
 The CLI and MCP pass a trusted policy, board snapshot, typed command and clock to
-`prepareWriteCommand` for creation, text edits, moves and status changes. Unsupported recurrence, archived cards and custom marks
-require the host. The adapter checks the grant and revision again before replacing
+`prepareWriteCommand` for creation, text edits, moves, archive operations and status changes.
+Recurrence and custom marks require the host. The adapter checks the grant and revision again before replacing
 a changed file. Only a matching recorded event can acknowledge a stale retry.
 See [local commands](standalone.md) for the result contract and storage limits.
 

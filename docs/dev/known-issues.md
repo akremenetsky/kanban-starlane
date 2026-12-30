@@ -214,3 +214,9 @@ A zero limit historically kept the full archive. Keep that behavior for existing
 boards. A positive whole number keeps the last entries in file order, which can
 discard newly archived whole lists because those are prepended. See
 `tests/core/archive.test.mjs` and `archiveTargets.e2e.ts`.
+
+## Standalone footer order
+
+Writing an event on a hand-edited board with a relations block before history
+could join two comment markers. Replace history in its original position and
+reject repeated settings blocks before an edit. See `standaloneArchive.test.mjs`.

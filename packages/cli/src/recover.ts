@@ -22,7 +22,9 @@ function checkOwner(record: ReturnType<typeof journal>, board: string, actor: st
     typeof record.token !== 'string' ||
     !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(record.token) ||
     record.request?.board !== board ||
-    !['complete', 'reopen', 'move', 'create', 'edit'].includes(record.request.action) ||
+    !['complete', 'reopen', 'move', 'create', 'edit', 'archive', 'restore'].includes(
+      record.request.action
+    ) ||
     !hex.test(record.request.revision) ||
     typeof record.after !== 'string' ||
     !hex.test(record.after) ||

@@ -48,6 +48,8 @@ export function reservedForCreation(tail: string, ids: ReadonlySet<string>, hist
 
 /** Keep the settings check and the single history block common to all write operations. */
 export function boardMetadata(tail: string, frontmatter: object) {
+  if (tail.match(/^%% kanban-starlane:settings\r?$/gm)?.length !== 1)
+    throw Error('Cannot verify board settings');
   const settings =
     /^%% kanban-starlane:settings\r?\n\x60{3}\r?\n([\s\S]*?)\r?\n\x60{3}\r?\n%%\s*$/.exec(
       tail.slice(tail.lastIndexOf('%% kanban-starlane:settings'))
@@ -69,7 +71,10 @@ export function boardMetadata(tail: string, frontmatter: object) {
     history,
     render: (eol: string) => {
       const block = historyCodec.toCodeblock(history, undefined).slice(2).split('\n').join(eol);
-      return block + (value ? '' : eol + eol) + historyCodec.strip(tail);
+      if (!value) return block + eol + eol + tail;
+      // A hand-edited board can have relations or epics before its history.
+      const at = tail.indexOf(historyMarker);
+      return tail.slice(0, at) + block + historyCodec.strip(tail).slice(at);
     },
   };
 }
