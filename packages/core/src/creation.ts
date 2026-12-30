@@ -33,6 +33,28 @@ function withoutBlockId<T extends Card>(item: T): T {
   return { ...item, data };
 }
 
+/** Reserve the entire incoming batch before assigning IDs so later cards keep their own. */
+export function assignBlockIds<T extends { data: { blockId?: string } }>(
+  items: T[],
+  reserved: ReadonlySet<string>,
+  always: boolean,
+  allocate: (used: Set<string>) => string
+): T[] {
+  const claimed = new Set<string>();
+  const used = new Set(reserved);
+  for (const item of items) if (item.data.blockId) used.add(item.data.blockId);
+  return items.map((item) => {
+    const id = item.data.blockId;
+    if (id ? reserved.has(id) || claimed.has(id) : always) {
+      const blockId = allocate(used);
+      used.add(blockId);
+      return { ...item, data: { ...item.data, blockId } };
+    }
+    if (id) claimed.add(id);
+    return item;
+  });
+}
+
 /** Insert parsed cards at a live slot. Only the first claimant of an unused block ID keeps it. */
 export function insertCards<L extends Lane>(
   lanes: L[],
@@ -51,20 +73,7 @@ export function insertCards<L extends Lane>(
     !items.length
   )
     return lanes;
-  const claimed = new Set<string>();
-  const used = new Set(reserved);
-  for (const item of items) if (item.data.blockId) used.add(item.data.blockId);
-  const added = items.map((item) => {
-    const id = item.data.blockId;
-    if (!id) return item;
-    if (reserved.has(id) || claimed.has(id)) {
-      const blockId = allocate(used);
-      used.add(blockId);
-      return { ...item, data: { ...item.data, blockId } };
-    }
-    claimed.add(id);
-    return item;
-  });
+  const added = assignBlockIds(items, reserved, false, allocate);
   const next = lanes.slice();
   next[lane] = {
     ...current,

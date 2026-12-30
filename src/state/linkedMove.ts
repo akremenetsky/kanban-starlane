@@ -8,10 +8,11 @@ import { Notice } from 'obsidian';
 import { Nestable, Path } from 'src/dnd/types';
 import { getEntityFromPath, insertEntity, removeEntity } from 'src/dnd/util/data';
 import { t } from 'src/lang/helpers';
-import { Board, DataTypes, Item } from 'src/model/types';
+import { Board, DataTypes, Item, Lane } from 'src/model/types';
 
+import { hasSharedCardHistory } from '../../packages/core/src/transferHistory';
 import { StateManager } from './StateManager';
-import { carryCardHistory, withFreeBlockId } from './cardHistory';
+import { prepareCardTransfer } from './cardHistory';
 import { maybeCompleteForMove } from './completion';
 import { resolveDisplayPath } from './linkedDrop';
 import { GetBoard, SELF_TOKEN, readLinkedLanes, resolveLaneSources } from './linkedLanes';
@@ -108,6 +109,13 @@ export async function transferBetweenBoards(
   )
     return false;
   const before = source.state;
+  const sent = entity.type === DataTypes.Lane ? (entity as Lane).children : [entity as Item];
+  if (hasSharedCardHistory(before, sent)) {
+    new Notice(
+      t('Cannot move cards with shared history. Fix duplicate block IDs on the source board first.')
+    );
+    return false;
+  }
   const previous = destination.state;
   let ticket: string | undefined;
   const interrupted = () => {
@@ -132,7 +140,6 @@ export async function transferBetweenBoards(
     if (!arrived || inserted === previous) return interrupted();
     const ids = new Map<string, string>();
     if (source.onTransfer) {
-      const sent = entity.type === DataTypes.Lane ? entity.children : [entity];
       const arrivedCards = new Map(
         inserted.children.flatMap((l) => l.children.map((i) => [i.id, i.data.blockId] as const))
       );
@@ -196,6 +203,35 @@ export async function transferBetweenBoards(
   }
 }
 
+/** Apply destination completion rules and insert a single arrival for both menu and drag moves. */
+export function insertTransferredCard(
+  source: StateManager,
+  sourceBoard: Board,
+  from: Path,
+  destination: StateManager,
+  board: Board,
+  to: Path,
+  item: Item
+) {
+  const { next, replacement } = maybeCompleteForMove(
+    source,
+    sourceBoard,
+    from,
+    destination,
+    board,
+    to,
+    item
+  );
+  const moved = prepareCardTransfer(
+    sourceBoard,
+    board,
+    [next],
+    { from: sourceBoard.children[from[0]]?.data.title, to: board.children[to[0]]?.data.title },
+    destination.getSetting('card-history') !== false
+  );
+  return { board: insertEntity(moved.destination, to, moved.items), replacement };
+}
+
 /**
  * Send the own card at `ownPath` of `source` to the lane `target` of `destination`. The other
  * board must persist its copy before the source is removed. The two writes
@@ -227,7 +263,7 @@ export async function sendCardToLinkedBoard(
       const lane = board.children[laneIndex];
       const append = (destination.getSetting('new-card-insertion-method') || 'append') === 'append';
       const dropPath = [laneIndex, append ? lane.children.length : 0];
-      const completed = maybeCompleteForMove(
+      const moved = insertTransferredCard(
         source,
         sourceBoard,
         ownPath,
@@ -236,21 +272,8 @@ export async function sendCardToLinkedBoard(
         dropPath,
         item
       );
-      replacement = completed.replacement;
-
-      let next = board;
-      let moved = completed.next;
-      if (destination.getSetting('card-history') !== false) {
-        const carried = carryCardHistory(sourceBoard, board, moved, {
-          from: sourceBoard.children[ownPath[0]]?.data.title,
-          to: lane.data.title,
-        });
-        next = carried.destination;
-        moved = carried.item;
-      } else {
-        moved = withFreeBlockId(board, moved);
-      }
-      return insertEntity(next, dropPath, [moved]);
+      replacement = moved.replacement;
+      return moved.board;
     },
     (board) => {
       const next = removeEntity(board, ownPath, replacement);

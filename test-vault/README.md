@@ -17,6 +17,7 @@ and use `git checkout test-vault` to get the original notes back.
 | Note | What to try |
 |---|---|
 | `Boards/Timers.md` in two panes | On a copy, start **Review** while **Draft** shows 25 minutes. Resume **Draft** from its footer, then stop **Review** in the second pane. Reopen the board and check that only **Draft** is running. Stop it when finished. |
+| `Boards/Timers.md` and `Areas/Personal.md` | Open copies side by side. In the Timers copy, append ` ^write1` to **Review** in Markdown. Drag the **Work** list to Personal. Expect a warning and both files unchanged. Remove the duplicate ID from **Review**, retry and reopen Personal. **Draft** should keep its timer events and show one move. |
 | `Boards/Timers.md` | On a copy of the board, duplicate **Draft**. The original should keep both timer events. The copy should have a single creation event. Check the copy, reopen the board and verify that only its history gained a completion. |
 | `Boards/Card relations.md` | Check **JSON parser** and verify that **Import from Trello** loses its **Blocked** badge. Open the relation count on the import card and remove the link. Reopen the board and check both cards. |
 | `Boards/Epics.md` | Move **Map columns to fields** from **CSV import** to **Release notes** using **Epic → Add to epic**. Check both progress totals, change the new epic's colour and reopen the board. |

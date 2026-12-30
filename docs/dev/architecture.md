@@ -131,9 +131,17 @@ appears earlier or Tasks rebuilds the original without that ID. Core `recordCard
 reserves all surviving IDs and stored references before allocating any new ones. It
 returns no change for unreadable history or a comparison with no events or ID repairs.
 
-Cross-board moves use `carryCardHistory` to bring previous events and one move event.
-The receiving board skips creation for that arrival. `parsers/history.ts` owns the
-Markdown block. The card menu opens `components/Item/CardHistoryModal.ts`.
+For cross-board moves, `state/linkedMove.ts` calls core `hasSharedCardHistory`
+before preparing either board. A selected ID with events must identify just one
+source card across active lists and the archive. The menu and drag paths share
+`insertTransferredCard` for single cards, including Tasks recurrence. A list drag
+sends the whole list to the same core `prepareCardTransfer` operation in one batch.
+The host supplies destination reservations, recording preference, time and allocator.
+The core reserves IDs of later arrivals before resolving collisions. When the
+destination records history, previous events and one move event replace a creation
+event for each arrival. The host still coordinates both saves and recovery.
+`parsers/history.ts` owns the Markdown block. The card menu opens
+`components/Item/CardHistoryModal.ts`.
 
 ## Card timers
 

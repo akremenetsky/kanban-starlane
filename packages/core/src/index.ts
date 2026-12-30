@@ -7,6 +7,7 @@ export * from './session.js';
 export * from './statusCommand.js';
 export * from './history.js';
 export * from './historyMatching.js';
+export * from './transferHistory.js';
 export * from './movement.js';
 export * from './archive.js';
 export * from './creation.js';

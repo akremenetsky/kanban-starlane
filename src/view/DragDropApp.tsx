@@ -14,10 +14,9 @@ import { getTaskStatusDone, getTaskStatusPreDone, toggleTask } from 'src/integra
 import { Board, DataTypes, Item, Lane } from 'src/model/types';
 import KanbanPlugin from 'src/plugin/KanbanPlugin';
 import { getBoardModifiers } from 'src/state/boardModifiers';
-import { carryCardHistory, withFreeBlockId } from 'src/state/cardHistory';
+import { prepareCardTransfer } from 'src/state/cardHistory';
 import { moveBoardCard } from 'src/state/cardMovement';
-import { maybeCompleteForMove } from 'src/state/completion';
-import { transferBetweenBoards } from 'src/state/linkedMove';
+import { insertTransferredCard, transferBetweenBoards } from 'src/state/linkedMove';
 
 import { KanbanView } from './KanbanView';
 import {
@@ -174,11 +173,8 @@ export function DragDropApp({ win, plugin }: { win: Window; plugin: KanbanPlugin
             else dropPath.push(0);
           }
 
-          const toInsert: Nestable[] = [];
-          const recordHistory = destinationStateManager.getSetting('card-history') !== false;
-
           if (entity.type === DataTypes.Item) {
-            const { next, replacement } = maybeCompleteForMove(
+            const moved = insertTransferredCard(
               sourceStateManager,
               sourceBoard,
               dragPath,
@@ -187,38 +183,21 @@ export function DragDropApp({ win, plugin }: { win: Window; plugin: KanbanPlugin
               dropPath,
               entity as Item
             );
-            replacementEntity = replacement;
-
-            if (recordHistory) {
-              const carried = carryCardHistory(sourceBoard, destinationBoard, next, {
-                from: sourceBoard.children[dragPath[0]]?.data.title,
-                to: destinationBoard.children[dropPath[0]]?.data.title,
-              });
-              destinationBoard = carried.destination;
-              toInsert.push(carried.item);
-            } else {
-              toInsert.push(withFreeBlockId(destinationBoard, next));
-            }
-          } else if (entity.type === DataTypes.Lane && recordHistory) {
-            const lane = entity as Lane;
-            const children = lane.children.map((item) => {
-              const carried = carryCardHistory(sourceBoard, destinationBoard, item, {
-                from: lane.data.title,
-                to: lane.data.title,
-              });
-              destinationBoard = carried.destination;
-              return carried.item;
-            });
-            toInsert.push(update(lane, { children: { $set: children } }));
-          } else if (entity.type === DataTypes.Lane) {
-            const lane = entity as Lane;
-            const children = lane.children.map((item) => withFreeBlockId(destinationBoard, item));
-            toInsert.push(update(lane, { children: { $set: children } }));
-          } else {
-            toInsert.push(entity);
+            replacementEntity = moved.replacement;
+            return moved.board;
           }
-
           if (entity.type === DataTypes.Lane) {
+            const lane = entity as Lane;
+            const moved = prepareCardTransfer(
+              sourceBoard,
+              destinationBoard,
+              lane.children,
+              { from: lane.data.title, to: lane.data.title },
+              destinationStateManager.getSetting('card-history') !== false
+            );
+            const inserted = insertEntity(moved.destination, dropPath, [
+              { ...lane, children: moved.items },
+            ]);
             const collapsedState = destinationView.getViewState('list-collapse');
             const val = sourceView.getViewState('list-collapse')[dragPath.last()];
             const op = (collapsedState: boolean[]) => {
@@ -229,11 +208,11 @@ export function DragDropApp({ win, plugin }: { win: Window; plugin: KanbanPlugin
 
             destinationView.setViewState('list-collapse', undefined, op);
 
-            return update<Board>(insertEntity(destinationBoard, dropPath, toInsert), {
+            return update<Board>(inserted, {
               data: { settings: { 'list-collapse': { $set: op(collapsedState) } } },
             });
           } else {
-            return insertEntity(destinationBoard, dropPath, toInsert);
+            return insertEntity(destinationBoard, dropPath, [entity]);
           }
         },
         (sourceBoard) => {

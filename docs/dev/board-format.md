@@ -83,7 +83,10 @@ its id there): such an id is replaced by a fresh one.
 
 For newly inserted cards the first free occurrence of a supplied ID keeps it. Collisions
 get fresh IDs even when history is disabled. Splitting retains the original block ID on the
-first part. These rules apply to board actions and never rewrite IDs while reading a file.
+first part. Reserve all incoming IDs together when moving a list between boards.
+If another source card (including an archived one) shares a selected ID with recorded
+events, the whole move stops before either write. These rules apply to board actions
+and never rewrite IDs while reading a file.
 
 ### Linked lanes
 
@@ -136,7 +139,8 @@ its first event). One card per line, events oldest first:
   timestamps are malformed, lack an offset or move backwards. A timer or status event
   also ends the edit sequence.
 - The plugin and standalone commands record changes. Direct Markdown edits produce no events.
-- Deleting a card deletes its entry; moving a card to another board moves the entry there.
+- Deleting a card with recording enabled deletes its entry. Moving it to another board
+  carries its events when the destination has readable history and recording enabled.
 - Unknown `type`s and fields must be kept (read tolerantly). If the JSON cannot be read or
   is not `{ id: [{at, type, ...}] }`, the block is kept verbatim and nothing new is recorded
   on that board. The settings footer is read with the history block removed, so a board

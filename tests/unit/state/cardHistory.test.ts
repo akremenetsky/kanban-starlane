@@ -5,9 +5,9 @@ import { moment } from 'src/shared/moment';
 import { StateManager } from 'src/state/StateManager';
 import { getBoardModifiers } from 'src/state/boardModifiers';
 import {
-  carryCardHistory,
   enteredLaneEvent,
   getCardHistory,
+  prepareCardTransfer,
   recordCardHistory,
 } from 'src/state/cardHistory';
 import { maybeCompleteForMove } from 'src/state/completion';
@@ -324,12 +324,15 @@ describe('card history', () => {
     const item = source.stateManager.state.children[0].children[0];
 
     destination.stateManager.setState((b) => {
-      const carried = carryCardHistory(source.stateManager.state, b, item, {
-        from: 'Todo',
-        to: 'Done',
-      });
+      const carried = prepareCardTransfer(
+        source.stateManager.state,
+        b,
+        [item],
+        { from: 'Todo', to: 'Done' },
+        true
+      );
       return update(carried.destination, {
-        children: { 1: { children: { $unshift: [carried.item] } } },
+        children: { 1: { children: { $unshift: carried.items } } },
       });
     });
     source.stateManager.setState((b) => removeEntity(b, [0, 0]));

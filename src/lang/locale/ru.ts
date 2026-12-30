@@ -526,6 +526,8 @@ const lang: Partial<Lang> = {
   'Move to top': 'Переместить вверх',
   'Move to bottom': 'Переместить вниз',
   'Move to board': 'Переместить на доску',
+  'Cannot move cards with shared history. Fix duplicate block IDs on the source board first.':
+    'Не удалось перенести карточки с общей историей. Сначала исправьте повторяющиеся ID блоков на исходной доске.',
   'Transfer interrupted. Check both boards before retrying.':
     'Перенос прерван. Перед повторной попыткой проверьте обе доски.',
   'Could not move the card: the list was not found in the other board':

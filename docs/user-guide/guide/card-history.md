@@ -33,8 +33,20 @@ as starting a timer, begins a new entry.
 
 - Editing the board's **Markdown** directly leaves no event. The plugin can't tell who
   made a text edit or when.
-- Deleting a card deletes its history along with it. Dragging a card to another board keeps its
-  history and moves it there too.
+- Deleting a card while recording is on deletes its history along with it.
+
+## Moving cards between boards
+
+A card's history, including a running timer, moves with it when the receiving
+board has history enabled and can read its history block. Check the receiving
+board before moving cards. If recording is off or the block is damaged, the
+receiving board won't save the incoming history.
+
+If two cards on the source board share a block ID and its history, the plugin
+stops the entire move and leaves both files unchanged. Open the source board
+as Markdown and look for the repeated ID, such as `^write1`. Check the archive
+too. Keep the ID on the card that owns the history and remove the duplicate
+ID from the other card. Save the board and try the move again.
 
 ## Turning it off
 

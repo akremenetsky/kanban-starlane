@@ -3,6 +3,18 @@
 Short records of decisions that shape the project. Newest first. Add an entry when a
 decision is not obvious from the code (format changes, dependencies, trade-offs).
 
+## 2026-12-30 — Stop a transfer when cards share recorded history
+
+A block ID can appear twice after a Markdown edit. If the ID has events, the
+plugin cannot determine which card owns them. Copying events to both cards can
+duplicate a running timer. The owner chose to block the entire move and show
+a warning until the duplicate is resolved. Include archived cards in this check.
+Duplicates unrelated to the selection do not block the move.
+
+Without events, apply the same allocation rule as on paste. The first incoming
+card can keep a free ID and subsequent copies get fresh IDs. Reserve the whole
+batch up front so a replacement cannot take another incoming card's ID.
+
 ## 2026-12-30 — Bind a timer action to the displayed session
 
 A card can be running both before and after another pane stops and restarts it.

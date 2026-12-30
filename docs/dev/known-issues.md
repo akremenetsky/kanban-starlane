@@ -129,6 +129,13 @@ history entries remain visible to reporting as incomplete evidence.
 
 ## Resolved history ID collisions
 
+A list moved to another board could keep duplicate IDs with recording disabled or
+with unreadable destination history. A generated ID could also take the ID of a
+later arrival. The transfer now reserves all incoming IDs together. If two source
+cards share recorded events, moving either one could duplicate a running timer.
+The plugin now warns and stops before either write. See `transferHistory.test.ts`
+for the archive case and `transferLane.e2e.ts` for both files after closing the views.
+
 When Tasks rebuilt a card without its ID, a new occurrence could claim the same ID
 before the original regained it. Core reserves recovered IDs up front, even for cards
 that had no previous events. `historyIdentity.test.ts` forces a collision, then

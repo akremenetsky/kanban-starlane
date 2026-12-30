@@ -12,6 +12,10 @@ import { moment } from 'src/shared/moment';
 import { currentPlacement } from '../../packages/core/src/cardIdentity';
 import { reservedBlockIds as reserveIds } from '../../packages/core/src/creation';
 import { recordCardHistory as deriveHistory } from '../../packages/core/src/history';
+import {
+  withFreeBlockId as freeId,
+  prepareCardTransfer as prepareTransfer,
+} from '../../packages/core/src/transferHistory';
 
 export { EDIT_MERGE_MS } from '../../packages/core/src/history';
 
@@ -142,40 +146,32 @@ export function recordCardHistory(prev: Board, next: Board, at = historyTimestam
  * relations or epic), a new one otherwise. A card without an id gets one only with `always`.
  */
 export function withFreeBlockId(destination: Board, item: Item, always = false): Item {
-  const used = reservedBlockIds(destination);
-  let blockId = item.data.blockId;
-  if (blockId ? used.has(blockId) : always) blockId = newBlockId(used);
-  return blockId === item.data.blockId
-    ? item
-    : update(item, { data: { blockId: { $set: blockId } } });
+  return freeId(item, reservedBlockIds(destination), always, newBlockId);
 }
 
-/**
- * Prepare a card that is moved to another board: give it a block id free on `destination`
- * and copy its history there, with the move. The destination's `recordCardHistory` then
- * treats it as arrived, not created; the source drops the history as the card leaves.
- */
-export function carryCardHistory(
+/** Assign IDs for the entire arrival and carry its history before deriving board changes. */
+export function prepareCardTransfer(
   source: Board,
   destination: Board,
-  item: Item,
+  items: Item[],
   move: { from?: string; to?: string },
+  recordHistory: boolean,
   at = historyTimestamp()
-): { item: Item; destination: Board } {
-  const moved = withFreeBlockId(destination, item, true);
-  const blockId = moved.data.blockId;
-  if (!blockId || destination.data.historyRaw !== undefined) return { item: moved, destination };
-
-  const events: CardEvent[] = [
-    ...getCardHistory(source, item),
-    { at, type: 'moved', board: source.id, from: move.from, to: move.to },
-  ];
-
+): { items: Item[]; destination: Board } {
+  const { items: moved, history } = prepareTransfer(
+    items,
+    reservedBlockIds(destination),
+    source.data.history,
+    destination.data,
+    { ...move, board: source.id, at, recordHistory },
+    newBlockId
+  );
   return {
-    item: moved,
-    destination: update(destination, {
-      data: { history: { $set: { ...(destination.data.history ?? {}), [blockId]: events } } },
-    }),
+    items: moved,
+    destination:
+      history === destination.data.history
+        ? destination
+        : { ...destination, data: { ...destination.data, history } },
   };
 }
 

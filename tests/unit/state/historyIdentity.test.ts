@@ -1,7 +1,7 @@
 import update from 'immutability-helper';
 import { boardToMd } from 'src/parsers/boardToMarkdown';
 import * as ids from 'src/shared/ids';
-import { carryCardHistory, getCardHistory, recordCardHistory } from 'src/state/cardHistory';
+import { getCardHistory, prepareCardTransfer, recordCardHistory } from 'src/state/cardHistory';
 import { expect, it, vi } from 'vitest';
 
 import { board } from '../../setup/fixtures';
@@ -62,12 +62,12 @@ it('carries only the move for a constructor ID with unrelated source history', a
   const { board: to } = await loadBoard(source);
   const item = from.children[0].children[0];
   expect(getCardHistory(from, item)).toEqual([]);
-  const carried = carryCardHistory(from, to, item, { from: 'Todo', to: 'Todo' }, at);
+  const carried = prepareCardTransfer(from, to, [item], { from: 'Todo', to: 'Todo' }, true, at);
   const next = update(carried.destination, {
-    children: { 0: { children: { $push: [carried.item] } } },
+    children: { 0: { children: { $push: carried.items } } },
   });
   expect(recordCardHistory(to, next, at)).toBe(next);
-  expect(getCardHistory(next, carried.item)).toEqual([
+  expect(getCardHistory(next, carried.items[0])).toEqual([
     { at, type: 'moved', board: 'Source.md', from: 'Todo', to: 'Todo' },
   ]);
 });
