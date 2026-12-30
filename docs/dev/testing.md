@@ -60,9 +60,13 @@ rewrites them from the serializer output) and review the diff.
   skip or complete the tour, then use commands and visible controls to create
   the notes. The planning path restarts Obsidian with the same vault before
   inspecting the Markdown report. No planning data is seeded through the store.
+  A separate case in `freshBoard.e2e.ts` uses desktop mobile emulation to skip
+  the invitation, submit a list and a card by touch and reopen the board.
 - First-run scenarios use `tests/e2e/freshVault.ts`. Reload a copy of the empty vault
   with Starlane disabled, check for absent notes and plugin data, then enable the
-  built plugin. Wait for Obsidian to persist the enabled-plugin list before refreshing.
+  built plugin. Remove the launcher's development marker from the disposable copy
+  and verify the three release files are the only files present before enabling.
+  Wait for Obsidian to persist the enabled-plugin list before refreshing.
   A file reset alone would keep the previous settings and suppress the invitation.
 - Helpers in `tests/e2e/helpers.ts`: `openBoard`, `laneTitles`, `cardTitles`, `lane(i)`,
   `readFile`, `waitForFile`, `expectEventually`, `cls('name')` for plugin CSS classes.
@@ -98,7 +102,8 @@ into another vault.
 ## Desktop upgrade rehearsal
 
 Build tag `0.4.0` in a separate checkout with `OBSIDIAN_PLUGIN_DIR` unset. Point
-`E2E_PREVIOUS_DIST` at its local build. Use only trusted builds, as Obsidian executes them.
+`E2E_PREVIOUS_DIST` at its local build or the verified release files. Use only
+trusted builds, as Obsidian executes them.
 
 ```sh
 unset OBSIDIAN_PLUGIN_DIR
@@ -106,10 +111,53 @@ E2E_VERSIONS=all E2E_PREVIOUS_DIST=/path/to/0.4.0/dist \
   npm run test:e2e -- --spec tests/e2e/integrations/upgrade.e2e.ts
 ```
 
-In a disposable vault the earlier build saves a global lane width and a card event.
+In a disposable vault the earlier build starts without settings and saves a global lane width and a card event.
 The test replaces only the three plugin artifacts, verifies unchanged board bytes
 and settings, then checks the next edit retains the original ID and event.
-This covers desktop behavior independently of release signing and mobile testing.
+After restarting Obsidian it checks the rendered width, checkbox, board bytes and
+saved settings again. The second case repeats the upgrade in desktop mobile
+emulation and uses a touch gesture to uncheck the card.
+
+## Release files and provenance
+
+`tests/core/release.test.mjs` runs in `npm run check`. It checks the tag workflow's
+permissions and file lists and builds the production plugin in a temporary directory
+without CLI or MCP workspaces. It compares the contents of `dist/` with the plugin
+installed in that temporary test vault. The test runs offline and creates no release.
+
+For a published tag, independently verify the GitHub attestation before loading
+downloaded code. Check the GitHub Actions issuer, repository, release workflow at
+the exact tag, resolved Git commit and SHA-256 of each file. Compare the files
+with a clean rebuild of that commit using its locked dependencies. For
+[0.4.0](https://github.com/akremenetsky/kanban-starlane/releases/tag/0.4.0),
+the [release run](https://github.com/akremenetsky/kanban-starlane/actions/runs/44898500973)
+produced one signed statement covering all three files. A new build needs its own
+attestation when released.
+
+## Mobile install and upgrade rehearsal
+
+Use a disposable, unsynced vault on a test device for each path. Record the OS,
+Obsidian version, language and build commit. Never copy settings from a personal
+vault. For a local build, close Obsidian and copy only `main.js`, `manifest.json`
+and `styles.css` into `.obsidian/plugins/kanban-starlane/`. Leave the optional
+tools and external agents disconnected.
+
+1. **Clean install.** Enable the plugin in an empty vault. Skip the invitation and
+   check that no notes appear. Use touch controls to create a board, a list and
+   a card. Mark it done, restart the app and reopen the board. Check the saved
+   checkbox, absence of a second invitation and absence of extra notes. Repeat
+   in the other language (English or Russian), completing the tour. Start Planning,
+   link a card to a goal and check that the link survives a restart.
+2. **Upgrade.** In a second vault enable the verified 0.4.0 build with a copy of
+   [Basic.md](../../tests/e2e/vaults/basic/Boards/Basic.md). Set the global lane
+   width to 321 and check **First card**. Close the app and keep a copy of the
+   saved board and plugin settings outside the vault. Replace only the three
+   release files. Reopen the board, confirm the saved width and compare the board
+   byte for byte before editing. Uncheck the card and restart. Verify the same
+   block ID, a single original check event and one new uncheck event.
+
+Record each result separately. A desktop window at phone width or a mobile flag
+on a desktop build cannot establish that a mobile installation works.
 
 ## Optional Tasks integration
 

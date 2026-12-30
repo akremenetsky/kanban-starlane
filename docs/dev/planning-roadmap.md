@@ -131,7 +131,8 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Final board audit | Local branch `refactor/core-board-audit`, f75f341 on f2a2faa. Centralized live menu selection, list reordering, transfer insertion and removal, external drops and the archive limit. Reproduced wrong-card moves, a missing linked send action, a stale list drag, null collapse flags, a reused external block ID and source removal during a reload. 162 Node tests, 684 Vitest tests, docs and all 63 pinned desktop specs passed. Seven focused specs and four Tasks 8.4.0 integrations passed on each of Obsidian 1.8.7 and 1.16.2. | The plugin owns the clock, Tasks, view state, settings, storage and journal recovery. No new file syntax or standalone capability. |
 | Section 1 exit | `standaloneExit.e2e.ts` runs CLI completion, an MCP replay and a refused recurrence before Obsidian opens a disposable vault. The desktop test repeats the operation through the UI on a second board. Verified exact bytes, matching event times, actor, operation ID, dependency and both resolved links. | The test runner initially has a separate profile open. The target vault has no live writer. |
 | Standalone archive and restore | Local branch `feature/standalone-archive`, b2d6254 on f75f341. [Archive and restore](standalone.md#archive-and-restore-one-card) share placement and event rules with the plugin. Verified archive limits, attribution, stale and recorded retries, changed grants after staging and interruption before and after rename. 186 Node tests, 687 Vitest tests, all 64 pinned desktop specs and the docs build passed. Five focused specs passed per version on Obsidian 1.8.7 and 1.16.2, including an unfinished blocker restored to a completing list. | The two actions preserve the checkbox. No deletion, standalone transfer or recurrence. Only board-local preferences are visible. See `Boards/Standalone archive.md`. |
-| Secretary access and shutdown | Local branch `test/planning-delivery` on b2d6254. Reproduced ambiguous job aliases, unchecked access in manual mode, hidden recipient and permission errors on duplicate jobs, and invalid dates and zones with missing jobs. All 27 agent kit tests passed. | [Offline snapshots](../../agent-kit/verification.md) use fictional receipts. Actual delivery, next run, rerun, revocation and stopping jobs require isolated provider profiles. |
+| Secretary access and shutdown | Local branch `test/planning-delivery`, 429ccd0 on b2d6254. Reproduced ambiguous job aliases, unchecked access in manual mode, hidden recipient and permission errors on duplicate jobs, and invalid dates and zones with missing jobs. All 27 agent kit tests passed. | [Offline snapshots](../../agent-kit/verification.md) use fictional receipts. The owner skipped live provider checks. |
+| Desktop installation and release files | Local branch `test/planning-delivery` on 429ccd0. 188 Node tests, 693 Vitest tests, all 64 pinned desktop specs and docs passed. Rechecked first run, planning and upgrade from the published 0.4.0 files on 1.8.7 and 1.16.2. Tested touch in desktop mobile emulation. Verified the [release run](https://github.com/akremenetsky/kanban-starlane/actions/runs/44898500973) with Sigstore, including workflow identity, issuer, tag, commit 769e517 and the digests of all three assets. Rebuilding the tag reproduced the published bytes. | No native mobile run. The current plugin builds without optional tools. The workflow is unchanged. Only the published tag has verified provenance. |
 
 **Next engineering action:** PR #120 remains open at 7abb580 with two failed
 desktop tests. The isolated fix is a83bf19 on `fix/desktop-list-ci`. It passed
@@ -139,11 +140,10 @@ desktop tests. The isolated fix is a83bf19 on `fix/desktop-list-ci`. It passed
 review declined the remote update. Get explicit owner authorization before pushing.
 The local linked list branch includes both fixes and a separate regression test.
 
-The owner skipped live delivery and scheduling on 2026-12-30. Do not send,
-schedule or connect a real provider. Keep section 6 checks on the computer.
-Check the release workflow and the current local desktop
-install and upgrade against [the rehearsal](testing.md#desktop-upgrade-rehearsal).
-Defer device testing until requested. Keep multi-file standalone writes
+All six sections are complete within the desktop scope agreed on 2026-12-30.
+The owner skipped live delivery and scheduling. Do not send, schedule or connect
+a real provider. Resume the [mobile rehearsal](testing.md#mobile-install-and-upgrade-rehearsal)
+only when the owner requests device testing. Keep multi-file standalone writes
 and publication out of scope.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
 #48 already contains #44 and #47.
@@ -332,10 +332,13 @@ fails explicitly without a partial write.
 - [x] Implement the four-step tour and test replay and dismissal without demo files
       (secretary.e2e.ts).
 - [x] Verify automatic first-run behavior, skip persistence and ordinary board use in both languages.
-- [ ] Validate a clean plugin install and upgrade on desktop and mobile. Check the existing
-      [release workflow](../../.github/workflows/release.yml) still produces and attests
-      `main.js`, `manifest.json` and `styles.css`. Require no additional plugin installation
-      steps. Test optional tools separately. Publishing requires explicit owner approval.
+- [x] Validate a clean desktop install and upgrade using just the three plugin files.
+      Test optional tools separately. Exercise touch in desktop mobile emulation.
+- [x] Verify the [release workflow](../../.github/workflows/release.yml) and the
+      [0.4.0 attestation](testing.md#release-files-and-provenance) for `main.js`,
+      `manifest.json` and `styles.css`. Publishing requires explicit owner approval.
+- [ ] **Deferred by the owner on 2026-12-30.** Validate a clean install and upgrade
+      in native mobile Obsidian on a test device.
 
 ## Decisions to make during implementation
 
