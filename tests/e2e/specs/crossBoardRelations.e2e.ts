@@ -67,12 +67,17 @@ async function pick(placeholder: string, text: string) {
 
 async function chooseBoard() {
   await (await card(0, 'Publish')).click({ button: 'right' });
-  for (const label of ['Add relation', 'Blocked by']) {
-    const entry = browser.$(`.menu-item-title=${label}`);
-    await entry.waitForDisplayed();
-    await entry.waitForStable();
-    await entry.click();
-  }
+  const parent = browser.$('.menu-item-title=Add relation');
+  await parent.waitForDisplayed();
+  await parent.waitForStable();
+  const blocked = browser.$('.menu-item-title=Blocked by');
+  // Another window can steal hover while the submenu opens. Only hover again, never retry a command.
+  await browser.waitUntil(async () => {
+    await parent.moveTo();
+    return blocked.isDisplayed();
+  });
+  await blocked.waitForStable();
+  await blocked.click();
   await pick('Choose a card', 'Choose another board');
   await pick('Choose a board', 'Boards/Development');
 }
