@@ -7,7 +7,7 @@ may take several PRs. Check it only after the stated behavior is verified.
 
 ## Session handoff
 
-Last checkpoint 2026-12-30. Read this section first when resuming. Read [the spec](planning.md)
+Last checkpoint 2026-12-31. Read this section first when resuming. Read [the spec](planning.md)
 before making product decisions. Work in **obsidian-kanban**, never the sibling simple-kanban.
 Use only the project's test vault and disposable fixtures. Never read, write or install into
 the owner's personal vault. Run `unset OBSIDIAN_PLUGIN_DIR` before any build or test.
@@ -112,7 +112,7 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Creation and copies | Merged #111, ce865c2. Share insertion order and duplication in core. Check pasted block IDs against live, archived and reserved identities even with history off. | Obsidian parses new content and provides instance IDs. |
 | Standalone move | Merged #116, fa4928f. CLI and MCP bind approval, replay and operator recovery to a same-board destination. Test preserved Markdown and epic membership after reload. | Status-changing moves, linked ordering, custom marks and recurrence require the plugin. See [local commands](standalone.md#move-one-card). |
 | Desktop upgrade and parity | Merged #118, 5f5414d. Minimum and pinned desktop builds preserved settings, Markdown and history across a local 0.4.0 upgrade. CLI move replayed through MCP retained attribution after a desktop edit. See [upgrade rehearsal](testing.md#desktop-upgrade-rehearsal). | Mobile and published artifact verification remain open. |
-| Desktop list test readiness | Local branch `fix/desktop-list-ci` on 7abb580. PR #120 failed 2 of 114 desktop specs. Wait for a stable insertion menu and the new list count before resolving the editor. Keep the forbidden lane visible and verify a real drag starts before testing refusal. Both affected specs passed on 1.8.7 and 1.16.2. | The PR still needs the local test fix. |
+| Desktop list test readiness | Local branch `fix/desktop-list-ci` on 7abb580. PR #120 failed 2 of 114 desktop specs. Wait for a stable insertion menu and the new list count before resolving the editor. Keep the forbidden lane visible and verify a real drag starts before testing refusal. Both affected specs passed on 1.8.7 and 1.16.2. | Included in 3cabead. See the separate same-file restore failure below. |
 | Fast time entry | Merged #119, d8fea16. All three CI checks passed. Reproduced trailing digits from #114 and #117 CI locally on both desktop versions. Wait for editor focus and the active query in tagDates.e2e.ts before simulating pending input. | Keep the pending input cases when changing editor suggestions. |
 | Creation actions | Merged #112, 4ce2d7a. Check the live ID before duplicating or inserting next to a rendered card. cardCreation.e2e.ts reproduced three cards from a repeated action. | Copy placement stays before the original. |
 | Split identity | Merged #113, c7c59eb. The first line edits the live card. Additional lines create open cards. Verify custom marks, history, relations and epic membership after a reload, with and without history. | No new standalone command. |
@@ -135,11 +135,19 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Desktop installation and release files | Local branch `test/planning-delivery` on 429ccd0. 188 Node tests, 693 Vitest tests, all 64 pinned desktop specs and docs passed. Rechecked first run, planning and upgrade from the published 0.4.0 files on 1.8.7 and 1.16.2. Tested touch in desktop mobile emulation. Verified the [release run](https://github.com/akremenetsky/kanban-starlane/actions/runs/44898500973) with Sigstore, including workflow identity, issuer, tag, commit 769e517 and the digests of all three assets. Rebuilding the tag reproduced the published bytes. | No native mobile run. The current plugin builds without optional tools. The workflow is unchanged. Only the published tag has verified provenance. |
 
 **Integration checkpoint:** [PR #120](https://github.com/akremenetsky/kanban-starlane/pull/120)
-collects the local branches through 4f26f88. The owner authorized pushing the
-remaining commits and merging after green CI. The two desktop failures at
-7abb580 were fixed in 3cabead. Do not apply the isolated copy a83bf19 again.
-Check the latest PR status before resuming. Once merged, use `main` as the
-baseline for subsequent work.
+includes the branches through 8c06627. The earlier desktop test fixes are already
+in 3cabead. Do not reapply a83bf19. On December 31 the resumed CI runs for
+#120–123 all failed on list insertion. [The #120 run](https://github.com/akremenetsky/kanban-starlane/actions/runs/52819714291)
+passed 127 of 128 specs. A file-only restore of the same leaf reproduced the
+missing collapse flags on 1.8.7 and 1.16.2. After restoring the missing settings,
+both versions passed the insertion test. The linked planning test now explicitly
+chooses Edit card because [#122](https://github.com/akremenetsky/kanban-starlane/actions/runs/52838191659)
+opened tag search. Both focused specs passed together on both versions.
+Local checks passed with 188 Node and 693 Vitest tests.
+
+The owner authorized updating and merging #120, #121, #122 and #123 in order
+after each head passes CI. Check GitHub before resuming. Retarget each successor
+to `main` after its predecessor merges. Use the merged `main` for subsequent work.
 
 All six sections are complete within the desktop scope agreed on 2026-12-30.
 The owner skipped live delivery and scheduling. Do not send, schedule or connect
