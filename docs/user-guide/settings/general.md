@@ -1,5 +1,22 @@
 # General
 
+## Move completed cards to
+
+Board only. By default, **Keep in current list** checks the card in place.
+To move checked cards automatically, create a list with **Mark cards in this
+list as complete** enabled. Give it a unique title such as *Done*, then
+select it here. Only uniquely named lists that mark cards complete appear.
+
+If the destination becomes unavailable, the checkbox changes in place. For
+a [linked card](../guide/linked-lists.md#working-with-linked-cards), the card's
+own board controls the destination.
+
+## Keep archived tasks open
+
+Board only, off by default. Turn this on to keep unfinished archived cards
+from advancing epics and to let them continue blocking other cards. Review
+the impact counts before changing the option. See [Completion and archiving](../guide/archive.md#completion-and-archiving).
+
 ## Card history
 
 Records when cards are created, edited, moved, checked/unchecked and archived — see [Card

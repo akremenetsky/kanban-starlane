@@ -2,7 +2,7 @@
 
 A card that links to a note can show that note's [frontmatter](https://help.obsidian.md/Advanced+topics/YAML+front+matter)
 and [Dataview](https://blacksmithgu.github.io/obsidian-dataview/data-annotation/) fields below
-it. Only the first link or embed in the card is used.
+it. Only the last link or embed in the card is used.
 
 Say a linked note contains:
 
@@ -46,6 +46,6 @@ embed.
     ```
 
     In **inline** Dataview fields (`delivery-notes:: ![[LinkToImage.png]]`), quotes are not
-    needed. See [FAQ: frontmatter limitations](../faq.md) for more of these quirks.
+    needed. See [FAQ: frontmatter limitations](../faq.md#frontmatter-limitations-and-gotchas) for more of these quirks.
 
 ![The image shown on the card](../assets/linked-metadata-image-result.png)

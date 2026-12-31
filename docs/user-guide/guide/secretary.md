@@ -1,46 +1,48 @@
 # Optional planning secretary
 
-On a fresh install, choose **Start tour** in the welcome dialog to explore four steps.
-Skip it or close the dialog to keep working. The examples live in memory and create
-no notes. Replay the tour or choose **Set up a secretary** from the command palette or
-the global Kanban Starlane settings. You can use the board without either feature.
+A planning secretary is an external AI assistant you can ask to help choose today's
+work, set a weekly focus or review a project. You can start with a short summary in
+a private chat and keep your vault entirely out of the conversation.
+
+**Preview.** The setup wizard and [four-step tour](../getting-started/tour.md) are in
+the [development build](../getting-started/installation.md#release-and-preview-features). You can use your boards
+and [Planning](planning.md) independently of any assistant.
 
 ## Connect an external assistant
 
-1. Choose Hermes, OpenClaw or another agent. Start with a manual summary or list board
-   aliases that you will resolve with your agent. Never paste passwords or personal paths.
-2. Choose a permission profile. Advisor asks before ordinary edits and cannot change goals or
-   delete anything. Assistant can perform requested ordinary edits. Autonomous can also plan
-   proactively. Goal edits and deletion require confirmation if allowed. **Forbid all edits**
-   requests a stricter read-only workflow for any profile.
-3. Select any reminders and check the time zone and private delivery channel. Clear all
-   reminders to work manually.
-4. Review the English instructions and paste them into a private chat. The agent should ask
-   one question at a time in your language. Start with an existing project or just today's work.
-5. Independently grant only the tools and boards you want to share. Ask the agent to name
-   one permitted card and verify a harmless test notification, time zone and next run.
-   If any step fails, stay in manual mode.
+Choose the smallest setup that fits your task.
 
-Starlane bundles all prompt text. The wizard does not send data, grant permissions, verify
-connectivity, start jobs or store what you typed. Instructions cannot restrict an agent with
-direct file access. Configure permissions in the trusted tools. To disconnect, stop the
-scheduled jobs and revoke access separately in your agent and tools.
+| I want to… | Start here |
+| --- | --- |
+| Pick a first task for today | [Plan in a private chat](../automation/manual.md) |
+| Prepare instructions for my agent | [Set up Hermes Agent, OpenClaw or another agent](../automation/setup.md) |
+| Share only selected boards | [Choose permissions](../automation/permissions.md) |
+| Try structured card commands on a test copy | [Experimental CLI and MCP](../automation/tools.md) |
+
+Run **Set up a secretary** from the command palette or open **Settings → Kanban
+Starlane → Planning help**. Starlane assembles the English instructions locally.
+You can review them offline. The wizard does not send data, save your entries,
+grant access, test connectivity or schedule jobs. When you paste text into a chat,
+you share it with that provider.
 
 ## Check reminders
 
-When repeating setup, inspect all jobs for the workspace, including paused reminders.
-Reuse the existing job for each routine and leave paused jobs paused. If a duplicate,
-unexpected recipient or missing permission appears, use manual planning while you review it.
+To work manually, turn off all four reminders in the wizard. This leaves existing
+jobs in your agent unchanged. Before you rely on a reminder, check the private
+recipient, an actual test message, the time zone and the next run.
 
-The optional [offline setup check](https://github.com/akremenetsky/kanban-starlane/blob/main/agent-kit/verification.md)
-compares a redacted snapshot with your choices. It cannot contact the provider or confirm
-live delivery. Check the actual private test message and next run with your provider.
+See [Check reminders and disconnect](../automation/reminders.md) to investigate
+missing or duplicate messages, switch providers or stop the service.
 
 ## Local recommendations
 
-With a separate grant, your assistant can maintain one plain-text recommendation in
-`Assistant/Recommendations.md` under the planning folder (default `Starlane`). For example,
-replace the sample times with the actual publication and expiry times in UTC.
+You can display **one current recommendation** in Planning or on a specific board.
+Try it yourself by creating `Assistant/Recommendations.md` under your planning
+folder, which defaults to `Starlane`. An assistant needs separate permission to
+write that file. The text is for display only.
+
+Copy this example and **replace both timestamps**. Use the current time for
+`updated` and a later time for `expires`, both in UTC.
 
 ```markdown
 ---
@@ -53,12 +55,15 @@ Protect a morning for the prototype.
 Two tests remain before the first team can try it.
 ```
 
-Use the exact board path including `.md` instead of `planning` for a board-only summary.
-The plugin ignores expired, future-dated, invalid or differently scoped notes. Dismissal
-hides the current recommendation in that view and leaves the note intact. A different
-source can publish at the same time without inheriting that dismissal. For a new message
-from the same source, change `updated`.
+Open Planning to see the headline and details. For a board, replace `planning` with
+its exact vault-relative path, such as `Boards/Prototype.md`. Open that board and
+expand the headline to read the details.
 
-You can read local advice and generate instructions offline. Choosing another provider
-in the wizard leaves your plan and the existing note unchanged. Stop any old external
-jobs separately before granting another provider write access.
+If nothing appears, check the folder, scope and times. Use exactly the four fields
+above, a nonempty plain-text message and at most 16,000 characters in the entire
+note. Starlane ignores invalid, future-dated, expired or differently scoped advice.
+
+**Dismiss recommendation** hides it in that view and leaves the note intact.
+Change `updated` for a new message from the same source. A different source can
+use the same timestamp without inheriting the dismissal. Changing providers in
+the wizard leaves your plan and the existing note unchanged.

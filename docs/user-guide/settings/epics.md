@@ -1,6 +1,6 @@
 # Epics
 
-An [epic](../guide/cards-and-lists.md#epics) groups cards from one or more boards in your vault.
+An [epic](../projects/epics.md) groups cards from one or more boards in your vault.
 
 ## Epics
 

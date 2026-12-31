@@ -1,5 +1,9 @@
 # Cards and lists
 
+Start with [your first board](../getting-started/creating-a-board.md). A list represents
+a stage of work and a card is a task. You can add [lists](#adding-and-renaming-lists),
+limit [work in progress](#wip-limits) and move cards as you go.
+
 ## Adding and editing cards
 
 Click **Add a card** at the bottom (or top, depending on your
@@ -49,19 +53,13 @@ Reordering within a list leaves the status alone.
 Drag to choose the position. The card menu and quick actions put the card at the top.
 Changing the list in table view puts it at the bottom.
 
+To send a card to a different project, [move it between boards](../projects/moving-cards.md).
+To route checked cards automatically, set [Move completed cards to](../settings/general.md#move-completed-cards-to).
+
 ## Card timers
 
-Choose **Start timer** from the card menu or enable **Timer** in Quick actions.
-The footer shows total tracked time as hours, minutes and seconds. Click it to
-stop or resume. A running card has an accent outline. Several cards can run at
-once, including on different boards.
-
-If another pane restarts a timer while its menu is open, the old menu cannot
-stop the new session. Reopen the menu to control the current timer.
-
-Timers use card history. Stop a timer before archiving a card or disabling
-history. Closing Obsidian or checking off a card leaves the timer running.
-You can inspect the starts and stops in **History**.
+Choose **Start timer** from a card menu. Click the time in its footer to stop or resume.
+[Track sessions and review time](timers.md).
 
 ## Card size
 
@@ -73,74 +71,13 @@ size** to the [quick actions](../settings/quick-actions.md).
 
 ## Card relations
 
-Right-click a card, select **Add relation** and choose how the cards are related. Pick the
-other card from the list. If it lives on a different board, select **Choose another board**,
-pick the board, then the card.
-
-For example, if you need a build before you can publish an installer, choose **Blocked by**
-on the publishing card and select the build card. Each card shows its side of the relation.
-
-| On this card | On the other card |
-|---|---|
-| Blocks | Blocked by |
-| Relates to | Relates to |
-| Duplicates | Duplicated by |
-| Causes | Caused by |
-| Depends on | Required for |
-
-A card blocked by a card that is not done yet shows a red **Blocked** mark above its text and a
-dashed checkbox. Completing the blocker clears the mark. By default, archiving
-it also clears the mark. [Keep archived tasks open](archive.md#completion-and-archiving)
-keeps an unfinished dependency active. You can still move or check a blocked card.
-
-If someone archives or replaces a card while you are choosing a relation, the board
-skips that choice. Reopen the picker to see the current cards.
-
-The footer shows how many relations a card has. Click the number or **Blocked** to see them.
-Cards on other boards show their board path. Click a card to jump to it, **×** to remove the
-relation or **Add relation** to add another. Archived cards stay in the list, marked *in archive*.
-Deleting a card removes its relations. A duplicate starts without relations.
-
-Starlane saves relations made on one board in a hidden block in its file. It saves relations
-created across boards in `Starlane/Card links.md`. Sync this note with your boards. Linking a
-card that has no block ID adds one to its text.
-
-See [Card relations](../settings/card-relations.md) to switch them off, and add **Add relation**
-to the [quick actions](../settings/quick-actions.md) to relate cards in one click.
+Choose **Add relation** to connect two cards. Use **Blocked by** to flag a dependency.
+[Link cards on this board or another one](../projects/relations.md).
 
 ## Epics
 
-An epic groups cards from one or more boards, for example a feature and its tasks.
-Right-click a card → **Epic** → **Make epic**. To add a card to it, right-click that card →
-**Epic** → **Add to epic** and pick the epic, or right-click the epic → **Epic** → **Add cards
-to epic** and pick the card. To pick a card or epic on a different board, select
-**Choose another board** first. See [Cards on other boards](../settings/epics.md#cards-on-other-boards).
-
-If another edit moves the card to a different epic while the picker is open,
-the newer assignment stays in place. Reopen the picker to change it.
-
-Each card of an epic shows the epic's name and colour above its text. The epic card has a band
-of its colour at the top, **Epic** above its text, and its progress at the bottom: a bar, how
-many of its cards are done (`3 / 5`) and, for cards with a [size](../settings/card-size.md), how
-much of the total weight is done (`8 / 13`). By default, archived members count toward completion.
-[Keep archived tasks open](archive.md#completion-and-archiving) counts only completed
-members. Hover the progress for the breakdown by size.
-
-Click the progress or **Epic** to see the epic's cards. Click a card to jump to it, **×** to
-take it out of the epic or **Add cards to epic** to add more. Here you can also pick the epic's
-colour or choose **Remove epic** to disband the group and keep all its cards.
-
-A card can belong to one epic. Click the epic's name on the card to jump to the epic or
-choose **Remove from epic**. On the same board, **Move to another epic** changes the group
-directly. When switching across boards, remove the card from its current epic first.
-
-Making a card an epic removes its size. The list's size total excludes epic cards.
-Deleting an epic card removes the epic. A duplicate starts outside any epic.
-
-Starlane saves epics and their local members in the board file. Memberships created across
-boards share the same `Starlane/Card links.md` note as [card relations](#card-relations).
-See [Epics](../settings/epics.md) to switch them off, and add **Epic** to the
-[quick actions](../settings/quick-actions.md) to reach these actions in one click.
+Choose **Epic → Make epic** to group related work under a card.
+[Add members and read weighted progress](../projects/epics.md).
 
 ## Embedding images
 
@@ -217,30 +154,9 @@ Rename the list again with a new number (or without one) to change or remove the
 
 ## Searching a board
 
-Search a board like any other note — the default hotkey is `Ctrl`/`Cmd` + `F`.
-
-![Searching a board](../assets/search-board.png)
-
-Whether clicking a tag searches the board or the whole vault is controlled by
-[Tag click action](../settings/tags.md#tag-click-action).
+Press `Ctrl`/`Cmd` + `F` to [find a card by text](search.md#searching-a-board).
 
 ## Filtering by tags and boards
 
-The funnel button in the board header opens a filter row under it:
-
-- **Tags.** Click the field to see every tag on the board with the number of its cards, or
-  type to narrow the list. Pick as many as you like: the board shows cards that have *any*
-  of the selected tags. Picking `#work` also shows `#work/urgent`; case does not matter.
-- **Boards.** On a board with [linked lists](linked-lists.md), a second field picks the
-  boards whose cards to show (*This board* is the board you are looking at).
-
-Selected tags and boards appear as chips; click × on a chip to remove it, or press
-Backspace in an empty field. Lists without matching cards collapse while the filter is on,
-and the filter works together with the text search. As with search, *Add a card* is hidden
-while the filter is on — a new card without the selected tags would disappear at once.
-
-Click the funnel again (or × at the end of the row) to close the row and reset the filter.
-The filter is never saved to the board file and resets when the tab is closed. On phones,
-where the header buttons are hidden, use the command **Filter cards by tag**.
-
-The button can be hidden in [Board header buttons](../settings/board-header-buttons.md).
+Open the funnel in the board header to [narrow cards by tag or board](search.md#filtering-by-tags-and-boards).
+Close the filter to show all cards and the **Add a card** button again.
