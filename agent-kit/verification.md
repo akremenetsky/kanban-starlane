@@ -25,7 +25,7 @@ Only perform an actual test delivery or schedule change with explicit permission
 
 | Field | Meaning |
 | --- | --- |
-| `provider` | `hermes`, `openclaw` or `generic` |
+| `provider` | `hermes`, `openclaw`, `opencode` or `generic` |
 | `workspace`, `recipient` | A workspace alias and the selected private recipient alias |
 | `testId` | A fresh, harmless label agreed for this delivery test |
 | `timeZone` | The agreed IANA time zone, e.g. `Europe/Paris`. Numeric offsets such as `+01:00` are invalid. |
@@ -38,8 +38,8 @@ Only perform an actual test delivery or schedule change with explicit permission
 
 - Record `provider` and inspection time `at` in UTC with whole seconds, e.g. `2027-01-05T12:00:00Z`.
   Set `scheduler` to true only for a working scheduler. Check the Hermes cron runtime,
-  check the OpenClaw Gateway separately (`gateway: true`), or check the generic host's
-  own scheduling controls. Use false for an unknown capability.
+  check the OpenClaw Gateway separately (`gateway: true`), verify OpenCode automation
+  support in the intended project and agent, or check the generic host's scheduler. Use false for an unknown capability.
 - Set `access` to `verified` only after checking effective permissions in the trusted connector.
   Record `revoked` after confirming access is gone. Use `unknown` for missing evidence.
 - For `delivery`, record the actual `recipient` and received `testId`. Verify the channel is

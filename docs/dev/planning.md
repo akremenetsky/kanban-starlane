@@ -146,7 +146,7 @@ Use one repository. Keep the Obsidian adapter in `src/`, extract a host-independ
 
 ## Secretary
 
-The optional wizard supports Hermes, OpenClaw and generic agents. Select allowed sources,
+The optional wizard supports Hermes, OpenClaw, OpenCode and generic agents. Select allowed sources,
 responsibilities, permission profile and exceptions, schedule, time zone and private delivery
 channel. Generate copyable instructions and persistent, versioned skills. Include no secrets.
 Use structured commands for mutations. The agent may write recommendations directly to its

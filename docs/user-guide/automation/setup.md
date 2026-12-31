@@ -1,4 +1,4 @@
-# Set up Hermes Agent or OpenClaw
+# Set up Hermes Agent, OpenClaw or OpenCode
 
 Use the three-step wizard to prepare a prompt for an external AI assistant.
 Have a private chat ready with the provider you already use. You can complete
@@ -10,15 +10,15 @@ from **Settings → Kanban Starlane → Planning → AI secretary** or the last 
 
 ## 1. Choose your agent and scope
 
-- Under **External agent**, choose **Hermes** for Hermes Agent, **OpenClaw**
+- Under **External agent**, choose **Hermes** for Hermes Agent, **OpenClaw**, **OpenCode**
   or **Other agent** for a general prompt.
 - Each provider uses the current agent by default. Turn on **Use a separate agent**
   to propose a new or existing agent by name. Keep `starlane-bot` or enter another
   identifier. The wizard accepts Latin letters, digits, hyphens and underscores,
   starting with a letter or digit. The name `default` is reserved for the current
   setup path. The provider checks whether the name is available and supported.
-  The wizard remembers your choice and name separately for Hermes, OpenClaw
-  and Other agent until you close it.
+  The wizard remembers your choice and name separately for Hermes, OpenClaw,
+  OpenCode and Other agent until you close it.
 - Change **Access profile** to see which actions require confirmation. With
   **Forbid all edits** on, the description explains the read-only rule for all
   profiles. Turn it off to see the selected profile's rules again.
@@ -83,12 +83,24 @@ For a goal, agree on what success looks like and how to measure it. Choose one
 weekly outcome and a concrete action for today. You can do this from your own
 summary without giving the agent access to boards.
 
+## Use OpenCode
+
+Start in a trusted project and confirm the active agent before pasting the
+instructions. For a separate secretary, choose a [primary agent](https://opencode.ai/docs/agents/)
+that you can select directly. Keep your default agent unchanged.
+
+If you approve a project installation, check that the [skill](https://opencode.ai/docs/skills/)
+is available at `.opencode/skills/starlane-secretary/SKILL.md`. Other agents in
+the project may also discover it. Verify the intended agent's permissions in a
+new session. A project does not need to contain your vault.
+
 ## Check your agent's capabilities
 
 | Choice | What to verify before relying on it |
 | --- | --- |
 | Hermes Agent | If you approve saving the skill, open a new session and check that it loads. For reminders, check that the scheduled session can load it and use the approved tools. |
 | OpenClaw | Confirm the selected agent, Gateway and scheduler are available. Check the isolated run's access and private delivery target separately from the interactive chat. |
+| OpenCode | Confirm the skill loads in the selected project and agent. Check automation support, scheduled tool permissions and private delivery separately. Use manual planning if any are unavailable. |
 | Other agent | Ask whether it can retain instructions or schedule private messages. If either feature is unavailable, reuse the prompt manually. |
 
 These are checks to make on your installation. Starlane cannot test a provider

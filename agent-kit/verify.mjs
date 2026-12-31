@@ -76,7 +76,7 @@ export function inspectSetup({ expected, observed }) {
   const at = instant(observed.at);
   if (
     !at ||
-    !['hermes', 'openclaw', 'generic'].includes(expected.provider) ||
+    !['hermes', 'openclaw', 'opencode', 'generic'].includes(expected.provider) ||
     ![expected.workspace, expected.recipient, expected.timeZone].every(text) ||
     !['Advisor', 'Assistant', 'Autonomous'].includes(expected.profile) ||
     typeof expected.readOnly !== 'boolean' ||

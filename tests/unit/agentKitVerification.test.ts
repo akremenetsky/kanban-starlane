@@ -12,7 +12,9 @@ function example(provider = 'hermes') {
   return record;
 }
 
-describe.each(['hermes', 'openclaw', 'generic'])('%s offline setup inspection', (provider) => {
+const providers = ['hermes', 'openclaw', 'opencode', 'generic'];
+
+describe.each(providers)('%s offline setup inspection', (provider) => {
   it('accepts the same job twice without changing it or creating a new one', () => {
     const record = example(provider);
     const before = JSON.stringify(record);

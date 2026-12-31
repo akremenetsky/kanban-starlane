@@ -9,7 +9,7 @@ for each project and bring work from several boards into one view. Lists are hea
 cards are checkbox tasks, so you can still read and edit your work without the plugin.
 
 **In preview** — plan your week and day with the same cards, on your own or with an
-AI assistant such as Hermes Agent or OpenClaw.
+AI assistant such as Hermes Agent, OpenClaw or OpenCode.
 
 [Install](#installation) · [User guide](https://akremenetsky.github.io/kanban-starlane/) ·
 [Planning preview](#planning-preview) · [AI assistants](#optional-ai-assistants) · [Changelog](CHANGELOG.md)
@@ -51,7 +51,7 @@ or group cards into epics across boards. Planning works without an AI assistant.
 ### Optional AI assistants
 
 In the preview, **Set up a secretary** prepares instructions for **Hermes Agent**,
-**OpenClaw** or another AI assistant. Copy them into a private chat and start with a
+**OpenClaw**, **OpenCode** or another AI assistant. Copy them into a private chat and start with a
 summary you choose to share. The wizard sends nothing and grants no access. Configure
 file permissions, schedules and notification delivery separately in your agent.
 

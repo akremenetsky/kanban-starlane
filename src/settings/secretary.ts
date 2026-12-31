@@ -8,11 +8,12 @@ import { t } from 'src/lang/helpers';
 import generic from '../../agent-kit/providers/generic.md?raw';
 import hermes from '../../agent-kit/providers/hermes.md?raw';
 import openclaw from '../../agent-kit/providers/openclaw.md?raw';
+import opencode from '../../agent-kit/providers/opencode.md?raw';
 import targetSetup from '../../agent-kit/separate-agent.md?raw';
 import setup from '../../agent-kit/setup.md?raw';
 import skill from '../../agent-kit/starlane-secretary/SKILL.md?raw';
 
-const providers: Record<string, string> = { hermes, openclaw, generic };
+const providers: Record<string, string> = { hermes, openclaw, opencode, generic };
 const profiles: Record<string, string> = {
   advisor: 'Advisor',
   assistant: 'Assistant',
@@ -177,6 +178,7 @@ export function openSecretary(app: App) {
   const providerNames: Record<string, string> = {
     hermes: 'Hermes',
     openclaw: 'OpenClaw',
+    opencode: 'OpenCode',
     generic: t('Other agent'),
   };
   const profileNames: Record<string, string> = {

@@ -36,7 +36,7 @@ Plan your week with cards from several projects and check them off from the boar
 
     ---
 
-    Give Hermes Agent or OpenClaw a summary you choose to share. File access is optional.
+    Give Hermes Agent, OpenClaw or OpenCode a summary you choose to share. File access is optional.
 
     [Choose a workflow](guide/secretary.md) · [Try a conversation](automation/manual.md)
 

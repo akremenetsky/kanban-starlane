@@ -120,7 +120,7 @@ describe('local recommendations', () => {
       await browser.executeObsidian(async ({ app }) => {
         await app.vault.createFolder('Starlane/Assistant');
       });
-      for (const provider of ['hermes', 'openclaw', 'generic']) {
+      for (const provider of ['hermes', 'openclaw', 'opencode', 'generic']) {
         await browser.executeObsidianCommand('kanban-starlane:open-secretary');
         const wizard = browser.$(cls('secretary'));
         const select = wizard.$('select');

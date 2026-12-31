@@ -15,7 +15,7 @@ Choose the smallest setup that fits your task.
 | I want to… | Start here |
 | --- | --- |
 | Pick a first task for today | [Plan in a private chat](../automation/manual.md) |
-| Prepare instructions for my agent | [Set up Hermes Agent, OpenClaw or another agent](../automation/setup.md) |
+| Prepare instructions for my agent | [Set up Hermes Agent, OpenClaw, OpenCode or another agent](../automation/setup.md) |
 | Share only selected boards | [Choose permissions](../automation/permissions.md) |
 | Try structured card commands on a test copy | [Experimental CLI and MCP](../automation/tools.md) |
 

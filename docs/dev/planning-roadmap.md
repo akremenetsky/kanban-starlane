@@ -27,6 +27,7 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 
 | Delivery | Evidence at checkpoint | Remaining work |
 | --- | --- | --- |
+| OpenCode | `feature/opencode-secretary` adds wizard, prompt composition and offline snapshot verification after #126. OpenCode 1.19.0 discovered the skill and a primary agent in a disposable project. | No model call, live MCP access, automation or delivery tested |
 | Separate agents for all providers | `feature/universal-secretary-agent` extends #125 to OpenClaw and generic providers. The wizard keeps each provider’s selection local to this session. | Live support and handoff depend on the provider and remain unverified. |
 | Secretary setup and handoff | Local `feature/planning-discovery` adds an optional Hermes target, localized review and secretary kit 1.1.0. Installation instructions stay outside the saved skill. | Offline tests cover prompt and wizard behavior. Actual provider installation, handoff and job reuse remain unverified. |
 | Secretary access hints | Local `feature/planning-discovery` updates the access description on profile and read-only changes. Prompt generation and tool permissions are unchanged | Keep descriptions aligned with the permission table |

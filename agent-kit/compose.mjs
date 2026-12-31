@@ -4,8 +4,8 @@ import process from 'node:process';
 import { URL } from 'node:url';
 
 const provider = process.argv[2];
-if (!['hermes', 'openclaw', 'generic'].includes(provider)) {
-  console.error('Unknown provider. Choose hermes, openclaw or generic.');
+if (!['hermes', 'openclaw', 'opencode', 'generic'].includes(provider)) {
+  console.error('Unknown provider. Choose hermes, openclaw, opencode or generic.');
   process.exit(1);
 }
 
