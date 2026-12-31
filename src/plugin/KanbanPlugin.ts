@@ -25,6 +25,7 @@ import { TransferJournal } from 'src/state/transferRecovery';
 import { createApp } from 'src/view/DragDropApp';
 import { KanbanView } from 'src/view/KanbanView';
 
+import { CardLinks } from './cardLinks';
 import { registerCommands } from './commands';
 import { registerFileMenu } from './fileMenu';
 import { updateBoardsLinkingTo } from './linkedBoards';
@@ -63,6 +64,7 @@ function getEditorClass(app: App): EmbeddableMarkdownEditorClass {
 
 export default class KanbanPlugin extends Plugin {
   planning: PlanningStore;
+  cardLinks: CardLinks;
   transfers: TransferJournal;
   trackSessionWrite?: (write: Promise<unknown>) => void;
   settingsTab: KanbanSettingsTab;
@@ -180,6 +182,8 @@ export default class KanbanPlugin extends Plugin {
     this.app.workspace.onLayoutReady(statuses.check);
     // Tasks can be enabled or disabled without a Starlane reload.
     this.registerInterval(window.setInterval(statuses.check, 1500));
+    this.cardLinks = new CardLinks(this);
+    this.cardLinks.start();
     this.planning = registerPlanning(this);
     registerTransferRecovery(this);
     registerCommands(this);
@@ -296,8 +300,13 @@ export default class KanbanPlugin extends Plugin {
     );
     stateManager.transferJournal = this.transfers;
     stateManager.trackSessionWrite = this.trackSessionWrite;
-    stateManager.onTransfer = (destination, ids) =>
-      this.planning?.transfer(file.path, destination, ids);
+    stateManager.onLocalEdit = (before, after) =>
+      this.cardLinks?.prune(stateManager, before, after);
+    stateManager.onTransfer = async (destination, ids) => {
+      const source = file.path;
+      await this.cardLinks?.transfer(source, destination, ids);
+      await this.planning?.transfer(source, destination, ids);
+    };
     stateManager.onLaneRenamed = (from, to) => {
       const path = stateManager.file.path;
       updateBoardsLinkingTo(this, path, (linked) =>

@@ -19,12 +19,12 @@ export function resolvePlan(board: Board, item: Item, file: string, get: PlanCar
   const own = id ? get(file, id) : { focus: false, goal: undefined };
   const parent = epicOfMember(board, item);
   const epic = parent ?? epicOfCard(board, item);
-  const inherited = !own.goal && parent ? get(file, parent.id).goal : undefined;
+  const inherited = !own.goal && parent ? get(parent.board ?? file, parent.id).goal : undefined;
   return {
     focus: own.focus,
     goal: own.goal ?? inherited,
     inherited: own.inherited === true || !!inherited,
-    epic: epic ? JSON.stringify([file, epic.id]) : undefined,
+    epic: epic ? JSON.stringify([epic.board ?? file, epic.id]) : undefined,
     epicTitle: epic?.item.data.titleRaw.split('\n')[0],
   };
 }

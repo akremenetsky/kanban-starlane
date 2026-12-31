@@ -2,6 +2,17 @@
 import { Lang } from './en';
 
 const lang: Partial<Lang> = {
+  'Fix duplicate card IDs on this board before linking cards.':
+    'Чтобы связать карточки, исправьте повторяющиеся ID на этой доске.',
+  'Choose another board': 'Выбрать другую доску',
+  'Choose a board': 'Выберите доску',
+  'No other boards': 'Нет других досок',
+  'Could not open this board': 'Не удалось открыть доску',
+  'No matching cards on this board': 'На этой доске нет подходящих карточек',
+  'Cannot move cards. Check card IDs and epic data on both boards to preserve cross-board links.':
+    'Перенос остановлен. Чтобы сохранить междосочные связи, проверьте ID карточек и данные эпиков на обеих досках.',
+  'Cannot update card links. Check the selected cards and the shared note.':
+    'Не удалось обновить связи. Проверьте выбранные карточки и общую заметку.',
   'Cannot read the transfer log. Check both boards.':
     'Не удалось прочитать журнал переносов. Проверьте обе доски.',
   'Run Recover interrupted transfer to check unfinished board moves.':

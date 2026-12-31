@@ -32,6 +32,8 @@ async function finish(plugin: KanbanPlugin, record: TransferRecord) {
   try {
     await recoverSource(manager, record, available);
     await manager.applyExternalChange();
+    if (record.ids.length)
+      await plugin.cardLinks?.transfer(record.source, record.destination, new Map(record.ids));
     if (record.planning && record.ids.length)
       await planning.transfer(
         record.source,

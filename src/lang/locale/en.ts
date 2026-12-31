@@ -1,6 +1,17 @@
 // English
 
 const en = {
+  'Fix duplicate card IDs on this board before linking cards.':
+    'Fix duplicate card IDs on this board before linking cards.',
+  'Choose another board': 'Choose another board',
+  'Choose a board': 'Choose a board',
+  'No other boards': 'No other boards',
+  'Could not open this board': 'Could not open this board',
+  'No matching cards on this board': 'No matching cards on this board',
+  'Cannot move cards. Check card IDs and epic data on both boards to preserve cross-board links.':
+    'Cannot move cards. Check card IDs and epic data on both boards to preserve cross-board links.',
+  'Cannot update card links. Check the selected cards and the shared note.':
+    'Cannot update card links. Check the selected cards and the shared note.',
   'Cannot read the transfer log. Check both boards.':
     'Cannot read the transfer log. Check both boards.',
   'Run Recover interrupted transfer to check unfinished board moves.':

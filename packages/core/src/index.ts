@@ -21,3 +21,5 @@ export * from './cardIdentity.js';
 export * from './relations.js';
 export * from './epics.js';
 export * from './planning/timers.js';
+export * from './crossBoardCards.js';
+export * from './crossBoardNote.js';

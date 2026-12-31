@@ -202,6 +202,46 @@ Epics of the board, keyed by the block id of the epic card. One epic per line:
   an epic card's entry; a duplicate is in no epic. Editing the markdown by hand never removes any.
 - Setting `show-card-epics: false` hides epics; the block stays.
 
+### Links between boards
+
+The optional vault note `Starlane/Card links.md` has one top-level fenced block.
+It is created on the first cross-board link or membership. The board grammar and
+the two local blocks above are unchanged. Only cards without a block ID need one
+assigned on their own board.
+
+```kanban-starlane-card-links
+{
+  "version": 1,
+  "relations": [
+    {
+      "from": { "board": "Boards/Work.md", "id": "build" },
+      "to": { "board": "Boards/Project.md", "id": "publish" },
+      "type": "blocks"
+    }
+  ],
+  "memberships": [
+    {
+      "epic": { "board": "Boards/Project.md", "id": "release" },
+      "member": { "board": "Boards/Work.md", "id": "build" }
+    }
+  ]
+}
+```
+
+- Identity is the exact vault-relative Markdown path plus the block ID without
+  its caret. Reusing an ID in another file is allowed. A missing or ambiguous
+  endpoint, including a duplicate in the archive, never resolves by title.
+- Each relation appears once in its active direction. Only `relates-to` is
+  symmetric. The epic card keeps its own colour and local members in its board.
+  A member can have only one parent. An epic cannot be a member.
+- Moving a card can bring both endpoints onto the same board. Such records stay
+  in the shared note and retain their identity. A board rename handled by
+  Starlane updates paths. Removing the last record leaves the empty note.
+- Preserve surrounding Markdown, unknown fields and existing line endings.
+  Refuse writes to unrelated files, unsupported versions, malformed or multiple
+  blocks, conflicting entries and concurrently modified content. Never recreate
+  a missing endpoint just because a reference remains in the note.
+
 ### Markers and languages
 
 `Archive` and `Complete` are always **written in English**. When reading, their

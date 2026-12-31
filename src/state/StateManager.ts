@@ -39,6 +39,7 @@ export class StateManager {
   backgroundUsers = 0;
   /** Report unambiguous old and new block IDs after both board writes. */
   transferJournal?: TransferJournal;
+  onLocalEdit?: (before: Board, after: Board) => void;
   onTransfer?: (destination: string, ids: Map<string, string>) => Promise<void>;
   /** Set by the plugin: other boards may show this lane (linked lanes). */
   onLaneRenamed?: (from: string, to: string) => void;
@@ -279,6 +280,7 @@ export class StateManager {
 
   setState(state: Board | ((board: Board) => Board), shouldSave: boolean = true, prepared = false) {
     try {
+      const before = this.state;
       const oldSettings = this.state?.data.settings;
       const input = typeof state === 'function' ? state(this.state) : state;
       const newState = shouldSave && !prepared ? this.prepareEdit(input) : input;
@@ -308,6 +310,7 @@ export class StateManager {
 
       if (shouldSave) {
         this.saveToDisk();
+        if (!prepared && before && this.state !== before) this.onLocalEdit?.(before, this.state);
       }
 
       this.stateReceivers.forEach((receiver) => receiver(this.state));
