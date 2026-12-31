@@ -33,6 +33,15 @@ async function pickSuggestion(label: string) {
   await item!.click();
 }
 
+// Another Obsidian window can dismiss the suggestions opened by autofocus.
+async function pickTag(tag: string) {
+  const input = browser.$(cls('filter-input-tags'));
+  await input.waitForDisplayed();
+  await input.click();
+  await expect(input).toBeFocused();
+  await pickSuggestion(tag);
+}
+
 /** Card names without their tags. */
 async function names(laneIndex: number): Promise<string[]> {
   return (await cardTitles(laneIndex)).map((title) => title.split(' ')[0]);
@@ -71,12 +80,11 @@ describe('filter', function () {
     await browser.$(cls('filter-bar')).waitForExist();
     await expectEventually(isButtonActive, true);
 
-    await pickSuggestion('#work');
+    await pickTag('#work');
     // Nested tags match their parent; #workshop-like prefixes do not.
     await expectEventually(() => names(0), ['Alpha', 'Gamma']);
 
-    await browser.$(cls('filter-input-tags')).click();
-    await pickSuggestion('#home');
+    await pickTag('#home');
     await expectEventually(chips, ['#work', '#home']);
     await expectEventually(() => names(0), ['Alpha', 'Beta', 'Gamma']);
     // Tags ignore case: #Home matches #home.
@@ -123,7 +131,7 @@ describe('filter', function () {
     await expectEventually(rows, 5);
 
     await filterButton().click();
-    await pickSuggestion('#home');
+    await pickTag('#home');
 
     await expectEventually(rows, 2);
   });
