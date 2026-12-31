@@ -136,6 +136,13 @@ it('opens the secretary from the Russian announcement without creating notes', a
   await news.waitForStable();
   expect(await news.getText()).toContain('Цели и фокус недели');
   await news.$('button=Настроить секретаря').click();
-  await browser.$(cls('secretary')).waitForDisplayed();
+  const wizard = browser.$(cls('secretary'));
+  await wizard.waitForDisplayed();
+  await wizard.waitForStable();
+  expect(await wizard.getText()).toContain('Помощник меняет задачи');
+  await wizard.$('select:has(option[value="advisor"])').selectByAttribute('value', 'advisor');
+  expect(await wizard.getText()).toContain('Советник запрашивает подтверждение');
+  await wizard.$('.checkbox-container').click();
+  expect(await wizard.getText()).toContain('Только чтение');
   expect(await files()).toEqual([]);
 });

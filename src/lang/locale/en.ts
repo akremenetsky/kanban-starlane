@@ -112,8 +112,14 @@ const en = {
   'External agent': 'External agent',
   'Other agent': 'Other agent',
   'Access profile': 'Access profile',
-  'Advisor asks before direct edits. Assistant can perform requested tasks. Autonomous can also propose and apply plan changes. Goal edits and deletion always require approval or stay disabled.':
-    'Advisor asks before direct edits. Assistant can perform requested tasks. Autonomous can also propose and apply plan changes. Goal edits and deletion always require approval or stay disabled.',
+  'Advisor asks before editing a task you specify. It cannot act on its own, edit goals or delete anything.':
+    'Advisor asks before editing a task you specify. It cannot act on its own, edit goals or delete anything.',
+  'Assistant edits tasks on request. It asks before making changes on its own, editing goals or deleting anything.':
+    'Assistant edits tasks on request. It asks before making changes on its own, editing goals or deleting anything.',
+  'Autonomous can change tasks and plans on its own. It asks before editing goals or deleting anything.':
+    'Autonomous can change tasks and plans on its own. It asks before editing goals or deleting anything.',
+  'Read-only applies to every profile. The agent may read approved sources and make suggestions. All edits and deletions are forbidden.':
+    'Read-only applies to every profile. The agent may read approved sources and make suggestions. All edits and deletions are forbidden.',
   Advisor: 'Advisor',
   Assistant: 'Assistant',
   Autonomous: 'Autonomous',

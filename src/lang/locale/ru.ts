@@ -114,8 +114,14 @@ const lang: Partial<Lang> = {
   'External agent': 'Внешний агент',
   'Other agent': 'Другой агент',
   'Access profile': 'Уровень доступа',
-  'Advisor asks before direct edits. Assistant can perform requested tasks. Autonomous can also propose and apply plan changes. Goal edits and deletion always require approval or stay disabled.':
-    'Советник спрашивает перед правкой. Помощник выполняет поручения. Самостоятельный агент также может менять план по своей инициативе. Удаление и изменение целей требуют подтверждения или запрещены.',
+  'Advisor asks before editing a task you specify. It cannot act on its own, edit goals or delete anything.':
+    'Советник запрашивает подтверждение перед правкой задачи по вашей просьбе. Ему запрещено вносить изменения по своей инициативе, менять цели и удалять данные.',
+  'Assistant edits tasks on request. It asks before making changes on its own, editing goals or deleting anything.':
+    'Помощник меняет задачи по вашей просьбе. Для изменений по своей инициативе, правки целей и удаления данных он запрашивает подтверждение.',
+  'Autonomous can change tasks and plans on its own. It asks before editing goals or deleting anything.':
+    'Самостоятельный агент может менять задачи и планы по своей инициативе. Для правки целей и удаления данных он запрашивает подтверждение.',
+  'Read-only applies to every profile. The agent may read approved sources and make suggestions. All edits and deletions are forbidden.':
+    'Для всех профилей действует режим «Только чтение». Агент может читать разрешённые источники и давать рекомендации. Любые изменения и удаления запрещены.',
   Advisor: 'Советник',
   Assistant: 'Помощник',
   Autonomous: 'Самостоятельный',

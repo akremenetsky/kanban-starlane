@@ -67,6 +67,46 @@ describe('optional planning assistant', function () {
     expect(await paths()).toEqual(before);
   });
 
+  it('explains the selected profile and keeps read-only preferences across steps', async () => {
+    await browser.executeObsidianCommand('kanban-starlane:open-secretary');
+    const wizard = browser.$(cls('secretary'));
+    await wizard.waitForDisplayed();
+    await wizard.waitForStable();
+    const row = () => wizard.$('.setting-item:has(option[value="advisor"])');
+    const profile = () => row().$('select');
+    const hint = () => row().$('.setting-item-description').getText();
+    const toggle = () => wizard.$('.checkbox-container').click();
+    const next = () => wizard.$('button.mod-cta').click();
+    const choose = (value: string) => profile().selectByAttribute('value', value);
+
+    const assistant = await hint();
+    await choose('advisor');
+    expect(await hint()).not.toBe(assistant);
+    expect(await hint()).toContain('asks before editing');
+    await choose('assistant');
+    expect(await hint()).toBe(assistant);
+    expect(assistant).toContain('edits tasks on request');
+    await choose('autonomous');
+    expect(await hint()).toContain('on its own');
+    await toggle();
+    expect(await hint()).toContain('Read-only');
+    await choose('advisor');
+    expect(await hint()).toContain('Read-only');
+    await toggle();
+    expect(await hint()).toContain('asks before editing');
+    await toggle();
+    await next();
+    await wizard.$('button=Previous step').click();
+    expect(await profile().getValue()).toBe('advisor');
+    expect(await hint()).toContain('Read-only');
+    await next();
+    await next();
+    const prompt = await wizard.$('textarea').getValue();
+    expect(prompt).toContain('"profile": "Advisor"');
+    expect(prompt).toContain('"readOnly": true');
+    await browser.keys('Escape');
+  });
+
   it('builds an offline prompt for a scoped provider without activating jobs', async () => {
     await browser.executeObsidianCommand('kanban-starlane:open-secretary');
     const wizard = browser.$(cls('secretary'));

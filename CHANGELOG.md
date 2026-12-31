@@ -46,6 +46,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ### Fixed
+- The AI secretary wizard now explains the selected access profile immediately and shows when read-only mode overrides it.
 - Inserting a list works after Obsidian restores a board tab without its list collapse settings.
 - The offline secretary checker flags missing access evidence for selected boards, invalid schedules and ambiguous job names. It checks the recipient, permissions and next run of every active duplicate.
 - Standalone writes keep history in its original position when a hand-edited board stores relations before it.

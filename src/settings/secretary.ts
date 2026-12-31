@@ -17,6 +17,24 @@ const profiles: Record<string, string> = {
   autonomous: 'Autonomous',
 };
 
+function profileHint(profile: string, readOnly: boolean) {
+  if (readOnly)
+    return t(
+      'Read-only applies to every profile. The agent may read approved sources and make suggestions. All edits and deletions are forbidden.'
+    );
+  if (profile === 'advisor')
+    return t(
+      'Advisor asks before editing a task you specify. It cannot act on its own, edit goals or delete anything.'
+    );
+  if (profile === 'autonomous')
+    return t(
+      'Autonomous can change tasks and plans on its own. It asks before editing goals or deleting anything.'
+    );
+  return t(
+    'Assistant edits tasks on request. It asks before making changes on its own, editing goals or deleting anything.'
+  );
+}
+
 export function secretarySettings(el: HTMLElement, app: App, openPlanning: () => void) {
   const launch = (action: () => void) => () => {
     closeSettings(app);
@@ -199,28 +217,27 @@ export function openSecretary(app: App) {
             provider = v;
           })
       );
-      new Setting(el)
-        .setName(t('Access profile'))
-        .setDesc(
-          t(
-            'Advisor asks before direct edits. Assistant can perform requested tasks. Autonomous can also propose and apply plan changes. Goal edits and deletion always require approval or stay disabled.'
-          )
-        )
-        .addDropdown((d) =>
-          d
-            .addOptions({
-              advisor: t('Advisor'),
-              assistant: t('Assistant'),
-              autonomous: t('Autonomous'),
-            })
-            .setValue(profile)
-            .onChange((v) => {
-              profile = v;
-            })
-        );
+      const access = new Setting(el).setName(t('Access profile'));
+      access.descEl.setAttribute('aria-live', 'polite');
+      const refreshHint = () => access.setDesc(profileHint(profile, readOnly));
+      refreshHint();
+      access.addDropdown((d) =>
+        d
+          .addOptions({
+            advisor: t('Advisor'),
+            assistant: t('Assistant'),
+            autonomous: t('Autonomous'),
+          })
+          .setValue(profile)
+          .onChange((v) => {
+            profile = v;
+            refreshHint();
+          })
+      );
       new Setting(el).setName(t('Forbid all edits')).addToggle((v) =>
         v.setValue(readOnly).onChange((v) => {
           readOnly = v;
+          refreshHint();
         })
       );
       new Setting(el)

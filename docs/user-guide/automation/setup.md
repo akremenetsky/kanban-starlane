@@ -12,6 +12,9 @@ from **Settings → Kanban Starlane → Planning → AI secretary** or the last 
 
 - Under **External agent**, choose **Hermes** for Hermes Agent, **OpenClaw**
   or **Other agent** for a general prompt.
+- Change **Access profile** to see which actions require confirmation. With
+  **Forbid all edits** on, the description explains the read-only rule for all
+  profiles. Turn it off to see the selected profile's rules again.
 - For a first conversation, change **Access profile** from **Assistant** to
   **Advisor** and turn on **Forbid all edits**. Review [permissions](permissions.md)
   before granting tools.
