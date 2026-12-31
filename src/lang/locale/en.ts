@@ -109,6 +109,27 @@ const en = {
   'Weekly focus': 'Weekly focus',
   'Weekly review': 'Weekly review',
   'Period review': 'Period review',
+  'Use a separate Hermes agent': 'Use a separate Hermes agent',
+  'Ask Hermes to create or reuse an agent with its own memory and schedule.':
+    'Ask Hermes to create or reuse an agent with its own memory and schedule.',
+  'Hermes agent name': 'Hermes agent name',
+  'Choose a separate name using letters, numbers, hyphens or underscores. Start with a letter or number.':
+    'Choose a separate name using letters, numbers, hyphens or underscores. Start with a letter or number.',
+  'Current agent': 'Current agent',
+  'Read-only': 'Read-only',
+  'Manual summary only': 'Manual summary only',
+  'Ask first': 'Ask first',
+  'Proposed reminders': 'Proposed reminders',
+  'No reminders': 'No reminders',
+  Weekdays: 'Weekdays',
+  'On Mondays': 'On Mondays',
+  'On Fridays': 'On Fridays',
+  'Last day of each agreed period': 'Last day of each agreed period',
+  'Board aliases do not grant access. Confirm permissions with your agent.':
+    'Board aliases do not grant access. Confirm permissions with your agent.',
+  'No boards selected. The agent can plan from a summary you provide.':
+    'No boards selected. The agent can plan from a summary you provide.',
+  'View instructions': 'View instructions',
   'External agent': 'External agent',
   'Other agent': 'Other agent',
   'Access profile': 'Access profile',

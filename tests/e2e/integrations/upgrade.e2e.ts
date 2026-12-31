@@ -142,7 +142,14 @@ it('opens the secretary from the Russian announcement without creating notes', a
   expect(await wizard.getText()).toContain('Помощник меняет задачи');
   await wizard.$('select:has(option[value="advisor"])').selectByAttribute('value', 'advisor');
   expect(await wizard.getText()).toContain('Советник запрашивает подтверждение');
-  await wizard.$('.checkbox-container').click();
+  await wizard.$(cls('secretary-readonly') + ' .checkbox-container').click();
   expect(await wizard.getText()).toContain('Только чтение');
+  await wizard.$(cls('secretary-separate') + ' .checkbox-container').click();
+  await wizard.$('button.mod-cta').click();
+  await wizard.$('button.mod-cta').click();
+  const summary = await wizard.$(cls('secretary-summary')).getText();
+  expect(summary).toContain('starlane-bot');
+  expect(summary).toContain('По понедельникам');
+  expect(summary).toContain('Только чтение');
   expect(await files()).toEqual([]);
 });

@@ -111,6 +111,27 @@ const lang: Partial<Lang> = {
   'Weekly focus': 'Фокус недели',
   'Weekly review': 'Обзор недели',
   'Period review': 'Итоги периода',
+  'Use a separate Hermes agent': 'Использовать отдельного агента Hermes',
+  'Ask Hermes to create or reuse an agent with its own memory and schedule.':
+    'Попросить Hermes создать нового или выбрать существующего агента со своей памятью и расписанием.',
+  'Hermes agent name': 'Имя агента Hermes',
+  'Choose a separate name using letters, numbers, hyphens or underscores. Start with a letter or number.':
+    'Выбери отдельное имя из латинских букв, цифр, дефисов и подчёркиваний. Начни с буквы или цифры.',
+  'Current agent': 'Текущий агент',
+  'Read-only': 'Только чтение',
+  'Manual summary only': 'Только ручная сводка',
+  'Ask first': 'Уточнить у меня',
+  'Proposed reminders': 'Предлагаемые напоминания',
+  'No reminders': 'Без напоминаний',
+  Weekdays: 'По будням',
+  'On Mondays': 'По понедельникам',
+  'On Fridays': 'По пятницам',
+  'Last day of each agreed period': 'В последний день каждого согласованного периода',
+  'Board aliases do not grant access. Confirm permissions with your agent.':
+    'Псевдонимы не дают доступа к доскам. Согласуй права с агентом.',
+  'No boards selected. The agent can plan from a summary you provide.':
+    'Доски не выбраны. Расскажи агенту о задачах, чтобы составить план.',
+  'View instructions': 'Посмотреть инструкции',
   'External agent': 'Внешний агент',
   'Other agent': 'Другой агент',
   'Access profile': 'Уровень доступа',

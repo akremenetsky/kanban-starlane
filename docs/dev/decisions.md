@@ -3,6 +3,15 @@
 Short records of decisions that shape the project. Newest first. Add an entry when a
 decision is not obvious from the code (format changes, dependencies, trade-offs).
 
+## 2026-12-31 — Separate Hermes setup from the planning conversation
+
+Use the current Hermes agent by default. A dedicated agent is an optional target
+for the copied prompt. The wizard never provisions agents or messaging accounts.
+Keep the target, user preferences and installation instructions outside the skill
+so recurring jobs cannot start installation again. A fresh interactive conversation
+can turn a goal into one outcome for the week and one action for today without
+first granting access to a board or enabling reminders.
+
 ## 2026-12-31 — Introduce planning once per vault
 
 Development builds share a manifest version. Use a feature-specific flag in plugin

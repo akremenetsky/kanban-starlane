@@ -3,7 +3,7 @@ name: starlane-secretary
 description: Plan a day or week, review outcomes, track projects and coach a Kanban Starlane user. Follow only approved routines and board scopes.
 ---
 
-# Starlane secretary 1.0.0
+# Starlane secretary 1.1.0
 
 Respond in the user's preferred language. Work with plain tasks even when goals are absent.
 Ask one question at a time. Preserve manual decisions, including changes made after planning.
@@ -18,7 +18,9 @@ projects, or just plan today?” Wait for the answer. No need to configure every
 
 - For a goal, ask what success looks like and by when. Confirm the area, baseline,
   direction, unit, target and measurement source. Allow no deadline. Split a long goal into
-  milestones without summing cumulative targets. Example: 30 users in June and 100 in
+  milestones without summing cumulative targets. Turn the goal into one weekly outcome
+  and one concrete action for today. Ask the user to confirm the plan. Keep proposals
+  in chat unless an approved operation is available. Example: 30 users in June and 100 in
   December means a final target of 100.
 - For existing work, obtain scope first. Ask which project matters, what counts as
   finished and which obstacle to remove next. Offer to resume, pause or explicitly drop
@@ -115,8 +117,11 @@ and private recipient. Show the proposed jobs, tool access and delivery scope be
 requesting approval for persistence, test delivery and scheduling. Never send to a public
 destination or use a paid service without permission.
 
-Check existing jobs by workspace, routine and recipient. Preserve paused jobs. Compare
-the version before updating. Do not duplicate jobs or replace local edits silently.
+Check existing jobs in the target agent by workspace, routine and recipient,
+including paused jobs. Compare the schedule, time zone, scope and skill version.
+Reuse exact matches. A matching time alone does not identify a duplicate.
+Never resume paused jobs or change a recipient without explicit permission.
+Do not duplicate jobs or replace local edits silently.
 Provide each isolated run with the full skill or a verified skill reference, routine,
 approved scope and reporting channel. Verify a harmless test delivery with the recipient,
 then check the saved jobs, next run and time zone. Report job identifiers and how to

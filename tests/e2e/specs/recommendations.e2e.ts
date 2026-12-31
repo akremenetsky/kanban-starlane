@@ -115,7 +115,6 @@ describe('local recommendations', () => {
       await waitForFile(plan, (md) => md.includes('Ship offline'));
       const before = await readFile(plan);
       const path = 'Starlane/Assistant/Recommendations.md';
-      const note = browser.$(cls('recommendation'));
       const updated = new Date().toISOString();
       const expires = new Date(Date.now() + 3600000).toISOString();
       await browser.executeObsidian(async ({ app }) => {
@@ -131,7 +130,7 @@ describe('local recommendations', () => {
         expect(await wizard.$('textarea').getValue()).toContain('## ' + provider);
         await browser.keys('Escape');
         await wizard.waitForExist({ reverse: true });
-        expect(await note.isExisting()).toBe(false);
+        expect(await browser.$(cls('recommendation')).isExisting()).toBe(false);
         const advice = [
           '---',
           'source: ' + provider,
@@ -143,8 +142,13 @@ describe('local recommendations', () => {
           'Details from ' + provider,
         ].join('\n');
         await writeAdvice(path, advice);
+        // Each dismissal removes the previous provider's element.
+        const note = browser.$(cls('recommendation'));
         await note.waitForDisplayed({ timeout: 4000 });
-        expect(await note.getText()).toContain('Details from ' + provider);
+        await expectEventually(
+          () => browser.$(cls('recommendation') + ' p').getText(),
+          'Details from ' + provider
+        );
         await note.$('button').click();
         await note.waitForExist({ reverse: true });
         expect(await readFile(path)).toBe(advice);

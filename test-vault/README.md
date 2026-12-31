@@ -19,6 +19,11 @@ After setup, check the smaller landscape in **Review**.
 Check that **Set up a secretary** opens the wizard even before planning is set up.
 Close it and try the same action from **Settings → Kanban Starlane → Planning**.
 
+In **Set up a secretary**, select Hermes and request a separate agent.
+Keep `starlane-bot`, disable all reminders, and check the summary and instructions.
+Go back and switch to OpenClaw. The name should disappear from both. Close
+the wizard without sending the instructions.
+
 ## What's inside
 
 | Note | What to try |
