@@ -56,6 +56,7 @@ export async function freshVault(locale: 'en' | 'ru', mobile = false) {
   const invitation = browser.$('.modal-content');
   await invitation.waitForDisplayed();
   await invitation.waitForStable();
+  expect(await invitation.$(cls('landscape')).getAttribute('aria-hidden')).toBe('true');
   expect(await invitation.getText()).toContain(
     locale === 'ru' ? 'Добро пожаловать в Starlane' : 'Welcome to Starlane'
   );

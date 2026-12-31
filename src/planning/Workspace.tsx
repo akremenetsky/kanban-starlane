@@ -1,6 +1,7 @@
 import { Notice } from 'obsidian';
 import { useEffect, useState } from 'preact/compat';
 import { Recommendation } from 'src/components/Recommendation';
+import { Horizon, Landscape } from 'src/components/StarlaneArt';
 import { c } from 'src/components/helpers';
 import { t } from 'src/lang/helpers';
 import { openSecretary } from 'src/settings/secretary';
@@ -207,10 +208,15 @@ function Review({ store }: { store: PlanningStore }) {
           }}
         />
       </label>
-      <h3>
-        {selected.start} — {selected.end}
-      </h3>
-      {days.length === 0 && <p>{t('No snapshots for this period.')}</p>}
+      <div className={c('review-heading')}>
+        <div>
+          <h3>
+            {selected.start} — {selected.end}
+          </h3>
+          {days.length === 0 && <p>{t('No snapshots for this period.')}</p>}
+        </div>
+        <Horizon />
+      </div>
       <Report
         store={store}
         key={selected.start + selected.end}
@@ -284,7 +290,8 @@ export function Workspace({ store, pinned }: { store: PlanningStore; pinned: boo
   );
   if (!store.configured)
     return (
-      <div className={c('planning')}>
+      <div className={c('planning') + ' ' + c('planning-setup')}>
+        <Landscape />
         <h2>{t('Planning')}</h2>
         <p>{t('Choose a folder for Planning.md. Goals and plans work without an agent.')}</p>
         <form

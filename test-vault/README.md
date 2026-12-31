@@ -13,6 +13,9 @@ and use `git checkout test-vault` to get the original notes back.
 **Hot Reload** is pre-installed: after each rebuild the plugin reloads by itself.
 
 Open `Boards/Welcome.md` and select the four-point star in the board header.
+Compare the filled star with the one in the ribbon. In a fresh test vault,
+check the dotted trail in the welcome dialog and setup screen in both themes.
+After setup, check the smaller landscape in **Review**.
 Check that **Set up a secretary** opens the wizard even before planning is set up.
 Close it and try the same action from **Settings → Kanban Starlane → Planning**.
 

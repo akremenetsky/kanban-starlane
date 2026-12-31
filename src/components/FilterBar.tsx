@@ -4,6 +4,7 @@ import { t } from 'src/lang/helpers';
 import { BoardFilter, TagCount, addFilterTag, isFilterActive } from 'src/state/boardFilter';
 
 import { Icon } from './Icon/Icon';
+import { Star } from './StarlaneArt';
 import type { BoardPlan } from './context';
 import { c } from './helpers';
 
@@ -230,7 +231,7 @@ export function FilterBar({
             aria-pressed={!!filter.focus}
             onClick={() => setFilter({ ...filter, focus: !filter.focus })}
           >
-            ✦ {t('Weekly focus only')}
+            <Star /> {t('Weekly focus only')}
           </button>
           {goals.size > 0 && (
             <select

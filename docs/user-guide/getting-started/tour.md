@@ -8,6 +8,9 @@ If you already have saved settings, the first update with this announcement
 shows **What’s new in Kanban Starlane** once. Open Planning, set up the optional
 AI secretary or dismiss the dialog. All three choices leave your boards intact.
 
+The star at the end of the dotted trail also marks **Open planning** in the
+desktop ribbon and board header. On a card it marks weekly focus.
+
 Already dismissed it? Run **Replay the tour** from the command palette or open
 **Settings → Kanban Starlane → Planning help**. If the tour is missing, [check your version](installation.md#release-and-preview-features)
 or go straight to [creating a board](creating-a-board.md).

@@ -1,7 +1,9 @@
 import { Menu, Notice } from 'obsidian';
 import { useContext } from 'preact/compat';
+import { Icon } from 'src/components/Icon/Icon';
 import { KanbanContext } from 'src/components/context';
 import { c } from 'src/components/helpers';
+import { PLANNING_ICON } from 'src/constants';
 import { t } from 'src/lang/helpers';
 import type { Item } from 'src/model/types';
 import { planningAccess } from 'src/planning/cardAccess';
@@ -38,7 +40,7 @@ export function addPlanningActions(menu: Menu, sm: StateManager, mods: BoardModi
   const focus = item.data.blockId && access.get(sm.file.path, item.data.blockId).focus;
   menu.addItem((entry) =>
     entry
-      .setIcon('lucide-sparkle')
+      .setIcon(PLANNING_ICON)
       .setTitle(focusLabel(!!focus))
       .onClick(() => planAction('toggle', sm, mods, item))
   );
@@ -66,7 +68,7 @@ export function FocusStar({ item }: { item: Item }) {
         void planAction('toggle', stateManager, boardModifiers, item);
       }}
     >
-      ✦
+      <Icon name={PLANNING_ICON} />
     </button>
   );
 }

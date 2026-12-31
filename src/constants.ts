@@ -14,7 +14,7 @@ export const VIEW_TYPE = 'kanban-starlane';
  * both minAppVersion and the latest Obsidian: a missing name renders as an empty space.
  */
 export const VIEW_ICON = 'lucide-square-kanban';
-export const PLANNING_ICON = 'lucide-sparkle';
+export const PLANNING_ICON = 'kanban-starlane-star';
 
 /**
  * Frontmatter key that marks a note as a board. Its value is the default view

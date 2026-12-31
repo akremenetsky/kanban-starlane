@@ -1,5 +1,7 @@
-import { App, Modal, Notice, Setting } from 'obsidian';
+import { App, Modal, Notice, Setting, setIcon } from 'obsidian';
+import { addLandscape } from 'src/components/StarlaneArt';
 import { c } from 'src/components/helpers';
+import { PLANNING_ICON } from 'src/constants';
 import { closeSettings } from 'src/integrations/obsidianInternals';
 import { t } from 'src/lang/helpers';
 
@@ -35,7 +37,8 @@ export function secretarySettings(el: HTMLElement, app: App, openPlanning: () =>
 
 export function inviteToTour(app: App) {
   const modal = new Modal(app);
-  modal.titleEl.setText('✦ Starlane');
+  modal.titleEl.setText('Starlane');
+  addLandscape(modal.contentEl);
   modal.contentEl.createEl('p', {
     text: t('Welcome to Starlane. Explore a sample board in four steps.'),
   });
@@ -89,7 +92,9 @@ export function openTour(app: App) {
   let checked = false;
   function draw(index: number) {
     const [title, body, sample] = steps[index];
-    modal.titleEl.setText('✦ ' + title);
+    modal.titleEl.empty();
+    setIcon(modal.titleEl.createSpan(), PLANNING_ICON);
+    modal.titleEl.createSpan({ text: ' ' + title });
     el.empty();
     el.createEl('small', { text: String(index + 1) + ' / 4' });
     el.createEl('p', { text: body });

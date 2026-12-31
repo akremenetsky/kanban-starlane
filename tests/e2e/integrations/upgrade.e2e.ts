@@ -73,6 +73,7 @@ async function verifyUpgrade(mobile: boolean) {
   const news = browser.$(cls('planning-news'));
   await news.waitForDisplayed();
   await news.waitForStable();
+  expect(await news.$(cls('landscape')).isDisplayed()).toBe(true);
   expect(await news.getText()).toContain('AI secretary');
   if (mobile) await tap(await news.$('button=Dismiss'));
   else {

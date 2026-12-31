@@ -1,4 +1,5 @@
 import { App, Modal, setIcon } from 'obsidian';
+import { addLandscape } from 'src/components/StarlaneArt';
 import { c } from 'src/components/helpers';
 import { PLANNING_ICON } from 'src/constants';
 import { t } from 'src/lang/helpers';
@@ -10,6 +11,7 @@ export function showPlanningNews(app: App, openPlanning: () => void) {
   modal.titleEl.setText(t('What’s new in Kanban Starlane'));
   const body = modal.contentEl;
   body.addClass(c('planning-news'));
+  addLandscape(body);
 
   function feature(
     icon: string,
@@ -18,7 +20,7 @@ export function showPlanningNews(app: App, openPlanning: () => void) {
     action: string,
     open: () => void
   ) {
-    const row = body.createDiv();
+    const row = body.createEl('section');
     const heading = row.createEl('h3');
     setIcon(heading.createSpan(), icon);
     heading.createSpan({ text: title });

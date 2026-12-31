@@ -6,9 +6,12 @@ import {
   TFolder,
   ViewState,
   WorkspaceLeaf,
+  addIcon,
+  removeIcon,
 } from 'obsidian';
 import { render, unmountComponentAtNode, useEffect, useState } from 'preact/compat';
 import { DateSuggest, TimeSuggest } from 'src/components/Editor/suggest';
+import { starIcon } from 'src/components/StarlaneArt';
 import { FRONTMATTER_KEY, PLANNING_ICON, VIEW_ICON, VIEW_TYPE } from 'src/constants';
 import { watchTaskStatuses } from 'src/integrations/tasks';
 import { t } from 'src/lang/helpers';
@@ -138,6 +141,8 @@ export default class KanbanPlugin extends Plugin {
 
   async onload() {
     this.trackSessionWrite = await registerSession(this);
+    addIcon(PLANNING_ICON, starIcon);
+    this.register(() => removeIcon(PLANNING_ICON));
     const intro = await this.loadSettings();
 
     this.MarkdownEditor = getEditorClass(this.app);
