@@ -60,6 +60,7 @@ it('carries a chosen outcome across boards without rewriting last week or card l
   const pane = browser.$(cls('week-summary'));
   await expectEventually(async () => (await pane.getText()).includes('Interviews'), true);
   await expectEventually(() => pane.$(cls('week-count') + ' span').getText(), '0 / 2');
+  await browser.$(cls('outcome-edit') + ' summary').click();
   await browser.$(cls('week-goal')).selectByAttribute('value', '');
   await expectEventually(async () => (await pane.getText()).includes('Interviews'), false);
   const saved = readPlanning(await readFile(plan), true);

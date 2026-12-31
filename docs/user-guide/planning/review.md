@@ -13,6 +13,11 @@ arrived later. You can also check how a goal changed over the same dates.
 4. Write the main reason the plan changed under **What changed?** and one thing
    you want to try under **Next adjustment**. Select **Save review**.
 
+The weekly **Added later** chart counts cards added after each morning plan.
+A dash means there is no recorded plan for that day. A zero means the plan
+was recorded and nothing was added. The summary above counts completed cards
+in daily plans, so a card can contribute on more than one day.
+
 For example, the [Atlas launch day](today.md#record-changes-during-the-day)
 shows one of three planned cards done and one of two later additions done.
 Under **What changed?** you might write “The store team needed an icon
@@ -23,7 +28,7 @@ Each original card counts once per day. A carried card can appear on several
 days. **Days without a snapshot** includes dates when you skipped **Start day**
 and future dates in the period. A missing snapshot leaves a gap in the data.
 
-![Weekly review with lead time, tracked time, changes in goal measurements and a proposed adjustment](../assets/weekly-review.png)
+![Weekly review with two completed cards and two Thursday additions](../assets/weekly-review.png)
 
 ## Share a Markdown report
 

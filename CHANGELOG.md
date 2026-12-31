@@ -6,6 +6,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 ## Unreleased
 
 ### Added
+- Review weekly outcomes and goals in color-coded cards. Expand **Edit outcome** to change the result or linked goal. See daily capacity beside the morning plan and a chart of later additions in weekly reviews.
 - Start or resume planning from a fourth secretary wizard step. Copy a first message for the selected agent if the provider cannot open the conversation.
 - Select OpenCode in the secretary wizard or generate its instructions with `node agent-kit/compose.mjs opencode`. The OpenCode 2.x instructions cover agent permissions and how to start planning with `@starlane-secretary`. Check the setup offline with a redacted snapshot.
 - Review secretary preferences before copying instructions. Request a separate agent with any provider. The current agent remains the default. Secretary kit 1.1.0 separates installation from planning, checks for existing skills and reminders, and guides a goal into a weekly outcome and today's action.
