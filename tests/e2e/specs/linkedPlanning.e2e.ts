@@ -191,8 +191,14 @@ it('keeps weekly focus, filters and edits scoped to a blocked linked epic member
   await draft.$(star).waitForDisplayed();
   expect(await (await card(0, 'Local')).$(star).isExisting()).toBe(false);
   expect(await draft.$(cls('item-input')).isExisting()).toBe(false);
-  await draft.$(cls('item-title')).doubleClick();
-  await draft.$(cls('item-input') + ' .cm-content').waitForDisplayed();
+  // The middle of the title can be the #urgent link, which opens Obsidian search.
+  await draft.$(cls('item-postfix-button')).click();
+  const edit = browser.$('.menu-item-title=Edit card');
+  await edit.waitForDisplayed();
+  await edit.waitForStable();
+  await edit.click();
+  const input = draft.$(cls('item-input') + ' .cm-content');
+  await browser.waitUntil(() => input.isFocused());
   await browser.keys('Home');
   await browser.keys('New ');
   await browser.keys('Enter');

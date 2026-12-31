@@ -124,7 +124,8 @@ Each step is a separate PR from `main`. Steps 1–3 need no new syntax in board 
 
 ### Integration handoff
 
-Review step 8 after PR #120 and step 9 after step 8. Both branches are local.
+Step 8 is PR #121 on #120. Step 9 is PR #122 on #121. See the
+[planning handoff](planning-roadmap.md#session-handoff) for integration order.
 On 2026-12-30, verified both features on desktop Obsidian 1.8.7 and 1.16.2,
 including cancellation, duplicate IDs, an occupied note, rename, a transfer
 with a destination ID collision, restart and removal. Test with the two
