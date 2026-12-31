@@ -127,7 +127,10 @@ describe('local recommendations', () => {
         await select.waitForStable();
         await select.selectByAttribute('value', provider);
         for (let i = 0; i < 2; i++) await wizard.$('button.mod-cta').click();
-        expect(await wizard.$('textarea').getValue()).toContain('## ' + provider);
+        const prompt = await wizard.$('textarea').getValue();
+        expect(prompt).toContain('## ' + provider);
+        expect(prompt).not.toContain('targetAgent');
+        expect(await wizard.$(cls('secretary-summary')).getText()).toContain('Current agent');
         await browser.keys('Escape');
         await wizard.waitForExist({ reverse: true });
         expect(await browser.$(cls('recommendation')).isExisting()).toBe(false);

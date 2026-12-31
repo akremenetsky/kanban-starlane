@@ -12,11 +12,13 @@ from **Settings → Kanban Starlane → Planning → AI secretary** or the last 
 
 - Under **External agent**, choose **Hermes** for Hermes Agent, **OpenClaw**
   or **Other agent** for a general prompt.
-- Hermes uses the current agent by default. Turn on **Use a separate Hermes agent**
+- Each provider uses the current agent by default. Turn on **Use a separate agent**
   to propose a new or existing agent by name. Keep `starlane-bot` or enter another
   identifier. The wizard accepts Latin letters, digits, hyphens and underscores,
   starting with a letter or digit. The name `default` is reserved for the current
-  setup path. Hermes checks whether the name is available and supported.
+  setup path. The provider checks whether the name is available and supported.
+  The wizard remembers your choice and name separately for Hermes, OpenClaw
+  and Other agent until you close it.
 - Change **Access profile** to see which actions require confirmation. With
   **Forbid all edits** on, the description explains the read-only rule for all
   profiles. Turn it off to see the selected profile's rules again.
@@ -29,9 +31,11 @@ from **Settings → Kanban Starlane → Planning → AI secretary** or the last 
 
 ![Hermes with the Advisor profile, Forbid all edits enabled and no board aliases](../assets/secretary-advisor.png)
 
-The Hermes agent determines where the skill, memory and reminders belong. The
+The selected agent determines where the skill and reminders belong. The
 access profile describes what that agent should ask you to approve. Separate
 agent state alone cannot restrict file access. Review actual tool permissions.
+
+![OpenClaw with a separate agent named weekly-coach](../assets/secretary-openclaw.png)
 
 Choose **Next step**.
 
@@ -61,10 +65,13 @@ The wizard sends nothing and creates no agent or scheduled jobs.
 
 ## Installation and first conversation
 
-Paste the instructions into a private chat. For a separate Hermes agent, confirm
+Paste the instructions into a private chat. For a separate agent, confirm
 whether to create the proposed agent or reuse an existing one. Check its model
 and tools before approving changes. If the provider cannot switch to the target,
-open that agent's session yourself and verify the skill there.
+open that agent's session yourself and verify the skill there. If separate agents
+are unsupported or the provider cannot verify the target, the instructions ask
+it to stop. You can choose manual planning or explicitly approve the current
+agent instead. OpenClaw setup must leave Gateway configuration and services alone.
 
 The prompt asks the agent to reuse a matching skill, review differences before
 updates and preserve local changes. Verify the skill loads in a fresh session.

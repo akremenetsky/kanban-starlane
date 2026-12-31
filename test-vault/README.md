@@ -21,8 +21,10 @@ Close it and try the same action from **Settings → Kanban Starlane → Plannin
 
 In **Set up a secretary**, select Hermes and request a separate agent.
 Keep `starlane-bot`, disable all reminders, and check the summary and instructions.
-Go back and switch to OpenClaw. The name should disappear from both. Close
-the wizard without sending the instructions.
+Go back and switch to OpenClaw. Check that the separate agent switch starts off.
+Turn it on and enter `weekly-coach`. Verify the summary and instructions show
+only that name. Switching back to Hermes restores `starlane-bot`. Try the same
+with Other agent. Close the wizard without sending the instructions.
 
 ## What's inside
 

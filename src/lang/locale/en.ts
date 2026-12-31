@@ -109,10 +109,10 @@ const en = {
   'Weekly focus': 'Weekly focus',
   'Weekly review': 'Weekly review',
   'Period review': 'Period review',
-  'Use a separate Hermes agent': 'Use a separate Hermes agent',
-  'Ask Hermes to create or reuse an agent with its own memory and schedule.':
-    'Ask Hermes to create or reuse an agent with its own memory and schedule.',
-  'Hermes agent name': 'Hermes agent name',
+  'Use a separate agent': 'Use a separate agent',
+  'Check whether the provider can create or reuse a named agent. If unsupported, ask before using the current agent.':
+    'Check whether the provider can create or reuse a named agent. If unsupported, ask before using the current agent.',
+  'Agent name': 'Agent name',
   'Choose a separate name using letters, numbers, hyphens or underscores. Start with a letter or number.':
     'Choose a separate name using letters, numbers, hyphens or underscores. Start with a letter or number.',
   'Current agent': 'Current agent',

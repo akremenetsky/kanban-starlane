@@ -63,7 +63,7 @@ test('a clean plugin build installs the three files without the CLI or MCP works
     'packages/core/src',
     'agent-kit/providers',
     'agent-kit/setup.md',
-    'agent-kit/hermes-target.md',
+    'agent-kit/separate-agent.md',
     'agent-kit/starlane-secretary/SKILL.md',
     'tsconfig.json',
     'manifest.json',

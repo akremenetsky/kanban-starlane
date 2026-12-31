@@ -5,10 +5,10 @@ import { PLANNING_ICON } from 'src/constants';
 import { closeSettings } from 'src/integrations/obsidianInternals';
 import { t } from 'src/lang/helpers';
 
-import targetSetup from '../../agent-kit/hermes-target.md?raw';
 import generic from '../../agent-kit/providers/generic.md?raw';
 import hermes from '../../agent-kit/providers/hermes.md?raw';
 import openclaw from '../../agent-kit/providers/openclaw.md?raw';
+import targetSetup from '../../agent-kit/separate-agent.md?raw';
 import setup from '../../agent-kit/setup.md?raw';
 import skill from '../../agent-kit/starlane-secretary/SKILL.md?raw';
 
@@ -168,9 +168,12 @@ export function openSecretary(app: App) {
     channel = '',
     zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   let readOnly = false;
-  let separate = false;
-  let agentName = 'starlane-bot';
-  const target = () => (provider === 'hermes' && separate ? agentName.trim() : undefined);
+  // Agent names and consent to separate setup belong to one provider in this wizard.
+  const targets = new Map<string, { separate: boolean; name: string }>();
+  const target = () => {
+    const choice = targets.get(provider);
+    return choice?.separate ? choice.name.trim() : undefined;
+  };
   const providerNames: Record<string, string> = {
     hermes: 'Hermes',
     openclaw: 'OpenClaw',
@@ -221,11 +224,7 @@ export function openSecretary(app: App) {
       list.createEl('dt', { text: label });
       list.createEl('dd', { text: value });
     }
-    row(
-      t('External agent'),
-      providerNames[provider] +
-        (provider === 'hermes' ? ' · ' + (target() ?? t('Current agent')) : '')
-    );
+    row(t('External agent'), providerNames[provider] + ' · ' + (target() ?? t('Current agent')));
     row(t('Access profile'), profileNames[profile] + (readOnly ? ' · ' + t('Read-only') : ''));
     row(t('Board aliases'), scope.trim() || t('Manual summary only'));
     row(t('Private channel alias'), channel.trim() || t('Ask first'));
@@ -245,7 +244,7 @@ export function openSecretary(app: App) {
 
   function prompt() {
     const choices = {
-      hermesAgent: target(),
+      targetAgent: target(),
       profile: profiles[profile],
       readOnly,
       sourceAliases: scope.trim() || 'Manual summary only',
@@ -282,27 +281,32 @@ export function openSecretary(app: App) {
       const targetEl = el.createDiv();
       function drawTarget() {
         targetEl.empty();
-        if (provider !== 'hermes') return;
+        const choice = targets.get(provider) ?? { separate: false, name: 'starlane-bot' };
+        targets.set(provider, choice);
         new Setting(targetEl)
           .setClass(c('secretary-separate'))
-          .setName(t('Use a separate Hermes agent'))
-          .setDesc(t('Ask Hermes to create or reuse an agent with its own memory and schedule.'))
+          .setName(t('Use a separate agent'))
+          .setDesc(
+            t(
+              'Check whether the provider can create or reuse a named agent. If unsupported, ask before using the current agent.'
+            )
+          )
           .addToggle((b) =>
-            b.setValue(separate).onChange((value) => {
-              separate = value;
+            b.setValue(choice.separate).onChange((value) => {
+              choice.separate = value;
               drawName();
             })
           );
         const nameEl = targetEl.createDiv();
         function drawName() {
           nameEl.empty();
-          if (!separate) return;
+          if (!choice.separate) return;
           new Setting(nameEl)
             .setClass(c('secretary-agent-name'))
-            .setName(t('Hermes agent name'))
+            .setName(t('Agent name'))
             .addText((field) =>
-              field.setValue(agentName).onChange((value) => {
-                agentName = value;
+              field.setValue(choice.name).onChange((value) => {
+                choice.name = value;
               })
             );
         }

@@ -14,8 +14,9 @@ node agent-kit/compose.mjs openclaw
 node agent-kit/compose.mjs generic
 ```
 
-The command targets the current agent. For a separate Hermes agent, use the
-Obsidian wizard and select **Use a separate Hermes agent**. The installation
+The command targets the current agent. For any provider, select **Use a separate
+agent** in the Obsidian wizard to request a named agent. The provider must verify
+support before proceeding and ask for a new choice if unavailable. The installation
 instructions are separate from the skill so they do not repeat on scheduled runs.
 
 Alternatively, paste [the shared skill](starlane-secretary/SKILL.md) followed by the
