@@ -68,6 +68,12 @@ See `metadataTargets.test.ts`, `cardRelations.e2e.ts` and `cardEpics.e2e.ts`.
 
 ## Stale list actions
 
+After closing a split, Obsidian can restore a board leaf with just the file path.
+The same file can stay loaded, skipping the registration that initializes collapse
+flags. Inserting a list then tried to copy a null value. Reapply missing view
+settings from the loaded board after restoring the leaf. The insertion test in
+`listEditing.e2e.ts` reproduces this with a file-only view state.
+
 An open sort menu could drop a newly added card. A stale title or description
 could replace an incoming change. See `listEditing.e2e.ts` for both conflicts,
 sorting, insertion and focus across two panes. `laneDescription.e2e.ts` checks

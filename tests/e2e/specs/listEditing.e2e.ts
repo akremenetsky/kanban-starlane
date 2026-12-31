@@ -145,6 +145,11 @@ describe('list editing', () => {
   });
 
   it('inserts lists on both sides of the same list and keeps the order after reopening', async () => {
+    // Obsidian can restore a leaf with only the file path after closing a split.
+    await browser.executeObsidian(async ({ app }, file) => {
+      const leaf = app.workspace.getLeaf(false);
+      await leaf.setViewState({ type: leaf.view.getViewType(), state: { file } });
+    }, path);
     for (const side of ['before', 'after']) {
       const anchor = side === 'before' ? 0 : 1;
       await lane(anchor)
