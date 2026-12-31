@@ -1,5 +1,5 @@
 import { EditorView } from '@codemirror/view';
-import { useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from 'preact/compat';
+import { useContext, useRef, useState } from 'preact/compat';
 import useOnclickOutside from 'react-cool-onclickoutside';
 import { MarkdownEditor, allowNewLine } from 'src/components/Editor/MarkdownEditor';
 import { KanbanContext } from 'src/components/context';
@@ -18,24 +18,19 @@ export function LaneForm({ onNewLane, closeLaneForm }: LaneFormProps) {
   const [shouldMarkAsComplete, setShouldMarkAsComplete] = useState(false);
   const editorRef = useRef<EditorView>();
   const descriptionEditorRef = useRef<EditorView>();
-  const inputRef = useRef<HTMLTextAreaElement>();
   const clickOutsideRef = useOnclickOutside(() => closeLaneForm(), {
     ignoreClass: [c('ignore-click-outside'), 'mobile-toolbar', 'suggestion-container'],
   });
 
   const { boardModifiers, stateManager } = useContext(KanbanContext);
 
-  useLayoutEffect(() => {
-    inputRef.current?.focus();
-  }, []);
-
-  const createLane = useCallback(() => {
+  const createLane = () => {
     const titleEditor = editorRef.current;
     const descriptionEditor = descriptionEditorRef.current;
     if (!titleEditor) return;
 
     const description = descriptionEditor?.state.doc.toString().trim();
-    boardModifiers.addLane({
+    const added = boardModifiers.addLane({
       ...LaneTemplate,
       id: generateInstanceId(),
       children: [],
@@ -46,6 +41,8 @@ export function LaneForm({ onNewLane, closeLaneForm }: LaneFormProps) {
       },
     });
 
+    if (!added) return;
+
     for (const cm of [titleEditor, descriptionEditor]) {
       cm?.dispatch({ changes: { from: 0, to: cm.state.doc.length, insert: '' } });
     }
@@ -53,19 +50,17 @@ export function LaneForm({ onNewLane, closeLaneForm }: LaneFormProps) {
 
     setShouldMarkAsComplete(false);
     onNewLane();
-  }, [onNewLane, setShouldMarkAsComplete, boardModifiers, shouldMarkAsComplete]);
+  };
 
-  const editState = useMemo(() => ({ x: 0, y: 0 }), []);
-  const onEnter = useCallback(
-    (cm: EditorView, mod: boolean, shift: boolean) => {
-      if (!allowNewLine(stateManager, mod, shift)) {
-        createLane();
-        return true;
-      }
-    },
-    [createLane]
-  );
-  const onSubmit = useCallback(() => createLane(), [createLane]);
+  // CodeMirror keeps the initial key handlers. Read the current checkbox on Enter.
+  const latest = useRef({ createLane, closeLaneForm });
+  latest.current = { createLane, closeLaneForm };
+  const onEnter = (_cm: EditorView, mod: boolean, shift: boolean) => {
+    if (allowNewLine(stateManager, mod, shift)) return false;
+    latest.current.createLane();
+    return true;
+  };
+  const onEscape = () => latest.current.closeLaneForm();
 
   return (
     <div ref={clickOutsideRef} className={c('lane-form-wrapper')}>
@@ -73,18 +68,18 @@ export function LaneForm({ onNewLane, closeLaneForm }: LaneFormProps) {
         <MarkdownEditor
           className={c('lane-input')}
           editorRef={editorRef}
-          editState={editState}
+          editState={{ x: 0, y: 0 }}
           onEnter={onEnter}
-          onEscape={closeLaneForm}
-          onSubmit={onSubmit}
+          onEscape={onEscape}
+          onSubmit={createLane}
         />
         <div className={c('lane-description-input')}>
           <MarkdownEditor
             className={c('lane-input')}
             editorRef={descriptionEditorRef}
             onEnter={onEnter}
-            onEscape={closeLaneForm}
-            onSubmit={onSubmit}
+            onEscape={onEscape}
+            onSubmit={createLane}
             placeholder={t('Description (optional)')}
           />
         </div>
@@ -97,12 +92,7 @@ export function LaneForm({ onNewLane, closeLaneForm }: LaneFormProps) {
         />
       </div>
       <div className={c('lane-input-actions')}>
-        <button
-          className={c('lane-action-add')}
-          onClick={() => {
-            createLane();
-          }}
-        >
+        <button className={c('lane-action-add')} onClick={createLane}>
           {t('Add list')}
         </button>
         <button className={c('lane-action-cancel')} onClick={closeLaneForm}>

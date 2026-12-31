@@ -34,6 +34,9 @@ format](dates-and-time.md#time-format) combined.
 
 ## Maximum number of archived cards
 
-By default, a board's archive grows without limit. Set a number here to cap it — once the
-archive reaches that many cards, the oldest ones are removed as new ones are added. `-1` (the
-default) means no limit.
+The default `-1` keeps every archived card. A value of `0` also leaves the archive unlimited.
+
+A positive whole number keeps that many cards from the **end of the archive** in Markdown.
+Opening a board over the limit removes the excess cards from the beginning.
+Archiving a whole list puts its cards at the beginning, so those cards can be removed
+immediately if the archive is already full.

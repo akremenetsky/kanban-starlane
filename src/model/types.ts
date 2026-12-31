@@ -5,7 +5,9 @@ import { FileAccessor } from 'src/parsers/helpers/strings';
 import { KanbanSettings } from 'src/settings/types';
 
 import type { CardSize } from '../../packages/core/src/cards';
-import type { CardEvent } from '../../packages/core/src/history';
+import type { CardEpics } from '../../packages/core/src/epics';
+import type { CardHistory } from '../../packages/core/src/history';
+import type { CardRelations } from '../../packages/core/src/relations';
 
 export enum LaneSort {
   TitleAsc,
@@ -23,29 +25,16 @@ export interface LaneData {
   description?: string;
   maxItems?: number;
   dom?: HTMLDivElement;
-  forceEditMode?: boolean;
+  /** Only the pane that inserted this empty list should focus its title. Never serialized. */
+  editInViewId?: string;
   sorted?: LaneSort | string;
 }
 
-/** A lane of another board whose cards are shown in one of this board's lanes. */
-export interface LinkedLaneSource {
-  /** Vault path of the other board. */
-  file: string;
-  /** Title of the lane on that board (without the WIP limit). */
-  lane: string;
-}
-
-/**
- * Stored per own lane (keyed by its title) in the `linked-lanes` setting.
- * `order` is the combined card order: `self` stands for the next own card (in file order),
- * `<path>#^<blockId>` for a specific card of a linked board.
- */
-export interface LinkedLane {
-  sources: LinkedLaneSource[];
-  order?: string[];
-}
-
-export type LinkedLanes = Record<string, LinkedLane>;
+export type {
+  LinkedLane,
+  LinkedLaneSource,
+  LinkedLanes,
+} from '../../packages/core/src/linkedLanes';
 
 export interface DataKey {
   metadataKey: string;
@@ -122,56 +111,20 @@ export interface ErrorReport {
   stack: string;
 }
 
-export type { CardEvent, CardEventType } from '../../packages/core/src/history';
+export type { CardEvent, CardEventType, CardHistory } from '../../packages/core/src/history';
 
-/** Card events by the card's block id, oldest first. */
-export type CardHistory = Record<string, CardEvent[]>;
-
-/**
- * Relation types as stored, each written once on its active side: `blocks` on the card that
- * blocks. The other side (blocked by, duplicated by, ...) is derived when reading.
- */
-export const RELATION_TYPES = [
-  'blocks',
-  'relates-to',
-  'duplicates',
-  'causes',
-  'depends-on',
-] as const;
-export type RelationType = (typeof RELATION_TYPES)[number];
-
-export interface CardRelation {
-  /** A `RelationType`; unknown types are kept but not shown. */
-  type: string;
-  /** Block id of the other card. */
-  card: string;
-}
-
-/** Relations by the block id of the card that owns them (the active side). */
-export type CardRelations = Record<string, CardRelation[]>;
-
-/** Epic colours, as stored; each maps to the theme's `--color-<name>`. */
-export const EPIC_COLORS = [
-  'blue',
-  'green',
-  'orange',
-  'purple',
-  'red',
-  'cyan',
-  'yellow',
-  'pink',
-] as const;
-export type EpicColor = (typeof EPIC_COLORS)[number];
-
-export interface CardEpic {
-  /** An `EpicColor`; an unknown value is kept and shown as the first colour. */
-  color?: string;
-  /** Block ids of the member cards, in the order they were added. */
-  cards: string[];
-}
-
-/** Epics by the block id of the epic card. */
-export type CardEpics = Record<string, CardEpic>;
+export {
+  RELATION_TYPES,
+  type RelationType,
+  type CardRelation,
+  type CardRelations,
+} from '../../packages/core/src/relations';
+export {
+  EPIC_COLORS,
+  type EpicColor,
+  type CardEpic,
+  type CardEpics,
+} from '../../packages/core/src/epics';
 
 export interface BoardData {
   /** Runtime Tasks classification only. Never serialized. */

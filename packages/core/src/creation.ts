@@ -7,10 +7,52 @@ interface Lane {
   children: Card[];
 }
 
+/** An absent card can still own history, relations or epic membership after a Markdown edit. */
+export function reservedBlockIds(
+  used: ReadonlySet<string>,
+  history?: object,
+  relations?: Record<string, { card: string }[]>,
+  epics?: Record<string, { cards: string[] }>
+): Set<string> {
+  const ids = new Set(used);
+  for (const id of Object.keys(history ?? {})) ids.add(id);
+  for (const [id, list] of Object.entries(relations ?? {})) {
+    ids.add(id);
+    for (const relation of list) ids.add(relation.card);
+  }
+  for (const [id, epic] of Object.entries(epics ?? {})) {
+    ids.add(id);
+    for (const card of epic.cards) ids.add(card);
+  }
+  return ids;
+}
+
 function withoutBlockId<T extends Card>(item: T): T {
   const data = { ...item.data };
   delete data.blockId;
   return { ...item, data };
+}
+
+/** Reserve the entire incoming batch before assigning IDs so later cards keep their own. */
+export function assignBlockIds<T extends { data: { blockId?: string } }>(
+  items: T[],
+  reserved: ReadonlySet<string>,
+  always: boolean,
+  allocate: (used: Set<string>) => string
+): T[] {
+  const claimed = new Set<string>();
+  const used = new Set(reserved);
+  for (const item of items) if (item.data.blockId) used.add(item.data.blockId);
+  return items.map((item) => {
+    const id = item.data.blockId;
+    if (id ? reserved.has(id) || claimed.has(id) : always) {
+      const blockId = allocate(used);
+      used.add(blockId);
+      return { ...item, data: { ...item.data, blockId } };
+    }
+    if (id) claimed.add(id);
+    return item;
+  });
 }
 
 /** Insert parsed cards at a live slot. Only the first claimant of an unused block ID keeps it. */
@@ -22,33 +64,40 @@ export function insertCards<L extends Lane>(
   reserved: ReadonlySet<string>,
   allocate: (used: Set<string>) => string
 ): L[] {
+  return insertAt(lanes, [lane, slot], () => assignBlockIds(items, reserved, false, allocate));
+}
+
+/** Transfer history has already reserved the incoming cards' block IDs. */
+export function insertPreparedCards<L extends Lane>(
+  lanes: L[],
+  path: readonly number[],
+  items: L['children']
+): L[] {
+  return insertAt(lanes, path, () => items);
+}
+
+function insertAt<L extends Lane>(
+  lanes: L[],
+  path: readonly number[],
+  prepare: () => L['children']
+): L[] {
+  const [lane, slot] = path;
   const current = lanes[lane];
   if (
+    path.length !== 2 ||
+    !Number.isInteger(lane) ||
     !current ||
     !Number.isInteger(slot) ||
     slot < 0 ||
-    slot > current.children.length ||
-    !items.length
+    slot > current.children.length
   )
     return lanes;
-  const claimed = new Set<string>();
-  const used = new Set(reserved);
-  for (const item of items) if (item.data.blockId) used.add(item.data.blockId);
-  const added = items.map((item) => {
-    const id = item.data.blockId;
-    if (!id) return item;
-    if (reserved.has(id) || claimed.has(id)) {
-      const blockId = allocate(used);
-      used.add(blockId);
-      return { ...item, data: { ...item.data, blockId } };
-    }
-    claimed.add(id);
-    return item;
-  });
+  const items = prepare();
+  if (!items.length) return lanes;
   const next = lanes.slice();
   next[lane] = {
     ...current,
-    children: [...current.children.slice(0, slot), ...added, ...current.children.slice(slot)],
+    children: [...current.children.slice(0, slot), ...items, ...current.children.slice(slot)],
   };
   return next;
 }

@@ -83,7 +83,10 @@ its id there): such an id is replaced by a fresh one.
 
 For newly inserted cards the first free occurrence of a supplied ID keeps it. Collisions
 get fresh IDs even when history is disabled. Splitting retains the original block ID on the
-first part. These rules apply to board actions and never rewrite IDs while reading a file.
+first part. Reserve all incoming IDs together when moving a list between boards.
+If another source card (including an archived one) shares a selected ID with recorded
+events, the whole move stops before either write. These rules apply to board actions
+and never rewrite IDs while reading a file.
 
 ### Linked lanes
 
@@ -123,16 +126,21 @@ its first event). One card per line, events oldest first:
 
 | `type` | Fields | Meaning |
 |---|---|---|
-| `created` | `lane` | Card added in the plugin |
+| `created` | `lane` | Card added in the plugin or through a standalone command |
 | `timer-start` / `timer-stop` | — | Start or stop this card's timer. Pair by history order, using the offsets in `at`. |
-| `edited` | — | Text changed; edits less than 2 minutes apart are one event (the last time is kept) |
+| `edited` | — | Text changed. Consecutive edits by the same actor less than two minutes apart share the last timestamp. |
 | `moved` | `from`, `to`, `board`? | Moved between lanes; `board` = path of the board it came from |
 | `checked` / `unchecked` | `mark` (checked) | Status character changed |
 | `archived` / `restored` | `lane` | Moved to / out of the archive |
 
 - `at` is local time with UTC offset. Lane titles are stored as they were at that moment.
-- Only changes made in the plugin are recorded, not edits of the markdown.
-- Deleting a card deletes its entry; moving a card to another board moves the entry there.
+- Merge adjacent `edited` events only when the two actor values match, including two
+  missing actors. Keep separate events when either has an operation ID or when the
+  timestamps are malformed, lack an offset or move backwards. A timer or status event
+  also ends the edit sequence.
+- The plugin and standalone commands record changes. Direct Markdown edits produce no events.
+- Deleting a card with recording enabled deletes its entry. Moving it to another board
+  carries its events when the destination has readable history and recording enabled.
 - Unknown `type`s and fields must be kept (read tolerantly). If the JSON cannot be read or
   is not `{ id: [{at, type, ...}] }`, the block is kept verbatim and nothing new is recorded
   on that board. The settings footer is read with the history block removed, so a board
@@ -245,10 +253,16 @@ digits or hyphens. A second ID in a continuation or another occurrence in the Ma
 tree makes that ID unavailable for standalone changes. Fenced code is literal.
 The plugin still reads existing cards as before. No IDs are assigned or repaired on read.
 
-### Optional standalone status event metadata
+### Optional standalone event metadata
 
 The [experimental standalone adapter](standalone.md) adds `actor` and `operationId` to
-new checked, unchecked and explicitly requested moved events. Both fields are strings.
+new `created`, `edited`, `checked`, `unchecked`, `archived`, `restored` and explicitly requested `moved` events.
+For archive and restore, `lane` identifies the original and destination list respectively.
+The checkbox and block ID stay on the original card. Removing the last archive entry
+also removes its separator and heading.
+Both fields are strings. A text edit preserves the checkbox and block ID. The
+`edited` event contains no copies of the original or replacement text.
+Creation uses the requested ID and stores the original list in `lane`. The title stays on the card.
 For automatic completion routing, the move carries the same timestamp and actor,
 and only the status event carries the operation ID. The history dialog shows the recorded actor beside the action.
 This is attribution supplied by the local policy and editable in Markdown. It does not

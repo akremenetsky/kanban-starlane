@@ -1,4 +1,3 @@
-import update from 'immutability-helper';
 import { Menu, Platform, TFile } from 'obsidian';
 import { Dispatch, StateUpdater, useCallback } from 'preact/hooks';
 import { VIEW_ICON } from 'src/constants';
@@ -7,14 +6,14 @@ import { t } from 'src/lang/helpers';
 import { EditState, Item } from 'src/model/types';
 import { addTag, hasTag, removeTag } from 'src/parsers/cardTags';
 import { removeTagDate, removeTagTime } from 'src/parsers/tagDate';
-import { generateInstanceId } from 'src/shared/ids';
 import { escapeRegExpStr } from 'src/shared/util';
 import { StateManager } from 'src/state/StateManager';
 import { BoardModifiers } from 'src/state/boardModifiers';
 import { isEpic } from 'src/state/cardEpics';
+import { getCardHistory } from 'src/state/cardHistory';
 import { LinkedMoveTarget, linkedMoveLabel } from 'src/state/linkedMove';
 
-import { timerState } from '../../../packages/core/src/planning';
+import { lastTimerEvent, timerState } from '../../../packages/core/src/planning';
 import { CardHistoryModal } from './CardHistoryModal';
 import { addMoveToLaneItems, addSizeItems, createNoteFromCard } from './cardActions';
 import { addEpicItems } from './epicActions';
@@ -79,13 +78,14 @@ export function useItemMenu({
         stateManager.getSetting('card-history') !== false &&
         stateManager.state.data.historyRaw === undefined
       ) {
-        const events = stateManager.state.data.history?.[item.data.blockId];
-        const running = Array.isArray(events) && timerState(events).running !== undefined;
+        const events = getCardHistory(stateManager.state, item);
+        const running = timerState(events).running !== undefined;
+        const expectedTimer = lastTimerEvent(events);
         menu.addItem((i) =>
           i
             .setIcon('lucide-timer')
             .setTitle(running ? t('Stop timer') : t('Start timer'))
-            .onClick(() => boardModifiers.setTimer(item, !running))
+            .onClick(() => boardModifiers.setTimer(item, !running, expectedTimer))
         );
       }
 
@@ -111,29 +111,11 @@ export function useItemMenu({
           i.setIcon('lucide-link')
             .setTitle(t('Copy link to card'))
             .onClick(() => {
-              if (item.data.blockId) {
-                void navigator.clipboard.writeText(
-                  `${stateManager.app.fileManager.generateMarkdownLink(
-                    stateManager.file,
-                    '',
-                    '#^' + item.data.blockId
-                  )}`
-                );
-              } else {
-                const id = generateInstanceId(6);
-
-                void navigator.clipboard.writeText(
-                  `${stateManager.app.fileManager.generateMarkdownLink(stateManager.file, '', '#^' + id)}`
-                );
-
-                boardModifiers.updateItem(
-                  path,
-                  stateManager.updateItemContent(
-                    update(item, { data: { blockId: { $set: id } } }),
-                    item.data.titleRaw
-                  )
-                );
-              }
+              const id = boardModifiers.ensureCardId(item);
+              if (!id) return;
+              void navigator.clipboard.writeText(
+                stateManager.app.fileManager.generateMarkdownLink(stateManager.file, '', '#^' + id)
+              );
             });
         })
         .addSeparator();
@@ -165,12 +147,12 @@ export function useItemMenu({
         .addItem((i) => {
           i.setIcon('lucide-arrow-up')
             .setTitle(t('Move to top'))
-            .onClick(() => boardModifiers.moveItemToTop(path));
+            .onClick(() => boardModifiers.moveItemToTop(path, item));
         })
         .addItem((i) => {
           i.setIcon('lucide-arrow-down')
             .setTitle(t('Move to bottom'))
-            .onClick(() => boardModifiers.moveItemToBottom(path));
+            .onClick(() => boardModifiers.moveItemToBottom(path, item));
         })
         .addItem((i) => {
           i.setIcon('lucide-archive')
@@ -210,7 +192,7 @@ export function useItemMenu({
             .onClick(() => {
               if (stateManager.getSetting('date-syntax') === 'tag') {
                 const titleRaw = removeTagDate(item.data.titleRaw);
-                boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRaw));
+                boardModifiers.editItemText(path, item, titleRaw);
                 return;
               }
 
@@ -223,7 +205,7 @@ export function useItemMenu({
 
               const titleRaw = item.data.titleRaw.replace(dateRegEx, '').trim();
 
-              boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRaw));
+              boardModifiers.editItemText(path, item, titleRaw);
             });
         });
 
@@ -254,7 +236,7 @@ export function useItemMenu({
               .onClick(() => {
                 if (stateManager.getSetting('date-syntax') === 'tag') {
                   const titleRaw = removeTagTime(item.data.titleRaw);
-                  boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRaw));
+                  boardModifiers.editItemText(path, item, titleRaw);
                   return;
                 }
 
@@ -262,7 +244,7 @@ export function useItemMenu({
                 const timeRegEx = new RegExp(`(^|\\s)${escapeRegExpStr(timeTrigger)}{([^}]+)}`);
 
                 const titleRaw = item.data.titleRaw.replace(timeRegEx, '').trim();
-                boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRaw));
+                boardModifiers.editItemText(path, item, titleRaw);
               });
           });
         }
@@ -292,7 +274,7 @@ export function useItemMenu({
                 const titleRaw = has
                   ? removeTag(item.data.titleRaw, tagKey)
                   : addTag(item.data.titleRaw, tagKey);
-                boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRaw));
+                boardModifiers.editItemText(path, item, titleRaw);
               })
           );
         }

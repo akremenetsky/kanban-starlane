@@ -343,6 +343,10 @@ const lang: Partial<Lang> = {
   'since an unknown time': 'с неизвестного времени',
   'No history has been recorded for this card yet.': 'Для этой карточки история пока не записана.',
   'From board': 'Из доски',
+  'This list was changed elsewhere. Your changes were not saved.':
+    'Список был изменён в другом месте. Ваши изменения не сохранены.',
+  'This card was changed elsewhere. Your changes were not saved.':
+    'Карточка была изменена в другом месте. Ваши изменения не сохранены.',
   'The board changed on disk, so the last change to it was not saved.':
     'Доска изменилась на диске, поэтому последнее изменение в ней не сохранено.',
   'Show cards from other boards': 'Показывать карточки из других досок',
@@ -522,6 +526,8 @@ const lang: Partial<Lang> = {
   'Move to top': 'Переместить вверх',
   'Move to bottom': 'Переместить вниз',
   'Move to board': 'Переместить на доску',
+  'Cannot move cards with shared history. Fix duplicate block IDs on the source board first.':
+    'Не удалось перенести карточки с общей историей. Сначала исправьте повторяющиеся ID блоков на исходной доске.',
   'Transfer interrupted. Check both boards before retrying.':
     'Перенос прерван. Перед повторной попыткой проверьте обе доски.',
   'Could not move the card: the list was not found in the other board':

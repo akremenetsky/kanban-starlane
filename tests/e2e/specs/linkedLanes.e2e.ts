@@ -8,7 +8,6 @@ import {
   card,
   cardTitles,
   cls,
-  dragCard,
   dragCardUntil,
   expectEventually,
   lane,
@@ -20,6 +19,37 @@ import {
 
 const D1 = 'Boards/Linked.md';
 const D2 = 'Boards/Work.md';
+
+/** The source can be replaced by a drag overlay after pointer-down. */
+async function dragLinkedTo(target: () => Promise<WebdriverIO.Element>) {
+  const source = await card(0, 'D2_A_0');
+  await source.waitForStable();
+  const pointer = () => browser.action('pointer', { id: 'linked-card' });
+  const dragging = browser.$('.something-is-dragging');
+  try {
+    await pointer()
+      .move({ origin: source })
+      .down()
+      .move({ origin: 'pointer', x: 0, y: 12, duration: 150 })
+      .perform(true);
+    // A missed drag must not count as a refused drop.
+    await dragging.waitForExist();
+    const destination = await target();
+    await destination.waitForStable();
+    await pointer()
+      .move({
+        origin: destination,
+        y: Math.round((await destination.getSize('height')) / 4),
+        duration: 400,
+      })
+      .pause(400)
+      .up()
+      .perform(true);
+  } finally {
+    await browser.releaseActions();
+  }
+  await dragging.waitForExist({ reverse: true });
+}
 
 /** Pick an option in the link modal (selectByAttribute does not fire `change` there). */
 async function chooseOption(value: string) {
@@ -132,16 +162,40 @@ describe('linked lanes', function () {
   });
 
   it('does not drop a linked card into a lane that does not show its board', async function () {
+    // Keep the whole third lane in the viewport, including on the minimum installer.
+    await browser.executeObsidian(({ app }) => app.workspace.leftSplit.collapse());
     await openBoard(D1);
     await expectEventually(async () => (await cardTitles(0)).length, 4);
     const [d1, d2] = [await readFile(D1), await readFile(D2)];
 
-    await dragCard(await card(0, 'D2_A_0'), await card(2, 'D1_C_0'), 'below');
+    await dragLinkedTo(() => card(2, 'D1_C_0'));
 
     await browser.pause(1500);
     expect(await readFile(D1)).toBe(d1);
     expect(await readFile(D2)).toBe(d2);
     await expectEventually(() => cardTitles(2), ['D1_C_0']);
+  });
+
+  it('leaves the next linked card in place when the dragged card disappears', async () => {
+    await openBoard(D1);
+    await expectEventually(() => cardTitles(0), ['D1_A_0', 'D1_A_1', 'D2_A_0', 'D2_A_1']);
+    const displayed = await readFile(D1);
+    const updated = (await readFile(D2)).replace('- [ ] D2_A_0\n', '');
+    await dragLinkedTo(async () => {
+      await browser.executeObsidian(
+        async ({ app }, path, md) => app.vault.modify(app.vault.getFileByPath(path), md),
+        D2,
+        updated
+      );
+      // The drag placeholder hides the text of the card now occupying that slot.
+      await expectEventually(async () => (await cardTitles(0)).length, 3);
+      return lane(1).$(cls('lane-items'));
+    });
+    await expectEventually(() => cardTitles(1), []);
+    await expectEventually(() => cardTitles(0), ['D1_A_0', 'D1_A_1', 'D2_A_1']);
+    await resetWorkspace();
+    expect(await readFile(D2)).toBe(updated);
+    expect(await readFile(D1)).toBe(displayed);
   });
 
   it('names the board of a linked card in its menu and opens it', async function () {

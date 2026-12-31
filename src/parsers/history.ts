@@ -1,13 +1,8 @@
 import { HISTORY_BLOCK_MARKER } from 'src/constants';
 import { Board, CardHistory } from 'src/model/types';
 
+import { isCardEvent } from '../../packages/core/src/metadata';
 import { isRecordOfArrays, jsonBlock } from './helpers/jsonBlock';
-
-function isCardEvent(e: unknown): boolean {
-  if (!e || typeof e !== 'object') return false;
-  const { at, type } = e as { at?: unknown; type?: unknown };
-  return typeof at === 'string' && typeof type === 'string';
-}
 
 const historyBlock = jsonBlock(HISTORY_BLOCK_MARKER, (v): v is CardHistory =>
   isRecordOfArrays(v, isCardEvent)

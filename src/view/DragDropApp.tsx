@@ -1,5 +1,4 @@
 import classcat from 'classcat';
-import update from 'immutability-helper';
 import { JSX, createPortal, memo, useCallback, useMemo } from 'preact/compat';
 import { DraggableItem } from 'src/components/Item/Item';
 import { DraggableLane } from 'src/components/Lane/Lane';
@@ -8,19 +7,19 @@ import { c } from 'src/components/helpers';
 import { FRONTMATTER_KEY } from 'src/constants';
 import { DndContext } from 'src/dnd/components/DndContext';
 import { DragOverlay } from 'src/dnd/components/DragOverlay';
-import { Entity, Nestable } from 'src/dnd/types';
-import { getEntityFromPath, insertEntity, moveEntity, removeEntity } from 'src/dnd/util/data';
-import { getTaskStatusDone, getTaskStatusPreDone, toggleTask } from 'src/integrations/tasks';
-import { Board, DataTypes, Item, Lane } from 'src/model/types';
+import { Entity } from 'src/dnd/types';
+import { getEntityFromPath } from 'src/dnd/util/data';
+import { DataTypes, Item, Lane } from 'src/model/types';
 import KanbanPlugin from 'src/plugin/KanbanPlugin';
 import { getBoardModifiers } from 'src/state/boardModifiers';
-import { carryCardHistory, withFreeBlockId } from 'src/state/cardHistory';
 import { moveBoardCard } from 'src/state/cardMovement';
-import { maybeCompleteForMove } from 'src/state/completion';
-import { transferBetweenBoards } from 'src/state/linkedMove';
+import { insertExternalCards } from 'src/state/externalDrop';
+import { moveBoardLane } from 'src/state/laneMovement';
+import { transferBoardCard } from 'src/state/linkedMove';
 
 import { KanbanView } from './KanbanView';
 import {
+  boardGetter,
   getEntityData,
   getLinkedDropFilter,
   getLinkedOverlaySource,
@@ -47,51 +46,25 @@ export function DragDropApp({ win, plugin }: { win: Window; plugin: KanbanPlugin
 
       if (dragEntity.scopeId === 'htmldnd') {
         const data = dragEntity.getData();
-        const stateManager = plugin.getStateManagerFromViewID(data.viewId, data.win);
-        const dropPath = dropEntity.getPath();
-        const destinationParent = getEntityFromPath<Lane>(
-          stateManager.state,
-          dropPath.slice(0, -1)
-        );
-
+        const target = dropEntity.getData();
+        const manager = plugin.getStateManagerFromViewID(data.viewId, data.win);
+        if (
+          !manager ||
+          manager !== plugin.getStateManagerFromViewID(dropEntity.scopeId, target.win)
+        )
+          return;
         try {
-          const items: Item[] = data.content.map((title: string) => {
-            let item = stateManager.getNewItem(title, ' ');
-            const isComplete = !!destinationParent?.data?.shouldMarkItemsComplete;
-
-            if (isComplete) {
-              item = update(item, {
-                data: { checkChar: { $set: getTaskStatusPreDone(stateManager.app) } },
-              });
-              const updates = toggleTask(stateManager.app, item, stateManager.file);
-              if (updates) {
-                const [itemStrings, checkChars, thisIndex] = updates;
-                const nextItem = itemStrings[thisIndex];
-                const checkChar = checkChars[thisIndex];
-                return stateManager.getNewItem(nextItem, checkChar);
-              }
-            }
-
-            return update(item, {
-              data: {
-                checked: {
-                  $set: !!destinationParent?.data?.shouldMarkItemsComplete,
-                },
-                checkChar: {
-                  $set: destinationParent?.data?.shouldMarkItemsComplete
-                    ? getTaskStatusDone(stateManager.app)
-                    : ' ',
-                },
-              },
-            });
-          });
-
-          return stateManager.setState((board) => insertEntity(board, dropPath, items));
-        } catch (e) {
-          stateManager.setError(e);
-          console.error(e);
+          insertExternalCards(
+            manager,
+            dropEntity.getPath(),
+            target,
+            data.content,
+            boardGetter(plugin, manager)
+          );
+        } catch (error) {
+          manager.setError(error);
+          console.error(error);
         }
-
         return;
       }
 
@@ -99,12 +72,6 @@ export function DragDropApp({ win, plugin }: { win: Window; plugin: KanbanPlugin
       let dropPath = dropEntity.getPath();
       const dragEntityData = dragEntity.getData();
       const dropEntityData = dropEntity.getData();
-      const [, sourceFile] = dragEntity.scopeId.split(':::');
-      const [, destinationFile] = dropEntity.scopeId.split(':::');
-
-      const inDropArea =
-        dropEntityData.acceptsSort && !dropEntityData.acceptsSort.includes(dragEntityData.type);
-
       const linked = handleLinkedDrop(plugin, dragEntity, dropEntity, dropPath);
       if (linked === 'handled') return;
       if (linked) {
@@ -112,148 +79,43 @@ export function DragDropApp({ win, plugin }: { win: Window; plugin: KanbanPlugin
         dropPath = linked.dropPath;
       }
 
-      // Same board
-      if (sourceFile === destinationFile) {
-        const view = plugin.getKanbanView(dragEntity.scopeId, dragEntityData.win);
-        const stateManager = plugin.stateManagers.get(view.file);
+      const sourceView = plugin.getKanbanView(dragEntity.scopeId, dragEntityData.win);
+      const destinationView = plugin.getKanbanView(dropEntity.scopeId, dropEntityData.win);
+      const source = plugin.stateManagers.get(sourceView?.file);
+      const destination = plugin.stateManagers.get(destinationView?.file);
+      if (!source || !destination) return;
+      const board = source.state;
 
-        if (inDropArea) {
-          dropPath.push(0);
-        }
-
-        return stateManager.setState((board) => {
-          const entity = getEntityFromPath(board, dragPath);
-          if (entity.type === DataTypes.Item)
-            return moveBoardCard(board, dragPath, dropPath, stateManager);
-          const newBoard: Board = moveEntity(board, dragPath, dropPath);
-          if (entity.type === DataTypes.Lane) {
-            const from = dragPath.last();
-            let to = dropPath.last();
-
-            if (from < to) to -= 1;
-
-            const collapsedState = view.getViewState('list-collapse');
-            const op = (collapsedState: boolean[]) => {
-              const newState = [...collapsedState];
-              newState.splice(to, 0, newState.splice(from, 1)[0]);
-              return newState;
-            };
-
-            view.setViewState('list-collapse', undefined, op);
-
-            return update<Board>(newBoard, {
-              data: { settings: { 'list-collapse': { $set: op(collapsedState) } } },
-            });
-          }
-
-          return newBoard;
-        });
+      if (dragEntityData.type === DataTypes.Lane) {
+        void moveBoardLane(
+          source,
+          sourceView,
+          dragPath,
+          board.children[dragPath[0]],
+          destination,
+          destinationView,
+          dropPath
+        );
+        return;
+      }
+      const inDropArea =
+        dropEntityData.acceptsSort && !dropEntityData.acceptsSort.includes(dragEntityData.type);
+      if (inDropArea) {
+        const parent = destination.state.children[dropPath[0]];
+        if (!parent) return;
+        const append =
+          source !== destination &&
+          (destination.getSetting('new-card-insertion-method') || 'append') === 'append';
+        dropPath = [...dropPath, append ? parent.children.length : 0];
+      }
+      if (source === destination) {
+        const next = moveBoardCard(board, dragPath, dropPath, source);
+        if (next !== board) source.setState(next);
+        return;
       }
 
-      const sourceView = plugin.getKanbanView(dragEntity.scopeId, dragEntityData.win);
-      const sourceStateManager = plugin.stateManagers.get(sourceView.file);
-      const destinationView = plugin.getKanbanView(dropEntity.scopeId, dropEntityData.win);
-      const destinationStateManager = plugin.stateManagers.get(destinationView.file);
-
-      const sourceBoard = sourceStateManager.state;
-      const entity = getEntityFromPath(sourceBoard, dragPath);
-      let replacementEntity: Nestable;
-
-      void transferBetweenBoards(
-        sourceStateManager,
-        destinationStateManager,
-        entity,
-        (destinationBoard) => {
-          if (inDropArea) {
-            const parent = getEntityFromPath(destinationStateManager.state, dropPath);
-            const shouldAppend =
-              (destinationStateManager.getSetting('new-card-insertion-method') || 'append') ===
-              'append';
-
-            if (shouldAppend) dropPath.push(parent.children.length);
-            else dropPath.push(0);
-          }
-
-          const toInsert: Nestable[] = [];
-          const recordHistory = destinationStateManager.getSetting('card-history') !== false;
-
-          if (entity.type === DataTypes.Item) {
-            const { next, replacement } = maybeCompleteForMove(
-              sourceStateManager,
-              sourceBoard,
-              dragPath,
-              destinationStateManager,
-              destinationBoard,
-              dropPath,
-              entity as Item
-            );
-            replacementEntity = replacement;
-
-            if (recordHistory) {
-              const carried = carryCardHistory(sourceBoard, destinationBoard, next, {
-                from: sourceBoard.children[dragPath[0]]?.data.title,
-                to: destinationBoard.children[dropPath[0]]?.data.title,
-              });
-              destinationBoard = carried.destination;
-              toInsert.push(carried.item);
-            } else {
-              toInsert.push(withFreeBlockId(destinationBoard, next));
-            }
-          } else if (entity.type === DataTypes.Lane && recordHistory) {
-            const lane = entity as Lane;
-            const children = lane.children.map((item) => {
-              const carried = carryCardHistory(sourceBoard, destinationBoard, item, {
-                from: lane.data.title,
-                to: lane.data.title,
-              });
-              destinationBoard = carried.destination;
-              return carried.item;
-            });
-            toInsert.push(update(lane, { children: { $set: children } }));
-          } else if (entity.type === DataTypes.Lane) {
-            const lane = entity as Lane;
-            const children = lane.children.map((item) => withFreeBlockId(destinationBoard, item));
-            toInsert.push(update(lane, { children: { $set: children } }));
-          } else {
-            toInsert.push(entity);
-          }
-
-          if (entity.type === DataTypes.Lane) {
-            const collapsedState = destinationView.getViewState('list-collapse');
-            const val = sourceView.getViewState('list-collapse')[dragPath.last()];
-            const op = (collapsedState: boolean[]) => {
-              const newState = [...collapsedState];
-              newState.splice(dropPath.last(), 0, val);
-              return newState;
-            };
-
-            destinationView.setViewState('list-collapse', undefined, op);
-
-            return update<Board>(insertEntity(destinationBoard, dropPath, toInsert), {
-              data: { settings: { 'list-collapse': { $set: op(collapsedState) } } },
-            });
-          } else {
-            return insertEntity(destinationBoard, dropPath, toInsert);
-          }
-        },
-        (sourceBoard) => {
-          if (entity.type === DataTypes.Lane) {
-            const collapsedState = sourceView.getViewState('list-collapse');
-            const op = (collapsedState: boolean[]) => {
-              const newState = [...collapsedState];
-              newState.splice(dragPath.last(), 1);
-              return newState;
-            };
-            sourceView.setViewState('list-collapse', undefined, op);
-
-            return update<Board>(removeEntity(sourceBoard, dragPath), {
-              data: { settings: { 'list-collapse': { $set: op(collapsedState) } } },
-            });
-          } else {
-            return removeEntity(sourceBoard, dragPath, replacementEntity);
-          }
-        }
-      );
+      const item = board.children[dragPath[0]]?.children[dragPath[1]];
+      if (item) void transferBoardCard(source, destination, dragPath, dropPath, item);
     },
     [views]
   );

@@ -1,27 +1,27 @@
-import { Board, CardEvent, Item } from 'src/model/types';
+import type { Board, CardEvent, Item } from 'src/model/types';
 
-import { timerState } from '../../packages/core/src/planning';
-import { historyTimestamp, placements, withBlockIds } from './cardHistory';
+import { setCardTimer as changeTimer } from '../../packages/core/src/planning/timers';
+import { historyTimestamp, newBlockId, placements, withBlockId } from './cardHistory';
 
-/** Apply an explicit intent to the live card, allocating its block ID in the same edit. */
+/** Apply the timer event and any first block ID together on the owning board. */
 export function setCardTimer(
   current: Board,
   item: Item,
   running: boolean,
-  at = historyTimestamp()
+  at = historyTimestamp(),
+  options: { enabled?: boolean; expectedTimer?: CardEvent | null } = {}
 ): Board {
-  if (current.data.historyRaw !== undefined) return current;
-  const {
-    board,
-    ids: [id],
-  } = withBlockIds(current, [item]);
-  if (!id || placements(board).filter((p) => p.item.data.blockId === id).length !== 1)
-    return current;
-  const history = board.data.history ?? {};
-  const events = Object.prototype.hasOwnProperty.call(history, id) ? history[id] : [];
-  const previous = timerState(events).running;
-  if (running === (previous !== undefined) || (previous !== undefined && Date.parse(at) < previous))
-    return current;
-  const event: CardEvent = { at, type: running ? 'timer-start' : 'timer-stop' };
-  return { ...board, data: { ...board.data, history: { ...history, [id]: [...events, event] } } };
+  const { enabled = current.data.settings['card-history'] !== false, expectedTimer } = options;
+  const result = changeTimer(
+    placements(current),
+    item,
+    current.data,
+    { running, at, enabled, expectedTimer },
+    newBlockId
+  );
+  if (!result) return current;
+  const { placement, blockId, history } = result;
+  const board =
+    placement.item.data.blockId === blockId ? current : withBlockId(current, placement, blockId);
+  return { ...board, data: { ...board.data, history } };
 }

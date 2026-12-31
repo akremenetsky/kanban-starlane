@@ -205,14 +205,25 @@ export class StateManager {
     };
   }
 
+  private pendingBoard?: symbol;
+
+  /** During prerender the previous cards can still be visible over a newer file revision. */
+  get loadingBoard() {
+    return this.pendingBoard !== undefined;
+  }
+
   async newBoard(view: KanbanView, md: string) {
+    const ticket = Symbol();
+    this.pendingBoard = ticket;
     this.data = md;
     try {
       const board = this.getParsedBoard(md);
       await view.prerender(board);
-      this.setState(board, false);
+      if (ticket === this.pendingBoard) this.setState(board, false);
     } catch (e) {
-      this.setError(e);
+      if (ticket === this.pendingBoard) this.setError(e);
+    } finally {
+      if (ticket === this.pendingBoard) this.pendingBoard = undefined;
     }
   }
 

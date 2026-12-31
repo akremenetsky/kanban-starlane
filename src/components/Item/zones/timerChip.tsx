@@ -2,7 +2,12 @@ import { useContext, useEffect, useState } from 'preact/compat';
 import { KanbanContext } from 'src/components/context';
 import { t } from 'src/lang/helpers';
 
-import { elapsedClock, timerState, trackedMinutes } from '../../../../packages/core/src/planning';
+import {
+  elapsedClock,
+  lastTimerEvent,
+  timerState,
+  trackedMinutes,
+} from '../../../../packages/core/src/planning';
 import type { ChipSource } from './chips';
 import { useBoardSelector } from './useBoardSelector';
 
@@ -42,7 +47,7 @@ export const useTimerChip: ChipSource = (item, manager) => {
       tone: active ? 'accent' : undefined,
       tooltip: active ? t('Stop timer') : t('Start timer'),
       content: <Clock elapsed={elapsed} start={running} />,
-      activate: () => boardModifiers.setTimer(item, !active),
+      activate: () => boardModifiers.setTimer(item, !active, lastTimerEvent(events)),
     },
   ];
 };

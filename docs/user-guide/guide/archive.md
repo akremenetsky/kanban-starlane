@@ -33,6 +33,15 @@ restores the original counting rule.
 Archiving by itself never records a completion in today's plan or a qualifying
 goal event. Changing the switch leaves checkboxes and history intact.
 
+## Restore with the optional local tools
+
+If you use the experimental CLI or MCP tools, close Obsidian on the vault
+before using `archive` or `restore`. Both work on one ordinary card with a
+unique block ID. Choose the destination list on the same board when restoring.
+The card goes to the top with its original checkbox, even in a list that
+automatically completes incoming cards. [Card history](card-history.md)
+shows both actions when recording is on.
+
 ## Archive settings
 
 By default the archive grows without limit. You can cap its size, and control whether archived

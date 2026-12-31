@@ -1,7 +1,7 @@
 import { WRITER_FILE } from '@starlane/core';
 
 import { load, resolveBoard, sessionDirectory } from './access.js';
-import { exclusive, type journal, read, revision, syncParent } from './storage.js';
+import { actionFields, exclusive, type journal, read, revision, syncParent } from './storage.js';
 
 const { lstat, readdir, unlink } = process.getBuiltinModule('node:fs/promises');
 const paths = process.getBuiltinModule('node:path');
@@ -22,7 +22,9 @@ function checkOwner(record: ReturnType<typeof journal>, board: string, actor: st
     typeof record.token !== 'string' ||
     !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(record.token) ||
     record.request?.board !== board ||
-    !['complete', 'reopen', 'move'].includes(record.request.action) ||
+    !['complete', 'reopen', 'move', 'create', 'edit', 'archive', 'restore'].includes(
+      record.request.action
+    ) ||
     !hex.test(record.request.revision) ||
     typeof record.after !== 'string' ||
     !hex.test(record.after) ||
@@ -71,8 +73,7 @@ async function inspect(config: string, board: string) {
   const report = {
     board,
     token: record.token,
-    action: record.request.action,
-    ...(record.request.action === 'move' ? { destination: record.request.destination } : {}),
+    ...actionFields(record.request),
     operationId: record.request.operationId,
     blockId: record.request.blockId,
     revision: current,

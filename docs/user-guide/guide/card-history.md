@@ -20,16 +20,34 @@ every recorded event, newest first:
 - **Marked as done** / **Marked as not done**
 - **Archived from list "…"** / **Restored from archive to list "…"**
 
-Only the *fact* that something happened is recorded, not what changed — for example, an edit
-shows as **Edited**, not the new text. Edits made within two minutes of each other count as one
-event.
+Changes made with the optional CLI or MCP tools show the name configured for
+the tool. After a card returns from the archive, you can see who archived it,
+who restored it and which lists they used. Retrying a recorded command leaves
+its entry unchanged.
+
+An edit appears as **Edited**. History omits the text of the change. If you
+edit a card several times with less than two minutes between edits, History shows
+one entry with the latest time. A different author or an intervening action, such
+as starting a timer, begins a new entry.
 
 ## What's not recorded
 
-- Changes made by editing the board's **markdown** directly are not recorded — only actions
-  taken through the plugin's UI are (the plugin can't tell who made a text edit, or when).
-- Deleting a card deletes its history along with it. Dragging a card to another board keeps its
-  history and moves it there too.
+- Editing the board's **Markdown** directly leaves no event. The plugin can't tell who
+  made a text edit or when.
+- Deleting a card while recording is on deletes its history along with it.
+
+## Moving cards between boards
+
+A card's history, including a running timer, moves with it when the receiving
+board has history enabled and can read its history block. Check the receiving
+board before moving cards. If recording is off or the block is damaged, the
+receiving board won't save the incoming history.
+
+If two cards on the source board share a block ID and its history, the plugin
+stops the entire move and leaves both files unchanged. Open the source board
+as Markdown and look for the repeated ID, such as `^write1`. Check the archive
+too. Keep the ID on the card that owns the history and remove the duplicate
+ID from the other card. Save the board and try the move again.
 
 ## Turning it off
 

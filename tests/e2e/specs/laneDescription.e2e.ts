@@ -102,10 +102,14 @@ describe('lane description', function () {
 
     await browser.$('.view-action[aria-label="Add a list"]').click();
     await typeInEditor(`${cls('lane-input-wrapper')} > ${cls('lane-input')}`, 'Review');
+    await browser.$(`${cls('lane-form-wrapper')} .checkbox-container`).click();
     await typeInEditor(cls('lane-description-input'), 'Waiting for feedback');
     await browser.keys('Enter');
 
-    await waitForFile(BOARD, (md) => md.includes('## Review\n\nWaiting for feedback\n'));
+    const saved = await waitForFile(BOARD, (md) =>
+      md.includes('## Review\n\nWaiting for feedback\n')
+    );
+    expect(saved).toContain('## Review\n\nWaiting for feedback\n\n**Complete**');
     await expectEventually(async () => (await laneTitles()).includes('Review'), true);
     await expectEventually(() => descriptionText(2), 'Waiting for feedback');
   });

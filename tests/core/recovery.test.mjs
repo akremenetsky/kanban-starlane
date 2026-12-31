@@ -243,6 +243,70 @@ test('post-rename recovery recognizes bytes without creating a history receipt',
   assert.equal(await readFile(f.file, 'utf8'), disabled.replace('[ ] Write', '[x] Write'));
 });
 
+test('an approval changed after staging prevents an edit from replacing the board', async (t) => {
+  const f = await fixture(t);
+  Object.assign(f.edit, { action: 'edit', expectedTitle: 'Write report', title: 'Check report' });
+  await writeFile(
+    f.config,
+    JSON.stringify({ ...f.policy, profile: 'assistant', approval: f.edit })
+  );
+  const failed = f.fault('change-approval');
+  assert.equal(failed.status, 1);
+  assert.match(failed.stderr, /Requires trusted approval/);
+  assert.equal(await readFile(f.file, 'utf8'), source);
+  assert.deepEqual(await readdir(f.session), []);
+  assert.deepEqual((await readdir(f.dir)).sort(), ['.starlane-session', 'Board.md', 'policy.json']);
+});
+
+for (const proposal of [
+  { action: 'create', blockId: 'new-1', destination: 'Doing', title: 'Check report' },
+  { action: 'edit', blockId: 'k3f9a2', expectedTitle: 'Write report', title: 'Check report' },
+]) {
+  for (const stage of ['before', 'after']) {
+    test(
+      proposal.action + ' recovery rechecks the approved proposal ' + stage + ' rename',
+      async (t) => {
+        const f = await fixture(t);
+        Object.assign(f.edit, proposal);
+        const grant = (patch = {}) =>
+          writeFile(
+            f.config,
+            JSON.stringify({
+              ...f.policy,
+              profile: 'assistant',
+              approval: { ...f.edit, ...patch },
+            })
+          );
+        await grant();
+        const crash = f.fault(stage);
+        assert.equal(crash.signal, 'SIGKILL', crash.stderr);
+        const record = JSON.parse(await readFile(f.lock, 'utf8'));
+        assert.deepEqual(record.request, f.edit);
+        const persisted = await readFile(f.file, 'utf8');
+        const mismatch =
+          proposal.action === 'edit' ? { expectedTitle: 'Old' } : { destination: 'Todo' };
+        for (const patch of [mismatch, { title: 'Different' }]) {
+          await grant(patch);
+          assert.equal(recover(f, record.token).status, 1);
+        }
+        await grant();
+        const report = success(recover(f));
+        assert.equal(report.state, stage === 'before' ? 'pending' : 'committed');
+        assert.equal(report.title, f.edit.title);
+        if (proposal.action === 'edit') assert.equal(report.expectedTitle, proposal.expectedTitle);
+        else assert.equal(report.destination, proposal.destination);
+        assert.equal(success(recover(f, report.token)).released, true);
+        assert.equal(await readFile(f.file, 'utf8'), persisted);
+        const retry = await command(f.config, f.edit);
+        assert.equal(retry.outcome, stage === 'before' ? 'applied' : 'replayed');
+        const saved = await readFile(f.file, 'utf8');
+        assert.equal(saved.split('Check report ^' + proposal.blockId).length, 2);
+        assert.equal(saved.match(/"operationId":"once"/g).length, 1);
+      }
+    );
+  }
+}
+
 test('move recovery checks the approved destination before releasing a committed write', async (t) => {
   const f = await fixture(t);
   Object.assign(f.edit, { action: 'move', destination: 'Doing' });

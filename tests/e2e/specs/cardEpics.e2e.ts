@@ -145,6 +145,85 @@ describe('epics', function () {
     expect(await (await chipOf(0, 'Importer', 'epic-progress')).getText()).toBe('1 / 1 · 5 / 5');
   });
 
+  async function selectImporter() {
+    await createBoard();
+    await (await card(0, 'Docs')).click({ button: 'right' });
+    await pickMenuItem('Epic');
+    await pickMenuItem('Add to epic');
+    const input = browser.$('.prompt-input');
+    await input.waitForDisplayed();
+    await input.setValue('Importer');
+    await expectEventually(
+      async () => (await browser.$('.suggestion-item.is-selected').getText()).includes('Importer'),
+      true
+    );
+    return input;
+  }
+
+  it('keeps a concurrent epic assignment when submitting an older choice', async () => {
+    const input = await selectImporter();
+    await browser.executeObsidian(async ({ app }, file) => {
+      await app.vault.process(app.vault.getFileByPath(file), (md) =>
+        md
+          .replace('Docs #size/S', 'Docs #size/S ^docs\n- [ ] Other ^other')
+          .replace(
+            '"cards":["aaaaaa","bbbbbb"]}',
+            '"cards":["aaaaaa","bbbbbb"]},\n"other":{"color":"blue","cards":["docs"]}'
+          )
+      );
+    }, BOARD);
+    await expectEventually(async () => (await chipOf(0, 'Docs', 'epic')).getText(), 'Other');
+    await browser.keys('Enter');
+    await input.waitForExist({ reverse: true });
+    await (await chipOf(0, 'Other', 'epic-progress')).click();
+    await browser.$(cls('epic')).$('[data-color="purple"]').click();
+    const saved = await waitForFile(BOARD, (md) => md.includes('"other":{"color":"purple"'));
+    expect(saved).toContain('"other":{"color":"purple","cards":["docs"]}');
+    expect(saved).toContain('"eeeeee":{"color":"green","cards":["aaaaaa","bbbbbb"]}');
+  });
+
+  it('does not join a replacement epic selected in an old picker', async () => {
+    const input = await selectImporter();
+    await browser.executeObsidian(async ({ app }, file) => {
+      await app.vault.process(app.vault.getFileByPath(file), (md) =>
+        md.replace(/eeeeee/g, 'replacement').replace('Parse', 'Updated parse')
+      );
+    }, BOARD);
+    await card(0, 'Updated parse');
+    await browser.keys('Enter');
+    await input.waitForExist({ reverse: true });
+    // Make a fresh change on the replacement epic to exercise the next real save.
+    await (await chipOf(0, 'Importer', 'epic-progress')).click();
+    await browser.$(cls('epic')).$('[data-color="purple"]').click();
+    const saved = await waitForFile(BOARD, (md) => md.includes('"replacement":{"color":"purple"'));
+    expect(saved).toContain('"cards":["aaaaaa","bbbbbb"]');
+    expect(saved).toContain('- [ ] Docs #size/S\n');
+  });
+
+  it('does not remove a newer epic assignment from a stale card menu', async () => {
+    await createBoard();
+    await (await card(0, 'Parse')).click({ button: 'right' });
+    await pickMenuItem('Epic');
+    const remove = browser.$('.menu-item-title=Remove from epic');
+    await remove.waitForDisplayed();
+    await browser.executeObsidian(async ({ app }, file) => {
+      await app.vault.process(app.vault.getFileByPath(file), (md) =>
+        md
+          .replace('Docs #size/S', 'Docs ^other')
+          .replace(
+            '"cards":["aaaaaa","bbbbbb"]}',
+            '"cards":["bbbbbb"]},\n"other":{"color":"blue","cards":["aaaaaa"]}'
+          )
+      );
+    }, BOARD);
+    await expectEventually(async () => (await chipOf(0, 'Parse', 'epic')).getText(), 'Docs');
+    await remove.click();
+    await (await chipOf(0, 'Docs', 'epic-card')).click();
+    await browser.$(cls('epic')).$('[data-color="purple"]').click();
+    const saved = await waitForFile(BOARD, (md) => md.includes('"other":{"color":"purple"'));
+    expect(saved).toContain('"other":{"color":"purple","cards":["aaaaaa"]}');
+  });
+
   it('hides epics when they are switched off, keeping the file', async function () {
     await createBoard();
     await expectEventually(async () => (await chipOf(0, 'Parse', 'epic')).isExisting(), true);

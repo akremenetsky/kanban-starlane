@@ -346,6 +346,10 @@ const en = {
   'No history has been recorded for this card yet.':
     'No history has been recorded for this card yet.',
   'From board': 'From board',
+  'This list was changed elsewhere. Your changes were not saved.':
+    'This list was changed elsewhere. Your changes were not saved.',
+  'This card was changed elsewhere. Your changes were not saved.':
+    'This card was changed elsewhere. Your changes were not saved.',
   'The board changed on disk, so the last change to it was not saved.':
     'The board changed on disk, so the last change to it was not saved.',
   'Show cards from other boards': 'Show cards from other boards',
@@ -560,6 +564,8 @@ const en = {
   'Buttons shown on a card under the mouse pointer, up to 5. The card menu is always the last button. Phones and tablets keep only the menu button.':
     'Buttons shown on a card under the mouse pointer, up to 5. The card menu is always the last button. Phones and tablets keep only the menu button.',
   'Move to board': 'Move to board',
+  'Cannot move cards with shared history. Fix duplicate block IDs on the source board first.':
+    'Cannot move cards with shared history. Fix duplicate block IDs on the source board first.',
   'Transfer interrupted. Check both boards before retrying.':
     'Transfer interrupted. Check both boards before retrying.',
   'Could not move the card: the list was not found in the other board':

@@ -1,6 +1,5 @@
-import { toggleCardDone } from 'src/components/Item/cardActions';
 import { getBoardModifiers } from 'src/state/boardModifiers';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { changeStatus, readBoard } from '../../../packages/core/src/board';
 import { listFixtures, readFixture } from '../../setup/fixtures';
@@ -48,26 +47,45 @@ it('moves the original card and records both events exactly once for a configure
   expect(changeStatus(changed, cmd, () => new Date(), false)).toBe(changed);
 });
 
-it('the UI and standalone adapter agree on the destination, status and history order through reopening', async () => {
+it('the UI and standalone adapter agree on destination, status and event times through reopening', async ({
+  onTestFinished,
+}) => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
   const source = readFixture('boards/completion-rules.md');
   const { stateManager: manager, view } = await loadBoard(source);
-  const mods = getBoardModifiers(view as any, manager);
+  const mods = getBoardModifiers(
+    view as unknown as Parameters<typeof getBoardModifiers>[0],
+    manager
+  );
   let markdown = source;
   for (const done of [true, false]) {
+    const now = new Date(done ? '2026-12-28T12:00:15Z' : '2026-12-28T14:30:04Z');
+    vi.setSystemTime(now);
     const path = done ? [0, 1] : [1, 0];
-    toggleCardDone(manager, mods, manager.state.children[path[0]].children[path[1]], path);
+    mods.toggleCardDone(path, manager.state.children[path[0]].children[path[1]]);
     markdown = changeStatus(
       markdown,
       { blockId: 'k3f9a2', done, actor: 'test', operationId: String(done) },
-      () => new Date(0)
+      () => now
     );
     const { board: reloaded } = await loadBoard(markdown);
     const snapshot = (b: typeof reloaded) => ({
       lanes: b.children.map((l) => l.children.map((i) => [i.data.blockId, i.data.checkChar])),
-      events: b.data.history.k3f9a2.map(({ type, from, to, mark }) => ({ type, from, to, mark })),
+      events: b.data.history.k3f9a2.map(({ at, type, from, to, mark }) => ({
+        at: Date.parse(at),
+        type,
+        from,
+        to,
+        mark,
+      })),
       epics: b.data.epics,
       archive: b.data.archive.map((i) => i.data.blockId),
     });
-    expect(snapshot(reloaded)).toEqual(snapshot(manager.state));
+    const plugin = await loadBoard(view.data);
+    expect(snapshot(reloaded)).toEqual(snapshot(plugin.board));
+    expect(snapshot(plugin.board).events.at(-1).at).toBe(now.getTime());
   }
 });

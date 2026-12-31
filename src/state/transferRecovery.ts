@@ -1,12 +1,11 @@
 import update from 'immutability-helper';
 import type { App } from 'obsidian';
 import type { Nestable } from 'src/dnd/types';
-import { removeEntity } from 'src/dnd/util/data';
 import { type Board, DataTypes } from 'src/model/types';
 
 import type { StateManager } from './StateManager';
 import { DesktopTransfers } from './desktopTransfers';
-import { dropOwnSlot } from './linkedMove';
+import { dropOwnSlot, removeTransferredEntry } from './linkedMove';
 
 const key = 'kanban-starlane:board-transfers:v1';
 export type TransferContext = { folder: string; week: string; day: string };
@@ -257,7 +256,11 @@ export async function recoverSource(
       data: { blockId: { $set: edit.blockId } },
     });
   }
-  let next = removeEntity(snapshot, record.position, replacement);
+  const [index, slot] = record.position;
+  const lane = snapshot.children[index];
+  const entity = slot === undefined ? lane : lane?.children[slot];
+  if (!entity) throw Error('Missing transfer source');
+  let next = removeTransferredEntry(snapshot, record.position, entity.id, replacement);
   if (record.linkedSlot && !replacement) next = dropOwnSlot(next, record.position);
   if (record.collapsed)
     next = update(next, { data: { settings: { 'list-collapse': { $set: record.collapsed } } } });

@@ -1,4 +1,3 @@
-import { toggleCardDone } from 'src/components/Item/cardActions';
 import { getBoardModifiers } from 'src/state/boardModifiers';
 import { boardEpics, epicProgress } from 'src/state/cardEpics';
 import { activeBlockers } from 'src/state/cardRelations';
@@ -39,7 +38,10 @@ for (const target of ['Done', 'Missing', 'Todo', '']) {
         JSON.stringify({ 'completion-destination': target })
       )
     );
-    toggleCardDone(m, getBoardModifiers(view as any, m), m.state.children[0].children[0], [0, 0]);
+    getBoardModifiers(view as unknown as Parameters<typeof getBoardModifiers>[0], m).toggleCardDone(
+      [0, 0],
+      m.state.children[0].children[0]
+    );
     const lane = target === 'Done' ? 1 : 0;
     expect(m.state.children[lane].children[0]?.data.checkChar).toBe('x');
     expect(m.state.data.history.abc.map((e) => e.type)).toEqual(
@@ -141,7 +143,7 @@ it('routes only the transition from a Tasks intermediate mark to alternate DONE'
   });
   m.setState(m.getParsedBoard(md), false);
   const mods = getBoardModifiers(view as any, m);
-  const toggle = () => toggleCardDone(m, mods, m.state.children[0].children[0], [0, 0]);
+  const toggle = () => mods.toggleCardDone([0, 0], m.state.children[0].children[0]);
   toggle();
   expect(m.state.children[0].children[0].data.checkChar).toBe('/');
   toggle();
@@ -161,7 +163,7 @@ it('ignores a repeated action after a routed completion without replacing the ne
     manager
   );
   const original = manager.state.children[0].children[1];
-  const click = () => toggleCardDone(manager, mods, original, [0, 1]);
+  const click = () => mods.toggleCardDone([0, 1], original);
   click();
   const first = host.toMarkdown();
   click();
@@ -189,8 +191,8 @@ it('uses the live text and never asks Tasks to repeat a stale transition', async
     manager
   );
   const original = manager.state.children[0].children[0];
-  mods.updateItem([0, 0], manager.updateItemContent(original, 'Newer text'));
-  const click = () => toggleCardDone(manager, mods, original, [0, 0]);
+  mods.editItemText([0, 0], original, 'Newer text');
+  const click = () => mods.toggleCardDone([0, 0], original);
   click();
   click();
   expect(calls).toBe(1);

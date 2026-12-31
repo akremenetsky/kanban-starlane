@@ -5,17 +5,28 @@ const { createInterface } = process.getBuiltinModule('node:readline');
 
 const config = process.argv[2];
 if (!config) throw Error('Expected a local policy file');
-const tools = ['list', 'complete', 'reopen', 'move'].map((action) => {
+const status =
+  'Set an ordinary card status using its owning board, stable ID, current revision and unique request ID';
+const tools = Object.entries({
+  list: 'List lanes, owned cards and the revision of one authorized board',
+  complete: status,
+  reopen: status,
+  move: 'Move one ordinary card to the top of another list on its owning board by exact destination title, preserving status',
+  create:
+    'Add one open card with a plain single-line title and a new block ID at the top of an ordinary non-completing list by exact destination title',
+  edit: 'Replace the exact single-line title of one ordinary card by block ID, preserving the checkbox. Omit the checkbox and block ID from both titles.',
+  archive:
+    'Move one ordinary card to its owning board’s archive by block ID, preserving the checkbox.',
+  restore:
+    'Restore one archived card by block ID to a list on its owning board by exact destination title, preserving the checkbox.',
+}).map(([action, description]) => {
   const names = action === 'list' ? ['board'] : ['board', 'blockId', 'revision', 'operationId'];
-  if (action === 'move') names.push('destination');
+  if (action === 'move' || action === 'create' || action === 'restore') names.push('destination');
+  if (action === 'edit') names.push('expectedTitle');
+  if (action === 'create' || action === 'edit') names.push('title');
   return {
     name: action,
-    description:
-      action === 'list'
-        ? 'List lanes, owned cards and the revision of one authorized board'
-        : action === 'move'
-          ? 'Move one ordinary card to the top of another list on its owning board by exact destination title, preserving status'
-          : 'Set an ordinary card status using its owning board, stable ID, current revision and unique request ID',
+    description,
     inputSchema: {
       type: 'object',
       properties: Object.fromEntries(names.map((key) => [key, { type: 'string' }])),

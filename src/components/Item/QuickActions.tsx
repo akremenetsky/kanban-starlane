@@ -11,17 +11,15 @@ import { QuickAction } from 'src/settings/types';
 import { StateManager } from 'src/state/StateManager';
 import { BoardModifiers } from 'src/state/boardModifiers';
 import { isEpic } from 'src/state/cardEpics';
+import { getCardHistory } from 'src/state/cardHistory';
 
-import {
-  addMoveToLaneItems,
-  addSizeItems,
-  createNoteFromCard,
-  toggleCardDone,
-} from './cardActions';
+import { lastTimerEvent } from '../../../packages/core/src/planning/timers';
+import { addMoveToLaneItems, addSizeItems, createNoteFromCard } from './cardActions';
 import { addEpicItems } from './epicActions';
 import { constructDatePicker, constructMenuDatePickerOnChange } from './pickers';
 import { focusLabel, planAction } from './planActions';
 import { addRelationItems } from './relationActions';
+import type { CardChip } from './zones/chips';
 
 interface QuickActionsProps {
   item: Item;
@@ -31,7 +29,7 @@ interface QuickActionsProps {
   showMenu: (e: MouseEvent) => void;
   /** From the board being viewed, also for cards of linked boards. */
   actions: QuickAction[];
-  running: boolean;
+  timer?: CardChip;
   canMoveToNextLane: boolean;
 }
 
@@ -45,22 +43,26 @@ interface ActionButton {
 
 function actionButton(
   action: QuickAction,
-  { item, path, stateManager, boardModifiers, canMoveToNextLane, running }: QuickActionsProps,
+  { item, path, stateManager, boardModifiers, canMoveToNextLane, timer }: QuickActionsProps,
   focus?: boolean
 ): ActionButton | null {
   switch (action) {
-    case 'timer':
+    case 'timer': {
       if (
         stateManager.getSetting('card-history') === false ||
         stateManager.state.data.historyRaw !== undefined
       )
         return null;
+      const running = timer?.tone === 'accent';
+      // An imported timer can have events but no displayable interval yet.
+      const expected = timer ? undefined : lastTimerEvent(getCardHistory(stateManager.state, item));
       return {
         icon: running ? 'lucide-square' : 'lucide-timer',
         label: running ? t('Stop timer') : t('Start timer'),
         pressed: running,
-        run: () => boardModifiers.setTimer(item, !running),
+        run: timer?.activate ?? (() => boardModifiers.setTimer(item, true, expected)),
       };
+    }
     case 'done': {
       const done =
         stateManager.state.data.doneMarks?.includes(item.data.checkChar) ?? item.data.checked;
@@ -68,7 +70,7 @@ function actionButton(
         icon: 'lucide-check',
         label: done ? t('Mark as not done') : t('Mark as done'),
         pressed: done,
-        run: () => toggleCardDone(stateManager, boardModifiers, item, path),
+        run: () => boardModifiers.toggleCardDone(path, item),
       };
     }
     case 'focus':

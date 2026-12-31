@@ -142,7 +142,7 @@ function EpicPopover({
                 type="button"
                 className={`${c('relation-remove')} clickable-icon`}
                 aria-label={t('Remove from epic')}
-                onClick={() => boardModifiers.removeFromEpic(m.item)}
+                onClick={() => boardModifiers.removeFromEpic(m.item, epic.id)}
               >
                 <Icon name="lucide-x" />
               </button>
@@ -236,7 +236,7 @@ function MemberPopover({
         className={c('relations-add')}
         onClick={() => {
           close();
-          boardModifiers.removeFromEpic(item);
+          boardModifiers.removeFromEpic(item, epic.id);
         }}
       >
         <Icon name="lucide-folder-output" />

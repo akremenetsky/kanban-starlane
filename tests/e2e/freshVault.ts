@@ -1,4 +1,6 @@
 import { browser, expect } from '@wdio/globals';
+import { readdirSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import type KanbanPlugin from 'src/plugin/KanbanPlugin';
 import { obsidianPage } from 'wdio-obsidian-service';
 
@@ -23,19 +25,31 @@ export async function reloadWindow() {
   );
 }
 
+export const releaseFiles = ['main.js', 'manifest.json', 'styles.css'];
+
+/** Start with a disposable vault before Starlane has written any settings. */
+export async function cleanInstall(vault: string, mobile = false) {
+  await browser.reloadObsidian({ vault, plugins: [] });
+  const plugin = join(obsidianPage.getVaultPath(), '.obsidian', 'plugins', 'kanban-starlane');
+  // The launcher adds this development marker to each local plugin in its temporary vault.
+  rmSync(join(plugin, '.hotreload'), { force: true });
+  expect(readdirSync(plugin).sort()).toEqual(releaseFiles);
+  if (mobile) {
+    // Enable Obsidian's desktop mobile UI before loading the plugin for the first time.
+    await browser.execute(() => localStorage.setItem('EmulateMobile', '1'));
+    await reloadWindow();
+  }
+  expect(await browser.executeObsidian(({ obsidian }) => obsidian.Platform.isMobile)).toBe(mobile);
+}
+
 /** Use a new vault and profile, including fresh plugin settings, for each first run. */
-export async function freshVault(locale: 'en' | 'ru') {
-  await browser.reloadObsidian({ vault: 'tests/e2e/vaults/empty', plugins: [] });
+export async function freshVault(locale: 'en' | 'ru', mobile = false) {
+  await cleanInstall('tests/e2e/vaults/empty', mobile);
   if (locale === 'ru') {
     await browser.execute(() => localStorage.setItem('language', 'ru'));
     await reloadWindow();
   }
   expect(await files()).toEqual([]);
-  expect(
-    await browser.executeObsidian(({ app }) =>
-      app.vault.adapter.exists(app.vault.configDir + '/plugins/kanban-starlane/data.json')
-    )
-  ).toBe(false);
   await obsidianPage.enablePlugin('kanban-starlane');
   // Obsidian debounces the enabled-plugin list independently of plugin settings.
   await waitForFile('.obsidian/community-plugins.json', (md) => md.includes('kanban-starlane'));
@@ -65,7 +79,18 @@ export async function waitForStarlane() {
   );
 }
 
-export async function createBoard(title: string, task: string) {
+export async function tap(target: WebdriverIO.Element) {
+  await target.waitForDisplayed();
+  await target.waitForStable();
+  await browser
+    .action('pointer', { parameters: { pointerType: 'touch' } })
+    .move({ origin: target })
+    .down()
+    .up()
+    .perform();
+}
+
+export async function createBoard(title: string, task: string, mobile = false) {
   await waitForStarlane();
   await browser.executeObsidianCommand('kanban-starlane:create-new-kanban-board');
   const input = browser.$(cls('lane-input-wrapper') + ' > ' + cls('lane-input') + ' .cm-content');
@@ -74,16 +99,22 @@ export async function createBoard(title: string, task: string) {
   const path = await browser.executeObsidian(({ app }) => app.workspace.getActiveFile().path);
   await input.click();
   await browser.keys(title);
-  await browser.keys('Enter');
+  // Enter inserts a newline in mobile editors.
+  if (mobile) await tap(await browser.$(cls('lane-action-add')));
+  else await browser.keys('Enter');
   await expectEventually(laneTitles, [title]);
-  await browser.keys('Escape');
-  await lane(0).$(cls('new-item-button')).click();
+  if (mobile) await tap(await browser.$(cls('lane-action-cancel')));
+  else await browser.keys('Escape');
+  const addCard = await lane(0).$(cls('new-item-button'));
+  if (mobile) await tap(addCard);
+  else await addCard.click();
   const editor = browser.$(cls('item-input') + ' .cm-content');
   await editor.waitForDisplayed();
   await editor.click();
   await browser.keys(task);
-  await browser.keys('Enter');
+  if (mobile) await tap(await lane(0).$(cls('item-submit-button')));
+  else await browser.keys('Enter');
   await waitForFile(path, (md) => md.includes('- [ ] ' + task));
-  await browser.keys('Escape');
+  if (!mobile) await browser.keys('Escape');
   return path;
 }

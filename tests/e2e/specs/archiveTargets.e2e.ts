@@ -48,3 +48,26 @@ it('archives a linked card once when the quick action fires twice', async () => 
   await resetWorkspace();
   expect(await readFile(display)).toBe(original);
 });
+
+it('keeps the tail of the archive when opening a board with a positive cap', async () => {
+  await resetWorkspace();
+  await obsidianPage.resetVault();
+  const path = 'Boards/Basic.md';
+  const original = (await readFile(path))
+    .replace(
+      '%% kanban-starlane:settings',
+      '***\n\n## Archive\n\n- [x] Earlier\n- [ ] Keep ^open1\n\n%% kanban-starlane:settings'
+    )
+    .replace('"show-checkboxes":true', '"show-checkboxes":true,"max-archive-size":1');
+  await browser.executeObsidian(
+    async ({ app }, path, text) => {
+      await app.vault.modify(app.vault.getFileByPath(path), text);
+    },
+    path,
+    original
+  );
+  await openBoard(path);
+  const saved = await waitForFile(path, (md) => !md.includes('Earlier'));
+  expect(saved).toContain('## Archive\n\n- [ ] Keep ^open1');
+  expect(saved).toContain('First card');
+});

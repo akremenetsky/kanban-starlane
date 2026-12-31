@@ -100,6 +100,10 @@ to the compact checklist. Closing the tab leaves the plan intact.
   complete. Reopening keeps the card in place. **Keep archived tasks open** counts
   unfinished archived members as unfinished and keeps their dependencies active.
   Both options are off by default. Neither changes old timestamps or WIP limits.
+- For a repeating task, the completed card keeps its links and moves to the
+  configured list on its own board. The next occurrence stays in the original
+  list. If another action changes the board while Tasks is processing the
+  checkbox, check the updated card before trying again.
 - When you save custom statuses in Tasks, Starlane updates open boards and
   today's plan. A mark newly classified as DONE can unblock other cards and
   make an existing qualifying event count. Switching it back can reopen today's

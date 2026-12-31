@@ -1,3 +1,4 @@
+import { getBoardModifiers } from 'src/state/boardModifiers';
 import { sendCardToLinkedBoard, transferBetweenBoards } from 'src/state/linkedMove';
 import { expect, it, vi } from 'vitest';
 
@@ -5,16 +6,49 @@ import { board } from '../../setup/fixtures';
 import { loadBoard } from '../../setup/harness';
 
 const target = { file: 'Target.md', lane: 'A', laneIndex: 0 };
-async function pair() {
-  const start = board('kanban-starlane: board', '## A\n\n- [ ] Keep me ^card1\n- [ ] Another');
-  const end = board('kanban-starlane: board', '## A\n\n- [ ] Existing');
+async function pair(complete = false) {
+  const start = board(
+    'kanban-starlane: board',
+    '## A\n\n- [ ] Keep me ^card1\n- [ ] Another',
+    JSON.stringify({
+      'kanban-starlane': 'board',
+      'linked-lanes': { A: { sources: [{ file: target.file, lane: target.lane }] } },
+    })
+  );
+  const end = board(
+    'kanban-starlane: board',
+    '## A\n\n' + (complete ? '**Complete**\n' : '') + '- [ ] Existing'
+  );
   const src = await loadBoard(start, { path: 'Source.md', contents: { 'Source.md': start } });
   const dst = await loadBoard(end, { path: target.file, contents: { [target.file]: end } });
   dst.stateManager.retain();
   dst.stateManager.unregisterView(dst.stateManager.getAView());
-  const send = () => sendCardToLinkedBoard(src.stateManager, dst.stateManager, [0, 0], target);
+  const expected = src.board.children[0].children[0];
+  const selected = { ...target, laneId: dst.board.children[0].id };
+  const send = () =>
+    sendCardToLinkedBoard(src.stateManager, dst.stateManager, [0, 0], selected, expected);
   return { src, dst, send, start, end };
 }
+
+it('abandons a transfer if Tasks changes the destination while completing the incoming card', async () => {
+  const { src, dst, send, start } = await pair(true);
+  const manager = dst.stateManager;
+  const original = manager.state.children[0].children[0];
+  const tasks = vi.fn(() => {
+    getBoardModifiers(manager.getAView(), manager).editItemText([0, 0], original, 'Updated');
+    return '- [x] Keep me';
+  });
+  dst.app.plugins.enabledPlugins.add('obsidian-tasks-plugin');
+  dst.app.plugins.plugins['obsidian-tasks-plugin'] = {
+    apiV1: { executeToggleTaskDoneCommand: tasks },
+  };
+  expect(await send()).toBe(false);
+  expect(tasks).toHaveBeenCalledTimes(1);
+  expect(await manager.confirmSaved()).toBe(true);
+  expect(dst.app.vault.contents.get(target.file)).toContain('[ ] Updated');
+  expect(dst.app.vault.contents.get(target.file)).not.toContain('Keep me');
+  expect(src.view.data).toBe(start);
+});
 
 it('keeps the source when the background destination refuses the write', async () => {
   const { src, dst, send, start, end } = await pair();
@@ -117,4 +151,47 @@ it('does not interrupt a move when metadata for another note refreshes during sa
   expect(refresh).toHaveBeenCalledTimes(1);
   expect(src.view.data).not.toContain('Keep me');
   expect(dst.app.vault.contents.get(target.file).match(/Keep me/g)).toHaveLength(1);
+});
+
+it('does not publish a destination copy when the source removal was refused', async () => {
+  const { src, dst, start, end } = await pair();
+  const lane = src.board.children[0];
+  const applied = vi.fn();
+  expect(
+    await transferBetweenBoards(
+      src.stateManager,
+      dst.stateManager,
+      lane,
+      (board) => ({ ...board, children: [...board.children, lane] }),
+      (board) => board,
+      false,
+      applied
+    )
+  ).toBe(false);
+  expect(applied).not.toHaveBeenCalled();
+  expect(src.view.data).toBe(start);
+  expect(dst.app.vault.contents.get(target.file)).toBe(end);
+});
+
+it('keeps the source while a newer revision is loading during the destination save', async () => {
+  const { src, dst, send, start } = await pair();
+  let release: () => void;
+  vi.spyOn(src.view, 'prerender').mockImplementationOnce(
+    () =>
+      new Promise<void>((resolve) => {
+        release = resolve;
+      })
+  );
+  const pending = send();
+  const newer = start.replace('Keep me', 'External');
+  const loading = src.stateManager.newBoard(src.stateManager.getAView(), newer);
+  try {
+    expect(await pending).toBe(false);
+    expect(src.stateManager.data).toBe(newer);
+    expect(src.view.data).toBe(start);
+    expect(dst.app.vault.contents.get(target.file)).toContain('Keep me ^card1');
+  } finally {
+    release();
+    await loading;
+  }
 });

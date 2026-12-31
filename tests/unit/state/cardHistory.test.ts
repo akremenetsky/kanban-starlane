@@ -5,9 +5,9 @@ import { moment } from 'src/shared/moment';
 import { StateManager } from 'src/state/StateManager';
 import { getBoardModifiers } from 'src/state/boardModifiers';
 import {
-  carryCardHistory,
   enteredLaneEvent,
   getCardHistory,
+  prepareCardTransfer,
   recordCardHistory,
 } from 'src/state/cardHistory';
 import { maybeCompleteForMove } from 'src/state/completion';
@@ -45,7 +45,7 @@ function modifiers(stateManager: StateManager) {
 
 function editCard(stateManager: StateManager, lane: number, index: number, title: string) {
   const item = stateManager.state.children[lane].children[index];
-  modifiers(stateManager).updateItem([lane, index], stateManager.updateItemContent(item, title));
+  modifiers(stateManager).editItemText([lane, index], item, title);
 }
 
 describe('card history', () => {
@@ -91,6 +91,30 @@ describe('card history', () => {
     minutes(3);
     editCard(stateManager, 0, 0, 'one c');
     expect(eventsOf(stateManager.state, 0, 0)).toEqual([{ type: 'edited' }, { type: 'edited' }]);
+  });
+
+  it.each([
+    { at: '2026-09-25T10:00:01Z' },
+    { at: '2026-09-25T09:59:59Z', actor: 'secretary' },
+    { at: '2026-09-25T09:59:59Z', operationId: 'receipt' },
+  ])('keeps an independent prior edit through save and reload (%j)', async (fields) => {
+    const prior = { type: 'edited', ...fields, extra: 'retained' };
+    const source = board(
+      'kanban-starlane: board',
+      '## Todo\n\n- [ ] one ^abc123\n\n%% kanban-starlane:history\n```\n' +
+        JSON.stringify({ abc123: [prior] }) +
+        '\n```\n%%'
+    );
+    const { stateManager, view } = await loadBoard(source);
+    editCard(stateManager, 0, 0, 'one updated');
+    minutes(1);
+    editCard(stateManager, 0, 0, 'one revised');
+    const saved = await loadBoard(view.data);
+    expect(saved.board.data.history.abc123).toEqual([
+      prior,
+      { type: 'edited', at: at('2026-09-25T10:01:00Z') },
+    ]);
+    expect(saved.toMarkdown()).toBe(view.data);
   });
 
   it('records checking and unchecking', async () => {
@@ -160,7 +184,7 @@ describe('card history', () => {
       { getViewState: (): boolean[] => [], setViewState: () => {} } as any,
       stateManager
     ).duplicateEntity([0], stateManager.state.children[0].id);
-    modifiers(stateManager).moveItemToTop([2, 0]);
+    modifiers(stateManager).moveItemToTop([2, 0], stateManager.state.children[2].children[0]);
 
     const [copy, original] = stateManager.state.children;
     expect(original.children[0].data.blockId).toBe(originalId);
@@ -186,10 +210,7 @@ describe('card history', () => {
       const item = stateManager.state.children[0].children[0];
       const blockId = item.data.blockId;
 
-      // What ItemCheckbox does: the card is rebuilt from the text Tasks returns.
-      const rebuilt = stateManager.getNewItem('one edited ✅ 2026-09-25', 'x');
-      rebuilt.id = item.id;
-      modifiers(stateManager).replaceItem([0, 0], [rebuilt]);
+      modifiers(stateManager).toggleCardDone([0, 0], item);
 
       expect(stateManager.state.children[0].children[0].data.blockId).toBe(blockId);
       expect(eventsOf(stateManager.state, 0, 0)).toEqual([
@@ -300,12 +321,15 @@ describe('card history', () => {
     const item = source.stateManager.state.children[0].children[0];
 
     destination.stateManager.setState((b) => {
-      const carried = carryCardHistory(source.stateManager.state, b, item, {
-        from: 'Todo',
-        to: 'Done',
-      });
+      const carried = prepareCardTransfer(
+        source.stateManager.state,
+        b,
+        [item],
+        { from: 'Todo', to: 'Done' },
+        true
+      );
       return update(carried.destination, {
-        children: { 1: { children: { $unshift: [carried.item] } } },
+        children: { 1: { children: { $unshift: carried.items } } },
       });
     });
     source.stateManager.setState((b) => removeEntity(b, [0, 0]));

@@ -4,18 +4,24 @@ interface Lane {
 }
 
 /** Remove a card or list only when its position still holds the requested instance. */
-export function deleteEntry<L extends Lane>(lanes: L[], path: readonly number[], id: string): L[] {
+export function deleteEntry<L extends Lane>(
+  lanes: L[],
+  path: readonly number[],
+  id: string,
+  replacement?: L['children'][number]
+): L[] {
   const [index, slot] = path;
   const lane = lanes[index];
   if (!id || !lane || !path.every(Number.isInteger)) return lanes;
-  if (path.length === 1 && lane.id === id) {
+  if (path.length === 1 && !replacement && lane.id === id) {
     const next = lanes.slice();
     next.splice(index, 1);
     return next;
   }
   if (path.length !== 2 || lane.children[slot]?.id !== id) return lanes;
   const children = lane.children.slice();
-  children.splice(slot, 1);
+  if (replacement) children[slot] = replacement;
+  else children.splice(slot, 1);
   const next = lanes.slice();
   next[index] = { ...lane, children };
   return next;

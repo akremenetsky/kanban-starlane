@@ -7,7 +7,7 @@ may take several PRs. Check it only after the stated behavior is verified.
 
 ## Session handoff
 
-Last checkpoint 2026-12-30. Read this section first when resuming. Read [the spec](planning.md)
+Last checkpoint 2026-12-31. Read this section first when resuming. Read [the spec](planning.md)
 before making product decisions. Work in **obsidian-kanban**, never the sibling simple-kanban.
 Use only the project's test vault and disposable fixtures. Never read, write or install into
 the owner's personal vault. Run `unset OBSIDIAN_PLUGIN_DIR` before any build or test.
@@ -97,30 +97,63 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 | Supported command permissions | Merged #98, f2b5e3a. commands.test.mjs and core.test.mjs verify all profiles, malformed overrides, exact approval, revocation, replay and denied linked sources. cardHistory.e2e.ts compares CLI completion, MCP replay and reopen, and UI reopen on both desktop versions. | Applies to list, complete and reopen only. External filesystem access bypasses grants. |
 | Obsidian 1.16.2 header | Merged #99, 7b0d5c3. The host shadowed the plugin method in [the scheduled run](https://github.com/akremenetsky/kanban-starlane/actions/runs/52527880178). Renamed the method and pinned 1.16.2. settings.e2e.ts verifies all seven actions when switching between boards on both desktop versions. | Six affected specs and both Tasks integration specs passed on 1.16.2. |
 | Shared desktop version | Merged #100, dda70da. WebdriverIO and the Linux crash probe now read scripts/obsidian-version.mjs. Both interruption points passed on 1.8.7 and 1.16.2 with one planning write and a blocked CLI write before recovery. | Process exit only. Power loss and independent synced copies remain outside the probe. |
-| Standalone write journal | #101, 71ac829 and 2fddabb. recovery.test.mjs interrupts real CLI children immediately before and after rename. Check temporary bytes and lock ownership. Preserve concurrent edits. | No automatic lock expiry. |
-| Operator recovery | #102, 344626e. Use [inspection and release](standalone.md#inspect-an-interrupted-write) after a local writer exits. Guarded and unguarded retries passed before and after rename. Ten conflict cases preserve the board and recovery evidence. | No agent recovery tool. Incomplete journals and unverified files need manual review. |
+| Standalone write journal | Merged #101, 71ac829 and 2fddabb. recovery.test.mjs interrupts real CLI children immediately before and after rename. Check temporary bytes and lock ownership. Preserve concurrent edits. | No automatic lock expiry. |
+| Operator recovery | Merged #102, 344626e. Use [inspection and release](standalone.md#inspect-an-interrupted-write) after a local writer exits. Guarded and unguarded retries passed before and after rename. Ten conflict cases preserve the board and recovery evidence. | No agent recovery tool. Incomplete journals and unverified files need manual review. |
 | Concurrent standalone processes | Merged #103. Hold a real MCP child at rename. Reject a live recovery and CLI writes to both the locked board and a second guarded board. After exit recover and retry once. With history disabled a committed write is recognized by revision and stale retries fail. Six targeted desktop spec runs passed on 1.8.7 and 1.16.2. | Local cooperating processes only. See [limits](standalone.md). |
-| Shared card events | #104, ec8bc4e. Both hosts derive placement and status events in core. Test same-title lanes, archive dates and transfers. | Identity matching, edit coalescing and persistence remain host responsibilities. |
-| Same-board movement | #105, 8861d62. Apply insertion slots in core and resolve Tasks once on a lane change. Normal and linked drops use the owning manager. cardMovement.e2e.ts reproduced a successor from the second call. | Cross-board transfer and combined linked ordering stay in the plugin. |
-| Manual move actions | #106, fca2845. Use the owning board and check current identity before Tasks. Verify the menu, double delivery, table append and reopen, and recurring Tasks on both desktops. | No new standalone commands. |
+| Shared card events | Merged #104, ec8bc4e. Both hosts derive placement and status events in core. Test same-title lanes, archive dates and transfers. | Identity matching, edit coalescing and persistence remain host responsibilities. |
+| Same-board movement | Merged #105, 8861d62. Apply insertion slots in core and resolve Tasks once on a lane change. Normal and linked drops use the owning manager. cardMovement.e2e.ts reproduced a successor from the second call. | Cross-board transfer and combined linked ordering stay in the plugin. |
+| Manual move actions | Merged #106, fca2845. Use the owning board and check current identity before Tasks. Verify the menu, double delivery, table append and reopen, and recurring Tasks on both desktops. | No new standalone commands. |
 | Weekly pane regression test | Merged #107, 4ddbb0a. Two runs of #104 lost the node after editing on 1.8.7. Resolve the live summary and measure overflow in one browser call. | Test only. Keep the one-pixel tolerance and 44px touch target. |
-| Offline secretary verification | feature/secretary-verification after #113. [Compare setup snapshots](../../agent-kit/verification.md) for Hermes, OpenClaw and generic hosts. Test private receipts, scheduled scope, next runs, paused and duplicate jobs, revocation and shutdown. | Fictional evidence only. Section 6 still requires authorized live checks. |
-| Archive selection | #108, f7e0fcf. Share selection, placement and ordering for individual cards, lists and completed batches. The adapter supplies Tasks and timestamps. | Keep existing list prepend and card append order. |
-| Archive targets | #109, 7801fc0. Guard card and lane actions by rendered ID. archiveTargets.e2e.ts delivered two clicks for one linked card and reproduced two archived cards before the fix. | Only the owner writes the archive. |
+| Offline secretary verification | Merged #115, 60b9715. [Compare setup snapshots](../../agent-kit/verification.md) for Hermes, OpenClaw and generic hosts. Test private receipts, scheduled scope, next runs, paused and duplicate jobs, revocation and shutdown. | Fictional evidence only. Section 6 still requires authorized live checks. |
+| Archive selection | Merged #108, f7e0fcf. Share selection, placement and ordering for individual cards, lists and completed batches. The adapter supplies Tasks and timestamps. | Keep existing list prepend and card append order. |
+| Archive targets | Merged #109, 7801fc0. Guard card and lane actions by rendered ID. archiveTargets.e2e.ts delivered two clicks for one linked card and reproduced two archived cards before the fix. | Only the owner writes the archive. |
 | Restore operation | Merged #110, fdd7301. Restore only a uniquely identified card to a specific slot of the owning board. Test replay, collisions, history off, epic totals and relation persistence through a reload. | Core only by owner request. No new interface or command. Keep any archive date in the title. |
-| Deletion and cleanup | refactor/core-deletion after #113. Core removes cards and lists and prunes history, relations and epic members for IDs that leave the board. deletion.test.ts verifies external Markdown history and collapse order on reload. | No standalone delete command. Retain archived and previously missing IDs, disabled history and unreadable blocks. |
-| Creation and copies | #111, ce865c2. Share insertion order and duplication in core. Check pasted block IDs against live, archived and reserved identities even with history off. | Obsidian parses new content and provides instance IDs. |
-| Standalone move | feature/standalone-move after #113. CLI and MCP bind approval, replay and operator recovery to a same-board destination. Test preserved Markdown and epic membership after reload. | Status-changing moves, linked ordering, custom marks and recurrence require the plugin. See [local commands](standalone.md#move-one-card). |
-| Desktop upgrade and parity | feature/desktop-upgrade-probe after #116. Minimum and pinned desktop builds preserved settings, Markdown and history across a local 0.4.0 upgrade. CLI move replayed through MCP retained attribution after a desktop edit. See [upgrade rehearsal](testing.md#desktop-upgrade-rehearsal). | Continue with ordinary card creation across hosts. Mobile and published artifact verification remain open. |
-| Fast time entry | #119 after #118. Reproduced trailing digits from #114 and #117 CI locally on both desktop versions. Wait for editor focus and the active query in tagDates.e2e.ts before simulating pending input. | Keep the pending input cases when changing editor suggestions. |
-| Creation actions | #112, 4ce2d7a. Check the live ID before duplicating or inserting next to a rendered card. cardCreation.e2e.ts reproduced three cards from a repeated action. | Copy placement stays before the original. |
+| Deletion and cleanup | Merged #114, f1d10b1. Core removes cards and lists and prunes history, relations and epic members for IDs that leave the board. deletion.test.ts verifies external Markdown history and collapse order on reload. | No standalone delete command. Retain archived and previously missing IDs, disabled history and unreadable blocks. |
+| Creation and copies | Merged #111, ce865c2. Share insertion order and duplication in core. Check pasted block IDs against live, archived and reserved identities even with history off. | Obsidian parses new content and provides instance IDs. |
+| Standalone move | Merged #116, fa4928f. CLI and MCP bind approval, replay and operator recovery to a same-board destination. Test preserved Markdown and epic membership after reload. | Status-changing moves, linked ordering, custom marks and recurrence require the plugin. See [local commands](standalone.md#move-one-card). |
+| Desktop upgrade and parity | Merged #118, 5f5414d. Minimum and pinned desktop builds preserved settings, Markdown and history across a local 0.4.0 upgrade. CLI move replayed through MCP retained attribution after a desktop edit. See [upgrade rehearsal](testing.md#desktop-upgrade-rehearsal). | Mobile and published artifact verification remain open. |
+| Desktop list test readiness | Local branch `fix/desktop-list-ci` on 7abb580. PR #120 failed 2 of 114 desktop specs. Wait for a stable insertion menu and the new list count before resolving the editor. Keep the forbidden lane visible and verify a real drag starts before testing refusal. Both affected specs passed on 1.8.7 and 1.16.2. | Included in 3cabead. See the separate same-file restore failure below. |
+| Fast time entry | Merged #119, d8fea16. All three CI checks passed. Reproduced trailing digits from #114 and #117 CI locally on both desktop versions. Wait for editor focus and the active query in tagDates.e2e.ts before simulating pending input. | Keep the pending input cases when changing editor suggestions. |
+| Creation actions | Merged #112, 4ce2d7a. Check the live ID before duplicating or inserting next to a rendered card. cardCreation.e2e.ts reproduced three cards from a repeated action. | Copy placement stays before the original. |
 | Split identity | Merged #113, c7c59eb. The first line edits the live card. Additional lines create open cards. Verify custom marks, history, relations and epic membership after a reload, with and without history. | No new standalone command. |
-| Live deletion | fix/live-deletion-targets on #114, bcf1409. A stale menu after a move deleted a neighboring card on the old code. Check the rendered ID before any save or collapse change. | Existing history for externally removed IDs survives unrelated edits. |
+| Live deletion | Merged #117, bcf1409. A stale menu after a move deleted a neighboring card on the old code. Check the rendered ID before any save or collapse change. | Existing history for externally removed IDs survives unrelated edits. |
+| Standalone creation | PR #120, 1957328 on merged #119. Shared ID reservations and metadata checks, CLI and MCP approval, retry and interrupted-write recovery. 68 Node and 594 Vitest tests passed. Seven focused Obsidian specs passed on both 1.8.7 and 1.16.2, including a CLI creation replayed via MCP, completed in the UI and reopened with one attributed creation. See [example](standalone.md#create-one-card). | Single-line, ordinary open cards only. Changed titles and reserved IDs require inspection. |
+| Live text editing | PR #120, 52041e0 on 1957328. Shared text guards and edit coalescing. 76 Node and 605 Vitest tests and docs passed. All 56 pinned desktop specs passed. On both desktop versions `cardEditing.e2e.ts` verifies a stale date menu after a move, an external Markdown update during typing and two edits with a timer, relations and epic membership after reload. Both Tasks 8.4.0 integration specs passed on both versions. | A stale editor submission preserves the newer file. |
+| Inline draft conflicts | PR #120, 343f20d on 52041e0. An external Markdown update reproduced the missing warning on 1.16.2. All four cases in `cardEditing.e2e.ts` passed on 1.8.7 and 1.16.2, including edits from two panes, repeated submission, focus, Escape and a fresh edit. 76 Node tests, 607 Vitest tests, docs and all 56 pinned desktop specs passed. Repeated the four cases with Tasks 8.4.0 on both versions. The separate upgrade from 0.4.0 passed on both versions. In a parallel run 1.8.7 timed out opening the old board before upgrading. Repeat the upgrade test in isolation without Tasks, which adds a completion date to the fixture. | The owner chose a warning and an open editor. Drafts live only in the mounted editor. No disk storage or merge dialog. Mobile submit uses the same handler and has not been tested on a phone. |
+| Standalone text edits | PR #120, 95c553a on 343f20d. [Edit one card](standalone.md#edit-one-card) via CLI and MCP. Verified title and revision checks, revoked approval after staging, interrupted writes on both sides of rename and refusal after a later edit. 86 Node tests, 612 Vitest tests, docs and all 56 pinned desktop specs passed. History and writer guard passed on Obsidian 1.8.7 and 1.16.2. Also verified the CLI edit, MCP retry and desktop edit with Tasks 8.4.0 on both versions. | Ordinary single-line cards only. History omits earlier text. Only the most recent recorded edit with matching current text can acknowledge a retry. |
+| List operations | PR #120, 4e5e89e on 95c553a. Core validates list updates, insertion anchors and permutations of live cards. 91 Node tests, 617 Vitest tests, docs and all 57 pinned desktop specs passed. `listEditing.e2e.ts`, `laneDescription.e2e.ts` and `linkedLanes.e2e.ts` passed on 1.8.7 and 1.16.2. Reproduced a dropped card during sorting, conflicting title and description saves, missed completion flag and missing focus on insertion. | No new file syntax or standalone command. An external replacement with the same heading at the same position may be indistinguishable. Drafts live only in the open editor. |
+| Card relations and epics | PR #120, f6a6ad7 on 4e5e89e. Core resolves both sides, checks for blocking cycles, edits epic membership and counts progress. On 1.16.2 both stale pickers linked to replacement cards before the fix. 107 Node tests, 631 Vitest tests, docs and all 57 pinned desktop specs passed. On 1.8.7 and 1.16.2, `cardRelations.e2e.ts` and `cardEpics.e2e.ts` passed with changed IDs, archive moves and concurrent membership. Tasks 8.4.0 status changes updated blockers and epic progress on both versions. | Keep blocking cycles editable and existing file syntax. New standalone commands remain out of scope. |
+| History matching and recording | PR #120, 92d2a1c on f6a6ad7. Core matches instances before block IDs across active and archived cards. `historyIdentity.test.ts` reproduced a rebuilt card losing its ID to a new occurrence and a failed first edit for `^constructor`. 117 Node tests, 636 Vitest tests, docs and all 57 pinned desktop specs passed. Obsidian 1.8.7 and 1.16.2 passed history, creation and cross-board history tests plus three Tasks 8.4.0 integration specs each. | Keep time and ID generation injectable. Existing ambiguous IDs retain the previous tie breaks. No new commands or Markdown syntax. |
+| Timer actions | PR #120, 7abb580 on 92d2a1c. Reproduced an old menu stopping a restarted session on 1.16.2. Core now checks the selected event, card identity and timestamp before writing. 124 Node tests, 642 Vitest tests, docs and all 57 pinned desktop specs passed. Obsidian 1.8.7 and 1.16.2 passed `cardTimers.e2e.ts`, `timerReport.e2e.ts` and `cardEditing.e2e.ts`, including linked ownership and independent timers after reload. | The event reference is local to the loaded board. Reopen the menu after a reload. No standalone command or format change. |
+| Cross-board history | Local branch `refactor/core-transfer-history`, 2d8a9ae on [PR #120](https://github.com/akremenetsky/kanban-starlane/pull/120), 7abb580. Reproduced duplicate IDs on a list drag with history off and a transfer sharing events with an archived card. Core reserves incoming IDs together and carries history for card and list moves. 132 Node tests, 649 Vitest tests, docs and all 58 pinned desktop specs passed. On Obsidian 1.8.7 and 1.16.2, verified an unchanged pair of files after a warning, timer continuity, linked menus, drag, interrupted transfers and both Tasks 8.4.0 integration specs. | The owner chose to block a move when a selected source ID shares events with another card, including the archive. Disabled or unreadable destination history still cannot receive events. No standalone transfer. |
+| Linked list ordering | Local branch `refactor/core-linked-order`, 3cabead on 2d8a9ae includes the desktop test fixes. Core merges slots and references, follows renames, plans drops against loaded boards and checks the resulting order. On 1.8.7 and 1.16.2 deleting a card during a drag previously moved its neighbor. Verify the card and links before applying a gesture once. 145 Node tests, 655 Vitest tests, docs and all 58 pinned desktop specs passed. After extracting slot removal and order updates, reran eight relevant specs on both versions plus linked lists and two integration specs with Tasks 8.4.0 on both. | Keep loaded board access, Tasks, persistence and recovery in the host. A refresh that replaces the selection requires another drag. |
+| Status routing and recurrence | Local branch `refactor/core-status-routing`, f2a2faa on 3cabead. Core validates the selection, preserves identity across Tasks rebuilds and routes the completed occurrence. On both desktop versions the old handler overwrote a neighbor after a move inside Tasks. Reproduced inherited block IDs with recording off. 153 Node tests, 669 Vitest tests, docs and all 59 pinned desktop specs passed. On Obsidian 1.8.7 and 1.16.2, five focused specs and four Tasks 8.4.0 integrations passed per version. Verified owner routing, one daily successor, alternate DONE, interrupted transfers, malformed results and standalone timestamp parity. | Tasks still resolves custom cycles and recurrence in the host. No new standalone capability or syntax. Try `Boards/Status routing.md` on a disposable copy. |
+| Final board audit | Local branch `refactor/core-board-audit`, f75f341 on f2a2faa. Centralized live menu selection, list reordering, transfer insertion and removal, external drops and the archive limit. Reproduced wrong-card moves, a missing linked send action, a stale list drag, null collapse flags, a reused external block ID and source removal during a reload. 162 Node tests, 684 Vitest tests, docs and all 63 pinned desktop specs passed. Seven focused specs and four Tasks 8.4.0 integrations passed on each of Obsidian 1.8.7 and 1.16.2. | The plugin owns the clock, Tasks, view state, settings, storage and journal recovery. No new file syntax or standalone capability. |
+| Section 1 exit | `standaloneExit.e2e.ts` runs CLI completion, an MCP replay and a refused recurrence before Obsidian opens a disposable vault. The desktop test repeats the operation through the UI on a second board. Verified exact bytes, matching event times, actor, operation ID, dependency and both resolved links. | The test runner initially has a separate profile open. The target vault has no live writer. |
+| Standalone archive and restore | Local branch `feature/standalone-archive`, b2d6254 on f75f341. [Archive and restore](standalone.md#archive-and-restore-one-card) share placement and event rules with the plugin. Verified archive limits, attribution, stale and recorded retries, changed grants after staging and interruption before and after rename. 186 Node tests, 687 Vitest tests, all 64 pinned desktop specs and the docs build passed. Five focused specs passed per version on Obsidian 1.8.7 and 1.16.2, including an unfinished blocker restored to a completing list. | The two actions preserve the checkbox. No deletion, standalone transfer or recurrence. Only board-local preferences are visible. See `Boards/Standalone archive.md`. |
+| Secretary access and shutdown | Local branch `test/planning-delivery`, 429ccd0 on b2d6254. Reproduced ambiguous job aliases, unchecked access in manual mode, hidden recipient and permission errors on duplicate jobs, and invalid dates and zones with missing jobs. All 27 agent kit tests passed. | [Offline snapshots](../../agent-kit/verification.md) use fictional receipts. The owner skipped live provider checks. |
+| Desktop installation and release files | Local branch `test/planning-delivery` on 429ccd0. 188 Node tests, 693 Vitest tests, all 64 pinned desktop specs and docs passed. Rechecked first run, planning and upgrade from the published 0.4.0 files on 1.8.7 and 1.16.2. Tested touch in desktop mobile emulation. Verified the [release run](https://github.com/akremenetsky/kanban-starlane/actions/runs/44898500973) with Sigstore, including workflow identity, issuer, tag, commit 769e517 and the digests of all three assets. Rebuilding the tag reproduced the published bytes. | No native mobile run. The current plugin builds without optional tools. The workflow is unchanged. Only the published tag has verified provenance. |
 
-**Next engineering action:** reconcile the parallel deletion, standalone movement and secretary branches.
-Verify desktop parity before expanding standalone command coverage.
-Keep standalone multi-file changes disabled.
-Real delivery and scheduled job checks remain separate and require explicit authorization.
+**Integration checkpoint:** [PR #120](https://github.com/akremenetsky/kanban-starlane/pull/120)
+includes the branches through 8c06627. The earlier desktop test fixes are already
+in 3cabead. Do not reapply a83bf19. On December 31 the resumed CI runs for
+#120–123 all failed on list insertion. [The #120 run](https://github.com/akremenetsky/kanban-starlane/actions/runs/52819714291)
+passed 127 of 128 specs. A file-only restore of the same leaf reproduced the
+missing collapse flags on 1.8.7 and 1.16.2. After restoring the missing settings,
+both versions passed the insertion test. The linked planning test now explicitly
+chooses Edit card because [#122](https://github.com/akremenetsky/kanban-starlane/actions/runs/52838191659)
+opened tag search. Both focused specs passed together on both versions.
+Local checks passed with 188 Node and 693 Vitest tests.
+
+The owner authorized updating and merging #120, #121, #122 and #123 in order
+after each head passes CI. Check GitHub before resuming. Retarget each successor
+to `main` after its predecessor merges. Use the merged `main` for subsequent work.
+
+All six sections are complete within the desktop scope agreed on 2026-12-30.
+The owner skipped live delivery and scheduling. Do not send, schedule or connect
+a real provider. Resume the [mobile rehearsal](testing.md#mobile-install-and-upgrade-rehearsal)
+only when the owner requests device testing. Keep multi-file standalone writes
+and publication out of scope.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
 #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
@@ -181,8 +214,27 @@ Do not replay the separate UI worktrees. The combined code is in Git.
 - [x] Add durable storage coordination. Test repeated commands, simultaneous edits, stale
       files, unsaved views, partial failure during transfers and safe recovery. Prevent
       overwriting newer work. Document limitations of separate synced vault copies.
-- [ ] Move remaining board mutations and history generation behind shared operations.
+- [x] Validate ordinary card text edits and coalesce adjacent history events in the core.
+      Verify the live identity and revision before applying host-parsed text.
+- [x] Share list creation, insertion, field updates and sorting. Check the original position
+      and heading, retain live cards and protect linked rename notifications and collapse order.
+- [x] Share same-board relations, active blockers, blocking cycle detection, epic changes
+      and weighted progress. Preserve Tasks classification and discard stale choices,
+      including tentative ID allocation and size removal.
+- [x] Match card history and determine block ID ownership in core before deriving events.
+      Cover copied and split cards, Tasks rebuilds, archives, transfers and unreadable history.
+- [x] Share timer start and stop validation and event generation. Keep the display clock
+      in the plugin and protect restarted sessions against stale menu actions.
+- [x] Share block ID reservations and cross-board history for card and list transfers.
+      Stop before either write when a selected source ID has multiple owners and events.
+- [x] Share linked list merging, slot updates and drop planning. Preserve unavailable
+      sources, reserve IDs per file and reject stale selections and repeated gestures.
+- [x] Share status replacement and automatic routing, including custom DONE marks,
+      both recurrence orders, stale actions, linked ownership and standalone event times.
+- [x] Move remaining board mutations and history generation behind shared operations.
       Use existing plugin integration adapters for host-specific capabilities.
+      See `menuMoves.e2e.ts`, `laneMovement.e2e.ts`, `externalDrop.e2e.ts`,
+      `archiveTargets.e2e.ts` and [the exit test](testing.md#offline-completion-and-desktop-parity).
 
 **Exit check.** With Obsidian closed, complete an ordinary task on a disposable vault copy,
 retry the request and reopen the vault. Verify one completion, matching timestamps and actor,
@@ -204,7 +256,15 @@ fails explicitly without a partial write.
 - [x] Deliver list, complete and reopen via CLI and MCP using the same command adapter.
       Test offline writes, retries and refusal with a guarded open board (commands.test.mjs,
       cardHistory.e2e.ts and writerGuard.e2e.ts).
-- [ ] Extend command coverage to other supported mutations and verify each host capability.
+- [x] Support a same-board ordinary move and a single open card creation through CLI and MCP.
+      Check approval, destination, retries, interruption recovery and desktop history.
+- [x] Edit ordinary single-line card text through CLI and MCP. Verify both titles,
+      the owning board, block ID and revision, history preference and replay after a later edit.
+- [x] Extend command coverage to other supported mutations and verify each host capability.
+      Archive and restore one ordinary card by ID on its owning board. Compare desktop
+      placement and history with both adapters. Verify all seven exposed write commands
+      against the local session guard and check the read-only listing on both adapters.
+      See `standaloneArchive.e2e.ts`, `archiveAccess.test.mjs` and `hostCapabilities.test.mjs`.
 - [x] Enforce permission profiles, source allowlists, overrides and confirmation across adapters.
       Test denied operations, revoked grants, missing approvals, replay, stale approval and
       unauthorized linked sources. Do not depend on prompt compliance.
@@ -270,19 +330,24 @@ fails explicitly without a partial write.
       [Kit 1.0.0](../../agent-kit/README.md) · prompt assembly checks in `tests/unit/agentKit.test.ts`.
 - [x] Generate a scoped provider prompt in the optional wizard without enabling jobs
       (secretary.e2e.ts).
-- [ ] Verify permissions, schedule and delivery checks. Verify a real test
-      notification and next run per supported platform, manual fallback, rerunning setup
-      without duplicate jobs, permission revocation and stopping scheduled jobs.
+- [x] Check redacted snapshots offline for access, receipt, next run, duplicates,
+      manual fallback and shutdown, including every active copy of a requested job.
+- **Skipped by the owner on 2026-12-30.** Live provider checks for a private test
+  notification, next run, manual fallback, setup rerun without duplicates,
+  permission revocation and stopping jobs. No platform has a verified live receipt.
 - [x] Read scoped Markdown recommendations as plain text and allow dismissal (recommendations.e2e.ts).
 - [x] Verify expiry, offline use,
       malformed content, no note and switching providers without losing planning data.
 - [x] Implement the four-step tour and test replay and dismissal without demo files
       (secretary.e2e.ts).
 - [x] Verify automatic first-run behavior, skip persistence and ordinary board use in both languages.
-- [ ] Validate a clean plugin install and upgrade on desktop and mobile. Check the existing
-      [release workflow](../../.github/workflows/release.yml) still produces and attests
-      `main.js`, `manifest.json` and `styles.css`. Require no additional plugin installation
-      steps. Test optional tools separately. Publishing requires explicit owner approval.
+- [x] Validate a clean desktop install and upgrade using just the three plugin files.
+      Test optional tools separately. Exercise touch in desktop mobile emulation.
+- [x] Verify the [release workflow](../../.github/workflows/release.yml) and the
+      [0.4.0 attestation](testing.md#release-files-and-provenance) for `main.js`,
+      `manifest.json` and `styles.css`. Publishing requires explicit owner approval.
+- [ ] **Deferred by the owner on 2026-12-30.** Validate a clean install and upgrade
+      in native mobile Obsidian on a test device.
 
 ## Decisions to make during implementation
 

@@ -80,3 +80,13 @@ test('history disabled and raw metadata blocks survive cleanup independently', (
     assert.notEqual(output.data, data);
   }
 });
+
+test('a recurring successor replaces only the transferred card at its original slot', () => {
+  const replacement = card('next');
+  const next = deleteEntry(lanes, [0, 0], 'a', replacement);
+  assert.deepEqual(next[0].children, [replacement, lanes[0].children[1]]);
+  assert.equal(next[1], lanes[1]);
+  assert.equal(deleteEntry(lanes, [0, 1], 'a', replacement), lanes);
+  assert.equal(deleteEntry(lanes, [0], 'first', replacement), lanes);
+  assert.equal(lanes[0].children[0].id, 'a');
+});

@@ -1,7 +1,5 @@
-import update from 'immutability-helper';
 import { Menu, TFolder } from 'obsidian';
 import { Path } from 'src/dnd/types';
-import { getTaskStatusDone, toggleTask } from 'src/integrations/tasks';
 import { applyTemplate } from 'src/integrations/templates';
 import { t } from 'src/lang/helpers';
 import { CARD_SIZES, CardSize, Item } from 'src/model/types';
@@ -10,47 +8,7 @@ import { StateManager } from 'src/state/StateManager';
 import { BoardModifiers } from 'src/state/boardModifiers';
 import { linkCardTitleToNote, noteNameFromCardTitle } from 'src/state/noteFromCard';
 
-import { statusMark } from '../../../packages/core/src/cards';
-
-/** Checks or unchecks a card, through the Tasks plugin when it handles the line. */
-export function toggleCardDone(
-  stateManager: StateManager,
-  boardModifiers: BoardModifiers,
-  rendered: Item,
-  path: Path
-) {
-  // The first click may have moved the card before the view rendered the next order.
-  // Check before Tasks runs, since it can create a recurring successor.
-  const item = stateManager.state.children[path[0]]?.children[path[1]];
-  if (!item || item.id !== rendered.id || item.data.checkChar !== rendered.data.checkChar) return;
-  const updates = toggleTask(stateManager.app, item, stateManager.file);
-  if (updates) {
-    const [itemStrings, checkChars, thisIndex] = updates;
-    const replacements: Item[] = itemStrings.map((str, i) => {
-      const next = stateManager.getNewItem(str, checkChars[i]);
-      if (i === thisIndex) {
-        next.id = item.id;
-        next.data.blockId = item.data.blockId;
-      }
-      return next;
-    });
-
-    boardModifiers.replaceItem(path, replacements);
-    return;
-  }
-
-  const action = rendered.data.checkChar === ' ' ? 'complete' : 'reopen';
-  const mark = statusMark(action, item.data.checkChar, {
-    kind: 'obsidian',
-    doneMark: getTaskStatusDone(stateManager.app),
-  });
-  boardModifiers.updateItem(
-    path,
-    update(item, {
-      data: { checkChar: { $set: mark }, checked: { $set: mark !== ' ' } },
-    })
-  );
-}
+import { matchesCardText } from '../../../packages/core/src/editing';
 
 /** Adds one item per lane of the card's board; picking one moves the card there. */
 export function addMoveToLaneItems(
@@ -80,6 +38,12 @@ export async function createNoteFromCard(
   item: Item,
   path: Path
 ) {
+  if (
+    stateManager.loadingBoard ||
+    stateManager.hasError() ||
+    !matchesCardText(stateManager.state.children[path[0]]?.children[path[1]], item)
+  )
+    return;
   const { app } = stateManager;
   const triggers = {
     dateTrigger: stateManager.getSetting('date-trigger'),
@@ -109,7 +73,7 @@ export async function createNoteFromCard(
     triggers
   );
 
-  boardModifiers.updateItem(path, stateManager.updateItemContent(item, newTitleRaw));
+  boardModifiers.editItemText(path, item, newTitleRaw);
 }
 
 /** Sets the card's size, or removes it for null, by rewriting its size tag. */
@@ -121,7 +85,7 @@ export function setItemSize(
   size: CardSize | null
 ) {
   const titleRaw = setCardSize(item.data.titleRaw, size, stateManager.getSetting('size-tag'));
-  boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRaw));
+  boardModifiers.editItemText(path, item, titleRaw);
 }
 
 /** Adds one item per size, and one to remove the size; the card's size is checked. */

@@ -1,7 +1,7 @@
 import { Board, Item } from 'src/model/types';
 import { moment } from 'src/shared/moment';
 
-import { ArchiveRequest, archiveCards } from '../../packages/core/src/archive';
+import { ArchiveRequest, archiveCards, limitArchive } from '../../packages/core/src/archive';
 import type { StateManager } from './StateManager';
 
 /** Apply the owning board's date settings without changing the stored checkbox mark. */
@@ -27,4 +27,13 @@ export function archiveSelection(
   return result
     ? { ...board, children: result.lanes, data: { ...board.data, archive: result.archive } }
     : board;
+}
+
+/** Use the live setting so a delayed view effect cannot apply an obsolete limit. */
+export function enforceArchiveLimit(manager: StateManager) {
+  const board = manager.state;
+  if (!board || manager.loadingBoard || manager.hasError()) return;
+  const archive = limitArchive(board.data.archive, manager.getSetting('max-archive-size'));
+  if (archive !== board.data.archive)
+    manager.setState({ ...board, data: { ...board.data, archive } });
 }

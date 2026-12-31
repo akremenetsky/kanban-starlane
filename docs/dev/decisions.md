@@ -3,6 +3,106 @@
 Short records of decisions that shape the project. Newest first. Add an entry when a
 decision is not obvious from the code (format changes, dependencies, trade-offs).
 
+## 2026-12-30 — Keep standalone archive operations reversible
+
+Treat a single archive or restore as a same-board placement change with its own
+grant. Require the original revision and a unique card ID. Restore to the first
+position in an explicitly approved list, preserving the original checkbox even
+under a completion marker. Never substitute a move for a restore.
+
+Reject the edit if reopening would trim another card under the board's archive
+cap. Date stamping needs the host's format and clock preferences. Preserve
+existing date text when restoring. Use the existing archive events and single-file
+journal to recognize retries and recover interrupted writes.
+
+## 2026-12-30 — Stop a transfer when cards share recorded history
+
+A block ID can appear twice after a Markdown edit. If the ID has events, the
+plugin cannot determine which card owns them. Copying events to both cards can
+duplicate a running timer. The owner chose to block the entire move and show
+a warning until the duplicate is resolved. Include archived cards in this check.
+Duplicates unrelated to the selection do not block the move.
+
+Without events, apply the same allocation rule as on paste. The first incoming
+card can keep a free ID and subsequent copies get fresh IDs. Reserve the whole
+batch up front so a replacement cannot take another incoming card's ID.
+
+## 2026-12-30 — Bind a timer action to the displayed session
+
+A card can be running both before and after another pane stops and restarts it.
+The two starts can share a timestamp. Compare the latest immutable timer event
+by reference, with `null` for a first start. Intervening edits and moves that retain
+the event keep the action valid. Reloading a file can replace the event object
+and invalidate an open menu. Reopening the menu picks up the current state.
+This check is local to the loaded board. A future standalone command needs its
+own revision and retry checks.
+
+## 2026-12-30 — Resolve card ownership before recording history
+
+A new occurrence can precede the completed task in the same edit. First match all
+surviving instances across the entire board, including its archive. Only then can a
+new instance claim an unused prior block ID. Reserve even the IDs that must be
+restored to rebuilt cards before assigning IDs to new events. Titles and list
+positions cannot establish identity.
+
+Keep the board comparison independent of Obsidian. The host supplies one timestamp
+and a generator for unused IDs. Core returns history and the ID changes for the host
+to apply together. The same comparison can be repeated with deterministic inputs.
+
+## 2026-12-30 — Preserve existing blocking cycles
+
+A directed `blocks` cycle is valid input on existing boards. Core callers can check
+a proposed edge with `wouldCreateBlockingCycle` in either direction before applying
+it. Keep the existing editor behavior, including the ability to remove any edge.
+Only live endpoints and `blocks` links contribute to the path. Epic membership
+keeps its separate rule against nesting.
+
+## 2026-12-30 — Apply list changes to the current board
+
+A menu can outlive the snapshot that supplied its cards. Replacing the entire list
+could silently delete new arrivals. Keep the original position, instance ID and
+heading for validation, then change only the requested fields. Recompute the sort
+on the live cards. Reject stale positions before changing collapse state or
+notifying linked boards.
+
+Use the same conflict interaction as card editing. Keep the entered text available
+to copy until the editor closes. Preserve the existing Markdown headings and avoid
+adding persistent IDs to lists.
+
+## 2026-12-30 — Edit one ordinary title offline
+
+Use the owning board, its revision, the block ID and the exact old and new titles
+for approval. Preserve the mark and the position. Parse the result again before
+writing so a new title cannot change the identity of another card. Leave multiline
+cards, recurrence and custom status handling to the host.
+
+Keep the existing history format. The temporary recovery journal holds both titles.
+The latest recorded edit and a matching current title acknowledge a retry without
+another write. An earlier edit cannot confirm a later replacement. History alone
+cannot verify the previous title, so never reuse an operation ID for a new proposal.
+
+## 2026-12-30 — Validate the original text before editing a live card
+
+A position can hold a different card by the time a picker, menu or editor submits.
+Compare both identity and the original text. Reuse an ID assigned since editing
+started and keep the current checkbox. Do not overwrite newer text or save an
+unchanged board. Leave Markdown parsing and Tasks callbacks to Obsidian.
+
+History combines consecutive edits in a rolling two-minute window. Keep attributed
+operations separate whenever merging would lose a receipt or shift an earlier
+actor's timestamp. Use the same offset-aware timestamp validation as timers.
+
+## 2026-12-30 — Create one ordinary card with an explicit identity
+
+The caller proposes an unused block ID, a single-line title and an exact destination.
+Bind confirmation to all three. A collision requires a new proposal because substituting
+another ID could break the caller's references. Insert at the top, below the description,
+and leave completing lists and linked ordering to Obsidian.
+
+Use the existing `created` event for retry detection. Check its original lane and the
+current card text so the history block needs no copy of the title. A different current
+title requires inspection. The local recovery journal holds the proposal until cleanup.
+
 ## 2026-12-30 — Bind standalone moves to one destination
 
 A move grant covers moving the original card to the top of a named list on its own board.

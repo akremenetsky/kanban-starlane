@@ -1,12 +1,10 @@
-import { memo, useCallback, useEffect, useState } from 'preact/compat';
+import { JSX, memo, useCallback, useEffect, useState } from 'preact/compat';
 import { Icon } from 'src/components/Icon/Icon';
 import { c } from 'src/components/helpers';
 import { Path } from 'src/dnd/types';
 import { Item } from 'src/model/types';
 import { StateManager } from 'src/state/StateManager';
 import { BoardModifiers } from 'src/state/boardModifiers';
-
-import { toggleCardDone } from './cardActions';
 
 interface ItemCheckboxProps {
   path: Path;
@@ -28,9 +26,14 @@ export const ItemCheckbox = memo(function ItemCheckbox({
   const [isCtrlHoveringCheckbox, setIsCtrlHoveringCheckbox] = useState(false);
   const [isHoveringCheckbox, setIsHoveringCheckbox] = useState(false);
 
-  const onCheckboxChange = useCallback(() => {
-    toggleCardDone(stateManager, boardModifiers, item, path);
-  }, [item, stateManager, boardModifiers, ...path]);
+  const onCheckboxChange = useCallback(
+    (event: JSX.TargetedEvent<HTMLInputElement>) => {
+      // A rejected change does not render again to undo the browser's native toggle.
+      if (!boardModifiers.toggleCardDone(path, item))
+        event.currentTarget.checked = item.data.checked;
+    },
+    [item, boardModifiers, ...path]
+  );
 
   useEffect(() => {
     if (isHoveringCheckbox) {

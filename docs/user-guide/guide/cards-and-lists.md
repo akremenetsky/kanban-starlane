@@ -7,6 +7,16 @@ Click **Add a card** at the bottom (or top, depending on your
 card to edit it in place. By default, `Enter` finishes a card and `Shift+Enter` adds a new line
 — this can be swapped in [New line trigger](../settings/general.md#new-line-trigger).
 
+If someone changes the same text while you type, saving shows a warning and leaves
+your draft open. Copy the text you want to keep before pressing `Esc` to see the
+latest version. If the Tasks suggestion menu is open, the first `Esc` closes that
+menu. Press `Esc` again to leave the editor. Closing the editor discards the draft.
+Reopen the card to combine the changes.
+
+If a card moves while its menu is open, reopen the menu on the card at its new
+location. An old menu action cannot replace the card that took its place.
+Editing the text preserves changes to the checkbox and running timer.
+
 Turn on a checkbox next to each card's title with
 [Display card checkbox](../settings/general.md#display-card-checkbox); `Ctrl`/`Cmd`-clicking it
 archives the card.
@@ -46,6 +56,9 @@ The footer shows total tracked time as hours, minutes and seconds. Click it to
 stop or resume. A running card has an accent outline. Several cards can run at
 once, including on different boards.
 
+If another pane restarts a timer while its menu is open, the old menu cannot
+stop the new session. Reopen the menu to control the current timer.
+
 Timers use card history. Stop a timer before archiving a card or disabling
 history. Closing Obsidian or checking off a card leaves the timer running.
 You can inspect the starts and stops in **History**.
@@ -76,6 +89,9 @@ dashed checkbox. Completing the blocker clears the mark. By default, archiving
 it also clears the mark. [Keep archived tasks open](archive.md#completion-and-archiving)
 keeps an unfinished dependency active. You can still move or check a blocked card.
 
+If someone archives or replaces a card while you are choosing a relation, the board
+skips that choice. Reopen the picker to see the current cards.
+
 The footer shows how many relations a card has. Click the number (or **Blocked**) to see them:
 click a card there to scroll the board to it, `×` to remove the relation, **Add relation** to add
 another. Relations to archived cards stay in the list, marked *in archive*. Deleting a card
@@ -91,6 +107,9 @@ An epic is a card that groups other cards of the board, for example a feature an
 Right-click a card → **Epic** → **Make epic**. To add a card to it, right-click that card →
 **Epic** → **Add to epic** and pick the epic, or right-click the epic → **Epic** → **Add cards
 to epic** and pick the card.
+
+If another edit moves the card to a different epic while the picker is open,
+the newer assignment stays in place. Reopen the picker to change it.
 
 Each card of an epic shows the epic's name and colour above its text. The epic card has a band
 of its colour at the top, **Epic** above its text, and its progress at the bottom: a bar, how
@@ -135,6 +154,18 @@ This creates a note in the [note folder](../settings/general.md#note-folder) usi
 then links to the new note.
 
 ![Card linking to its new note](../assets/new-note-from-card-result.png)
+
+## Adding and renaming lists
+
+Choose **Add a list** in the board header to add a list at the end. To place
+one next to an existing list, open that list's **⋮** menu and choose **Insert
+list before** or **Insert list after**. Type the new title in the pane where
+you opened the menu.
+
+Double-click a list heading to rename it. If another edit conflicts with your
+title or description, a warning appears and the editor stays open. Copy your
+draft before pressing **Esc** to see the latest version. You can then reopen
+the editor and combine the changes.
 
 ## List descriptions
 

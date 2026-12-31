@@ -1,5 +1,4 @@
 import { App, FuzzySuggestModal, Notice, TFile, normalizePath } from 'obsidian';
-import { toggleCardDone } from 'src/components/Item/cardActions';
 import { PLANNING_VIEW, WEEK_VIEW } from 'src/constants';
 import { getTaskStatusDone } from 'src/integrations/tasks';
 import { t } from 'src/lang/helpers';
@@ -547,10 +546,7 @@ export class PlanningStore implements PlanCardAccess {
     const { manager, laneIndex, item } = found;
     const index = manager.state.children[laneIndex].children.indexOf(item);
     if (index >= 0)
-      toggleCardDone(manager, getBoardModifiers(manager.getAView(), manager), item, [
-        laneIndex,
-        index,
-      ]);
+      getBoardModifiers(manager.getAView(), manager).toggleCardDone([laneIndex, index], item);
   }
 
   timerEvents(card: CardRef) {

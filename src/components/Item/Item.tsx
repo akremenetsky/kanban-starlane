@@ -21,12 +21,7 @@ import { useDragHandle } from 'src/dnd/managers/DragManager';
 import { EditState, EditingState, Item, isEditing } from 'src/model/types';
 import { getCardHighlightColor } from 'src/shared/colors';
 import { LaneEntry } from 'src/state/linkedLanes';
-import {
-  LinkedMoveTarget,
-  linkedMoveTargets,
-  ownCardPath,
-  sendCardToLinkedBoard,
-} from 'src/state/linkedMove';
+import { LinkedMoveTarget, linkedMoveTargets, sendCardToLinkedBoard } from 'src/state/linkedMove';
 
 import { ItemCheckbox } from './ItemCheckbox';
 import { ItemContent } from './ItemContent';
@@ -88,7 +83,7 @@ const ItemInner = memo(function ItemInner({
 
   const path = useNestedEntityPath();
   const chips = useCardChips(item, stateManager);
-  const running = chips.footer.some((chip) => chip.id === 'timer' && chip.tone === 'accent');
+  const timer = chips.footer.find((chip) => chip.id === 'timer');
   // The panel follows the board being viewed, also on cards of linked boards.
   const quickActions = (viewStateManager ?? stateManager).useSetting('quick-actions');
   const isLinkedCard = stateManager.file !== view.file;
@@ -99,20 +94,16 @@ const ItemInner = memo(function ItemInner({
   const linkedMove = useMemo(() => {
     // Cards of linked boards stay in their file; only own cards can be sent away.
     if (stateManager.file !== view.file) return undefined;
-    const getBoard = (file: string) => boards.get(file)?.board;
+    // ExplicitPath already addresses this card in its own file, even in a combined lane.
+    const getBoard = (file: string) => boards.get(file)?.stateManager.state;
     return {
-      getTargets: () =>
-        ownCardPath(stateManager.state, path, getBoard)
-          ? linkedMoveTargets(stateManager.state, path[0], getBoard)
-          : [],
+      getTargets: () => linkedMoveTargets(stateManager.state, path[0], getBoard),
       send: (target: LinkedMoveTarget) => {
-        const ownPath = ownCardPath(stateManager.state, path, getBoard);
         const destination = boards.get(target.file)?.stateManager;
-        if (ownPath && destination)
-          void sendCardToLinkedBoard(stateManager, destination, ownPath, target);
+        if (destination) void sendCardToLinkedBoard(stateManager, destination, path, target, item);
       },
     };
-  }, [boards, stateManager, view, path]);
+  }, [boards, stateManager, view, path, item]);
 
   const showItemMenu = useItemMenu({
     boardModifiers,
@@ -163,7 +154,7 @@ const ItemInner = memo(function ItemInner({
       className={classcat([
         c('item-content-wrapper'),
         {
-          [c('timer-running')]: running,
+          [c('timer-running')]: timer?.tone === 'accent',
           [c('item-blocked')]: chips.header.some((chip) => chip.id === 'blocked'),
           [c('item-epic')]: !!epicChip,
         },
@@ -180,7 +171,7 @@ const ItemInner = memo(function ItemInner({
           boardModifiers={boardModifiers}
           showMenu={showItemMenu}
           actions={quickActions}
-          running={running}
+          timer={timer}
           // A linked card's next list is in its own board, maybe not shown here.
           canMoveToNextLane={!isLinkedCard && path[0] < (laneCount ?? 0) - 1}
         />

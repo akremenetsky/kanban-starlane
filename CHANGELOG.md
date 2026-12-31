@@ -6,6 +6,9 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 ## Unreleased
 
 ### Added
+- Archive or restore a single card through CLI and MCP. Restoration keeps its checkbox and links, even in a completing list. The tools refuse changes that would trim other archived cards.
+- Edit an ordinary card's text through CLI or MCP. The command checks the original title and board revision, keeps the checkbox and records the author in History when enabled.
+- Create an open card at the top of a list through CLI or MCP and see the recorded author in History.
 - Move ordinary cards between lists on one board through CLI and MCP without changing their status.
 - Inspect interrupted standalone writes and release verified leftovers locally without rewriting a board.
 - CLI and MCP distinguish a saved status change, an already matching status and a replay of a recorded operation.
@@ -39,6 +42,28 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ### Fixed
+- Inserting a list works after Obsidian restores a board tab without its list collapse settings.
+- The offline secretary checker flags missing access evidence for selected boards, invalid schedules and ambiguous job names. It checks the recipient, permissions and next run of every active duplicate.
+- Standalone writes keep history in its original position when a hand-edited board stores relations before it.
+- If the source board starts loading a newer file while a transfer saves the destination, Starlane leaves the source intact for recovery.
+- A move from an old card menu or an interrupted list drag now stops if the selection has changed. Reordering lists keeps the correct lists collapsed in each pane.
+- **Move to board** works for your own cards even when linked cards appear above them.
+- Text dragged into a board no longer takes an existing card's block ID, even with history off. Dropping onto a collapsed list uses the board's insertion preference.
+- Checking a card or moving it into a completing list now preserves edits made while Tasks is processing the change. A repeated task keeps its links on the completed occurrence even when history is off.
+- A drag that loses its card during a board refresh now stops before moving the neighboring card. Linked lists also avoid assigning IDs already used by archived cards, history, relations or epics.
+- Moving a list between boards now gives its cards distinct block IDs even with history off. If a card shares history with another card on the source board, the move stops with a warning before either file changes.
+- An old timer menu can no longer stop a restarted timer or start a new session after another pane already finished it. The plugin ignores timer actions while it loads a new version of the board.
+- Recurring tasks keep separate histories when Tasks rebuilds a card and the next occurrence needs a new ID.
+- Cards with a Markdown ID such as `^constructor` can display, record and carry their own history when other cards already have events.
+- An open picker can no longer link a card to a replacement or an archived card. An old epic menu preserves a newer assignment.
+- A failed attempt to make an epic keeps the card's size tag.
+- Sorting from an open list menu now includes cards added while the menu was open.
+- Renaming a list or editing its description keeps newer cards and unrelated changes. Conflicting text stays available to copy.
+- Inserting a list opens its title editor in the pane that requested it. Pressing Enter in the new list form honors the completion toggle.
+- If another edit changes a card's text, the editor warns you and keeps your unsaved text available to copy. Press `Esc` to see the latest version.
+- A stale card editor or menu can no longer overwrite a newer title or a neighboring card after a move. Text changes keep the current checkbox and timer.
+- Keep distinct history entries when edits come from different authors, carry operation IDs or have timestamps that run backwards.
+- Standalone commands respect the board's YAML history setting and recognize duplicate list names with heading IDs.
 - An open delete menu can no longer remove a different card after a move. Editing a board preserves history left by earlier Markdown edits.
 - Splitting a card keeps its status, history, block ID, relations and epic membership on the first part.
 - Repeated clicks on Duplicate no longer copy the new card before the board refreshes.

@@ -93,7 +93,7 @@ export function constructMenuDatePickerOnChange({
   if (stateManager.getSetting('date-syntax') === 'tag') {
     return (dates: Date[]) => {
       const titleRaw = setTagDate(item.data.titleRaw, moment(dates[0]));
-      boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRaw));
+      boardModifiers.editItemText(path, item, titleRaw);
     };
   }
 
@@ -120,7 +120,7 @@ export function constructMenuDatePickerOnChange({
       titleRaw = `${item.data.titleRaw} ${dateTrigger}${wrappedDate}`;
     }
 
-    boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRaw));
+    boardModifiers.editItemText(path, item, titleRaw);
   };
 }
 
@@ -252,7 +252,7 @@ export function constructMenuTimePickerOnChange({
     return (time: string) => {
       const parsed = moment(time, stateManager.getSetting('time-format'));
       const titleRaw = setTagTime(item.data.titleRaw, parsed, moment());
-      boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRaw));
+      boardModifiers.editItemText(path, item, titleRaw);
     };
   }
 
@@ -268,7 +268,7 @@ export function constructMenuTimePickerOnChange({
       titleRaw = `${item.data.titleRaw} ${timeTrigger}{${time}}`;
     }
 
-    boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRaw));
+    boardModifiers.editItemText(path, item, titleRaw);
   };
 }
 

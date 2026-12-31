@@ -4,10 +4,11 @@ import { join } from 'node:path';
 import type KanbanPlugin from 'src/plugin/KanbanPlugin';
 import { obsidianPage } from 'wdio-obsidian-service';
 
-import { waitForStarlane } from '../freshVault';
+import { cleanInstall, releaseFiles, tap, waitForStarlane } from '../freshVault';
 import {
   card,
   cardTitles,
+  cls,
   expectEventually,
   openBoard,
   readFile,
@@ -21,8 +22,7 @@ const id = 'kanban-starlane';
 async function install(build: string) {
   const target = join(obsidianPage.getVaultPath(), '.obsidian', 'plugins', id);
   expect(JSON.parse(readFileSync(join(build, 'manifest.json'), 'utf8')).id).toBe(id);
-  await obsidianPage.disablePlugin(id);
-  for (const name of ['main.js', 'manifest.json', 'styles.css']) {
+  for (const name of releaseFiles) {
     // The launcher hard-links artifacts to dist. Replace the link without modifying the build.
     const path = join(target, name);
     copyFileSync(join(build, name), path + '.upgrade');
@@ -31,10 +31,12 @@ async function install(build: string) {
   await obsidianPage.enablePlugin(id);
 }
 
-it('upgrades a 0.4.0 board and global settings using only the three release artifacts', async () => {
+async function verifyUpgrade(mobile: boolean) {
   const previous = process.env.E2E_PREVIOUS_DIST;
   if (!previous) throw Error('Set E2E_PREVIOUS_DIST to a local build of tag 0.4.0');
-  await resetWorkspace();
+  expect(JSON.parse(readFileSync(join(previous, 'manifest.json'), 'utf8')).version).toBe('0.4.0');
+  // Boot the old version first. Current defaults must not seed the upgrade.
+  await cleanInstall('tests/e2e/vaults/basic', mobile);
   await install(previous);
   const file = 'Boards/Basic.md';
   const settings = await browser.executeObsidian(async ({ app }, id) => {
@@ -44,7 +46,8 @@ it('upgrades a 0.4.0 board and global settings using only the three release arti
     return app.vault.configDir + '/plugins/' + id + '/data.json';
   }, id);
   await openBoard(file);
-  await (await card(0, 'First card')).$('input[type=checkbox]').click();
+  const checkbox = async () => (await card(0, 'First card')).$('input[type=checkbox]');
+  await (await checkbox()).click();
   const saved = await waitForFile(
     file,
     (md) => md.includes('[x] First card ^') && md.includes('"type":"checked"')
@@ -52,17 +55,37 @@ it('upgrades a 0.4.0 board and global settings using only the three release arti
   await resetWorkspace();
   const original = await readFile(settings);
   expect(JSON.parse(original)['lane-width']).toBe(321);
+  await obsidianPage.disablePlugin(id);
   await install('dist');
   await waitForStarlane();
   await openBoard(file);
   await expectEventually(() => cardTitles(0), ['First card', 'Second card #tag']);
   expect(await readFile(file)).toBe(saved);
   expect(JSON.parse(await readFile(settings))['lane-width']).toBe(321);
-  await (await card(0, 'First card')).$('input[type=checkbox]').click();
+  if (mobile) await tap(await checkbox());
+  else await (await checkbox()).click();
   const edited = await waitForFile(
     file,
     (md) => md.includes('[ ] First card ^') && md.includes('"type":"unchecked"')
   );
   expect(edited.match(/"type":"checked"/g)).toHaveLength(1);
+  expect(edited.match(/"type":"unchecked"/g)).toHaveLength(1);
+  expect(edited).toContain(saved.match(/\{[^{}]*"type":"checked"[^{}]*\}/)[0]);
   expect(edited).toContain(saved.match(/First card \^[a-z0-9]+/)[0]);
-});
+  await resetWorkspace();
+  await browser.reloadObsidian({ plugins: [id] });
+  await waitForStarlane();
+  await openBoard(file);
+  await expectEventually(() => browser.$(cls('lane-wrapper')).getSize('width'), 321);
+  expect(await (await checkbox()).isSelected()).toBe(false);
+  expect(await browser.executeObsidian(({ obsidian }) => obsidian.Platform.isMobile)).toBe(mobile);
+  expect(await readFile(file)).toBe(edited);
+  expect(JSON.parse(await readFile(settings))['lane-width']).toBe(321);
+  expect(await browser.$('.modal-container').isExisting()).toBe(false);
+}
+
+it('upgrades a 0.4.0 board and global settings using only the three release artifacts', () =>
+  verifyUpgrade(false));
+
+it('retains settings and accepts touch after the upgrade in desktop mobile emulation', () =>
+  verifyUpgrade(true));

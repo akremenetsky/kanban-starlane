@@ -7,12 +7,13 @@ import { test } from 'node:test';
 
 import { command } from '../../packages/cli/dist/commands.js';
 import {
+  authorize,
   changeStatus,
   prepareStatusCommand,
   prepareWriteCommand,
 } from '../../packages/core/dist/index.js';
+import { source, toolFixture } from './toolFixture.mjs';
 
-const source = await readFile('tests/fixtures/boards/card-history.md', 'utf8');
 const request = { blockId: 'k3f9a2', operationId: 'r1', actor: 'test', done: true };
 const clock = () => new Date(0);
 test('rejects unsupported inputs without writing', () => {
@@ -331,17 +332,7 @@ test('access to a linked view never authorizes edits to its source cards', async
 });
 
 test('CLI moves once to an approved lane and MCP recognizes the original destination on retry', async (t) => {
-  const { spawnSync } = await import('node:child_process');
-  const vault = await mkdtemp(join(tmpdir(), 'sl-move-'));
-  t.after(() => rm(vault, { recursive: true, force: true }));
-  const board = 'Board.md',
-    file = join(vault, board),
-    config = join(vault, 'policy.json');
-  await writeFile(file, source);
-  const policy = { vault, boards: [board], actor: 'local', profile: 'assistant' };
-  const grant = (changes) => writeFile(config, JSON.stringify({ ...policy, ...changes }));
-  await grant({});
-  const listed = await command(config, { action: 'list', board });
+  const { board, file, config, grant, listed, run, mcp } = await toolFixture(t);
   assert.deepEqual(
     listed.lanes.map((l) => l.title),
     ['Todo', 'Doing']
@@ -354,17 +345,6 @@ test('CLI moves once to an approved lane and MCP recognizes the original destina
     revision: listed.revision,
     destination: 'Doing',
   };
-  const run = (tool, input, extra = []) => {
-    const child = spawnSync(
-      process.execPath,
-      ['packages/' + tool + '/dist/index.js', config, ...extra],
-      { input, encoding: 'utf8' }
-    );
-    assert.equal(child.status, 0, child.stderr);
-    return JSON.parse(child.stdout);
-  };
-  const mcp = (method, params) =>
-    run('mcp', JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) + '\n').result;
   assert.ok(
     mcp('tools/list')
       .tools.find((tool) => tool.name === 'move')
@@ -397,6 +377,97 @@ test('CLI moves once to an approved lane and MCP recognizes the original destina
   assert.match(await readFile(file, 'utf8'), /## Todo\n\n- \[ \] Write report/);
   await grant({ profile: 'autonomous', overrides: { move: 'deny' } });
   assert.equal(invoke(approval).isError, true);
+});
+
+const create = {
+  action: 'create',
+  board: 'Board.md',
+  blockId: 'new-1',
+  operationId: 'add-1',
+  revision: 'before',
+  destination: 'Todo',
+  title: 'Сверить план',
+};
+
+test('create checks proactive access, the full proposal and one safe card identity', () => {
+  const policy = { boards: [create.board, 'Other.md'], actor: 'local', profile: 'autonomous' };
+  authorize(policy, create);
+  const advisor = { ...policy, profile: 'advisor', approval: create };
+  assert.throws(() => authorize(advisor, create), /Operation denied/);
+  authorize({ ...advisor, overrides: { create: 'confirm' } }, create);
+  for (const patch of [
+    { title: 'Different' },
+    { destination: 'Doing' },
+    { revision: 'after' },
+    { board: 'Other.md' },
+    { operationId: 'add-2' },
+    { blockId: 'new-2' },
+    { action: 'move' },
+  ]) {
+    assert.throws(
+      () =>
+        authorize({ ...policy, profile: 'assistant', approval: create }, { ...create, ...patch }),
+      /Requires trusted approval/
+    );
+  }
+  for (const title of [
+    null,
+    false,
+    3,
+    '',
+    ' ',
+    ' title',
+    'a\nb',
+    'a\rb',
+    'a\0b',
+    'a\u2028b',
+    'a<br>b',
+    'a ^id',
+    '%% kanban-starlane:history',
+    'a\ud800',
+    '[a](%ff)',
+    '[a] [b]',
+  ]) {
+    assert.throws(() => authorize(policy, { ...create, title }));
+  }
+  for (const blockId of ['^id', 'id!', 'a b', 'constructor', 'toString', '__proto__'])
+    assert.throws(() => authorize(policy, { ...create, blockId }));
+  for (const destination of [null, 1, '', 'A\nB'])
+    assert.throws(() => authorize(policy, { ...create, destination }));
+});
+
+test('MCP creates one approved card and CLI replays the same request after persistence', async (t) => {
+  const { file, config, grant, listed, run, mcp } = await toolFixture(t);
+  const { action, ...args } = { ...create, revision: listed.revision };
+  const approval = { ...args, action };
+  const schema = mcp('tools/list').tools.find((tool) => tool.name === action)?.inputSchema;
+  assert.ok(schema);
+  assert.deepEqual(schema.required.sort(), Object.keys(args).sort());
+  const invoke = (extra = {}) =>
+    mcp('tools/call', { name: action, arguments: { ...args, ...extra } });
+  assert.equal(invoke({ approval, approved: true }).isError, true);
+  await grant({ approval });
+  assert.equal(invoke({ title: 'Different' }).isError, true);
+  assert.equal(invoke({ destination: 'Doing' }).isError, true);
+  assert.equal(await readFile(file, 'utf8'), source);
+  const saved = JSON.parse(invoke({ actor: 'spoof', done: true }).content[0].text);
+  assert.equal(saved.outcome, 'applied');
+  const changed = await readFile(file, 'utf8');
+  assert.match(changed, /## Todo\n\n- \[ \] Сверить план \^new-1\n- \[ \] Write report/);
+  assert.match(changed, /"type":"created","lane":"Todo","actor":"local","operationId":"add-1"/);
+  assert.deepEqual(run('cli', '', [JSON.stringify(approval)]), {
+    changed: false,
+    outcome: 'replayed',
+    revision: saved.revision,
+  });
+  await grant({ profile: 'autonomous' });
+  await assert.rejects(
+    command(config, { ...approval, blockId: 'new-2', operationId: 'add-2' }),
+    /Stale revision/
+  );
+  await grant({ profile: 'autonomous', overrides: { create: 'deny' } });
+  assert.equal(invoke().isError, true);
+  assert.equal(await readFile(file, 'utf8'), changed);
 });
 
 test('move refuses unsupported layouts, ambiguous lists, custom tasks and status changes', async (t) => {

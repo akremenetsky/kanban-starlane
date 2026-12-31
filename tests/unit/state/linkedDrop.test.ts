@@ -4,6 +4,7 @@
  */
 import { moveEntity } from 'src/dnd/util/data';
 import { Board } from 'src/model/types';
+import * as idsModule from 'src/shared/ids';
 import {
   applyBlockIds,
   applyOrders,
@@ -12,7 +13,7 @@ import {
   toOwnSlot,
 } from 'src/state/linkedDrop';
 import { laneEntries } from 'src/state/linkedLanes';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { board } from '../../setup/fixtures';
 import { loadBoard } from '../../setup/harness';
@@ -66,6 +67,66 @@ const shown = (d1: Board, d2: Board, lane: number) =>
 const titles = (b: Board, lane: number) => b.children[lane].children.map((i) => i.data.titleRaw);
 
 describe('planLinkedDrop', () => {
+  it('reserves existing and dangling references plus earlier assignments on the owning board', async () => {
+    const { d1, d2 } = await setup();
+    const copy = (blockId: string) => {
+      const card = d2.children[0].children[0];
+      return { ...card, id: blockId, data: { ...card.data, blockId } };
+    };
+    d2.children[1].children.push(copy('active'));
+    d2.data.archive = [copy('archiv')];
+    d2.data.history = { orphan: [{ at: 'now', type: 'edited' }] };
+    d2.data.relations = { parent: [{ type: 'blocks', card: 'target' }] };
+    d2.data.epics = { epic01: { cards: ['member'] } };
+    const generate = vi.spyOn(idsModule, 'generateInstanceId');
+    for (const id of [
+      'active',
+      'archiv',
+      'orphan',
+      'parent',
+      'target',
+      'epic01',
+      'member',
+      'free01',
+      'free01',
+      'free02',
+    ])
+      generate.mockReturnValueOnce(id);
+    try {
+      const plan = planLinkedDrop(d1, () => d2, [0, 2], [0, 1]);
+      expect(plan.blockIds).toEqual([
+        { file: D2, path: [0, 0], itemId: d2.children[0].children[0].id, id: 'free01' },
+        { file: D2, path: [0, 1], itemId: d2.children[0].children[1].id, id: 'free02' },
+      ]);
+      expect(plan.orders.A).toEqual(['self', 'D2.md#^free01', 'self', 'D2.md#^free02']);
+    } finally {
+      generate.mockRestore();
+    }
+  });
+
+  it('binds assigned IDs to the original cards when Tasks inserts a successor', async () => {
+    const { d1, d2 } = await setup();
+    const plan = planLinkedDrop(d1, () => d2, [0, 2], [0, 1], newId);
+    const lane = d2.children[0];
+    const successor = { ...lane.children[0], id: 'successor' };
+    const changed = { ...lane, children: [successor, ...lane.children] };
+    const shifted = { ...d2, children: [changed, ...d2.children.slice(1)] };
+    const updated = applyBlockIds(shifted, plan.blockIds);
+    expect(updated.children[0].children.map((i) => i.data.blockId)).toEqual([
+      undefined,
+      ...plan.blockIds.map((assignment) => assignment.id),
+    ]);
+  });
+
+  it('rejects stale card paths and slots instead of silently shifting them', async () => {
+    const { d1, d2 } = await setup();
+    const get = () => d2;
+    expect(resolveDisplayPath(d1, [2, 1], get)).toBeNull();
+    expect(toOwnSlot(d1, [0, 5], get)).toBeNull();
+    expect(planLinkedDrop(d1, get, [0, 1], [0, -1])).toBeNull();
+    expect(planLinkedDrop(d1, get, [0, 1], [0, 5])).toBeNull();
+  });
+
   it('shows own cards first, then the linked ones', async () => {
     const { d1, d2 } = await setup();
     expect(shown(d1, d2, 0)).toEqual(['D1_A_0', 'D1_A_1', 'D2_A_0', 'D2_A_1']);

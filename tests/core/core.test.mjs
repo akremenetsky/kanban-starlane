@@ -8,6 +8,7 @@ import {
   jsonBlock,
   moveCard,
   parseSizeTag,
+  reservedBlockIds,
   sizeTotals,
   statusTransition,
 } from '../../packages/core/dist/index.js';
@@ -150,6 +151,10 @@ test('card slots refer to the original lane and only a lane change resolves Task
   assert.deepEqual(moveCard(lanes, [0, 0], [0, 3], resolve)[0].children, ['b', 'c', 'a']);
   assert.deepEqual(moveCard(lanes, [0, 2], [0, 0], resolve)[0].children, ['c', 'a', 'b']);
   assert.equal(calls, 0);
+  assert.equal(
+    moveCard(lanes, [0, 1], [1, 1], () => undefined),
+    lanes
+  );
   const result = moveCard(lanes, [0, 1], [1, 1], resolve);
   assert.equal(calls, 1);
   assert.equal(result[2], lanes[2]);
@@ -189,4 +194,20 @@ test('move approval always binds the exact destination independently of status g
     assert.throws(() => authorize(policy, { ...request, revision: 'v2' }));
     assert.throws(() => authorize({ ...policy, overrides: { move: 'deny' } }, request));
   }
+});
+
+test('both hosts reserve identities still named by metadata even without a live card', () => {
+  const used = new Set(['open', 'archived']);
+  const reserved = reservedBlockIds(
+    used,
+    { past: [] },
+    { source: [{ card: 'target' }] },
+    { epic: { cards: ['member', 'open'] } }
+  );
+  assert.deepEqual(
+    reserved,
+    new Set(['open', 'archived', 'past', 'source', 'target', 'epic', 'member'])
+  );
+  assert.deepEqual(used, new Set(['open', 'archived']));
+  assert.deepEqual(reservedBlockIds(used), used);
 });

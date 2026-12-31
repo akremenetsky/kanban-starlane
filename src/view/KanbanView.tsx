@@ -269,8 +269,14 @@ export class KanbanView extends TextFileView implements HoverParent {
     state: { kanbanViewState?: KanbanViewSettings },
     result: ViewStateResult
   ): Promise<void> {
+    const previousFile = this.file;
     this.viewSettings = { ...state.kanbanViewState };
     await super.setState(state, result);
+    // Restoring the same file can skip registerView, leaving a pane without collapse flags.
+    if (this.file && this.file === previousFile) {
+      const settings = this.plugin.getStateManager(this.file)?.state?.data.settings;
+      if (settings) this.populateViewState(settings);
+    }
   }
 
   getState() {

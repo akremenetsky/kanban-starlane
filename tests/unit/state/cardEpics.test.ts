@@ -16,7 +16,7 @@ import {
   sizedCards,
   unmarkEpic,
 } from 'src/state/cardEpics';
-import { carryCardHistory, withFreeBlockId } from 'src/state/cardHistory';
+import { prepareCardTransfer, withFreeBlockId } from 'src/state/cardHistory';
 import { addRelation } from 'src/state/cardRelations';
 import { describe, expect, it } from 'vitest';
 
@@ -334,12 +334,12 @@ describe('epics: stale cards and other boards', () => {
     );
     const item = card(source.board, 0, 0);
 
-    const carried = carryCardHistory(source.board, destination.board, item, {});
+    const carried = prepareCardTransfer(source.board, destination.board, [item], {}, true);
     const next = update(carried.destination, {
-      children: { 0: { children: { $push: [carried.item] } } },
+      children: { 0: { children: { $push: carried.items } } },
     });
 
-    expect(carried.item.data.blockId).not.toBe('shared');
+    expect(carried.items[0].data.blockId).not.toBe('shared');
     expect(members(next, card(next, 0, 0))).toEqual([]);
   });
 

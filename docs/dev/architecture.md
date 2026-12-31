@@ -91,13 +91,19 @@ A lane can show the cards of lanes on other boards (`linked-lanes` setting, see
   ignoring events of its own pending writes. When a view opens the file
   it attaches to the same manager, re-parses the view's data and takes over saving. One
   manager per file still holds, so a board edited from two places cannot diverge.
-- **State** (`state/linkedLanes.ts`): `mergeLane` builds a lane's combined card list from
-  own cards, linked lanes and the stored `order`; `laneEntries` does it for a lane of a board.
-- **Drops** (`state/linkedDrop.ts`, `view/linkedDrop.ts`): the DnD engine reports positions
-  in combined lists. `planLinkedDrop` turns a drop into a move inside the card's own file,
-  new `order`s and the block ids needed to remember positions; the view layer applies it
-  with the usual completion rules. `getLinkedDropFilter` (via the engine's
-  `getDropFilter`) keeps a linked card from targeting lanes that do not show its board.
+- **Order.** `state/linkedLanes.ts` takes a snapshot of each available source for
+  the requested lanes. Core `linkedLanes.ts` resolves file and heading pairs, merges
+  own slots and linked references in file order, and follows renames. It also
+  removes a departing own card's slot during a transfer or its recovery.
+- **Drops.** Core `linkedDrop.ts` converts visible positions to owning file paths.
+  It simulates the move and checks that the proposed order can reproduce the drop.
+  The host supplies reserved IDs and an allocator per file. An unavailable source
+  leaves the saved order intact. `state/linkedDrop.ts` applies IDs by runtime
+  identity after Tasks has resolved any new occurrence.
+- **Drag lifetime.** `view/linkedDrop.ts` limits targets to lanes showing the card's
+  board. It captures the card object, owner path and link settings at drag start.
+  Each drop consumes this selection once and rechecks it after the animation,
+  before any completion rules, order changes or writes.
 - **UI** (`components/linkedLanes.tsx`): `useLinkedBoards` retains the linked boards of the
   open board and provides `LinkedLanesContext`. A linked card is rendered inside
   `LinkedBoardProvider` (its board's `stateManager`/`boardModifiers`) and an
@@ -118,15 +124,49 @@ filtering. The table filters its rows by the filter's tags itself. The header bu
 
 ## Card history
 
-`state/cardHistory.ts`. `StateManager.setState` (only for changes that are saved, i.e. made
-in the plugin, not re-parses of the file) passes the old and new board to
-`recordCardHistory`, which matches cards by instance id (then block id), derives events
-(lane change, archive, status, text), gives cards block ids and updates
-`board.data.history`. Because it compares boards, every edit path is covered — menus,
-drag and drop, linked lanes and background boards (a linked card's events land in its own
-board). Cross-board drags call `carryCardHistory` in `view/DragDropApp.tsx` so the card
-takes its history along. Parsing/serializing: `parsers/history.ts`. UI: card menu →
-*History* (`components/Item/CardHistoryModal.ts`).
+`StateManager.prepareEdit` compares the owning board before and after a plugin edit
+when recording is enabled. File reloads skip this step. Menus, drag and drop, linked
+lanes and background boards follow the same path. The adapter in `state/cardHistory.ts`
+supplies placements from active lists and the archive, one timestamp and the ID allocator.
+It applies the returned block ID changes and history in one board update. Reference cleanup
+runs after this step so it can see restored IDs.
+
+Core `matchHistoryCards` matches surviving instances first. Remaining cards can claim
+an unused prior placement by block ID. An original card keeps its ID even when a copy
+appears earlier or Tasks rebuilds the original without that ID. Core `recordCardHistory`
+reserves all surviving IDs and stored references before allocating any new ones. It
+returns no change for unreadable history or a comparison with no events or ID repairs.
+
+For cross-board moves, `state/linkedMove.ts` calls core `hasSharedCardHistory`
+before preparing either board. A selected ID with events must identify just one
+source card across active lists and the archive. The menu and drag paths share
+`transferBoardCard` for single cards, including Tasks recurrence. Core
+`insertPreparedCards` keeps the IDs assigned during transfer. Both normal removal
+and journal recovery call `deleteEntry` with the optional recurring successor. A list drag
+sends the whole list to the same core `prepareCardTransfer` operation in one batch.
+The host supplies destination reservations, recording preference, time and allocator.
+The core reserves IDs of later arrivals before resolving collisions. When the
+destination records history, previous events and one move event replace a creation
+event for each arrival. The host coordinates both saves and recovery.
+Check both managers again after staging the journal and after the destination
+save. A pending Markdown load blocks removal even while the previous snapshot
+is still visible.
+`parsers/history.ts` owns the Markdown block. The card menu opens
+`components/Item/CardHistoryModal.ts`.
+
+## Card timers
+
+Core `planning/timers.ts` accepts an explicit start or stop and the timestamp supplied
+by the host. It checks the live card across active lists and the archive, the recording
+preference and the readable history block. The same timestamp parser and interval
+rules serve both writes and reports. A first start can reserve a new ID after
+validation. Repeated commands and rejected changes leave the board untouched.
+
+`state/cardTimer.ts` applies the ID and history together. The card menu captures
+the latest timer event when opened. Quick actions share the footer control when it
+exists. A changed timer event invalidates the old action, including a restart within
+the same second. The footer clock runs in the board window and writes no events
+on its ticks. Linked cards use their owning board's history.
 
 ## Card zones
 
@@ -150,8 +190,16 @@ The row measures its intrinsic chip widths and the +N button with a ResizeObserv
 
 ## Card relations
 
-Logic in `state/cardRelations.ts` (add, remove, resolve both sides), format
-in `parsers/relations.ts` (shares `parsers/helpers/jsonBlock.ts` with the history block).
+Core `relations.ts` stores each relation once, indexes both directions, evaluates active
+blockers and can test whether a proposed `blocks` edge closes a directed cycle. The plugin
+keeps cycles editable. `state/cardRelations.ts` supplies the owning board's placements and
+completion policy. `parsers/relations.ts` shares the JSON codec with history.
+
+Relations and epics resolve selections through core `cardIdentity.ts`. Match the runtime
+ID and any previously observed block ID. Include the archive when checking uniqueness.
+`state/cardHistory.ts` reserves IDs named by cards and stored metadata, then assigns
+missing IDs provisionally. A rejected operation discards the provisional board.
+
 [Deletion cleanup](#deletion-and-reference-cleanup) covers both sides of a relation.
 `resolveRelations` reads from an index built once per board state (a `WeakMap` cache).
 UI: `zones/relationsChip.tsx`. A card's chips depend on other cards (a blocker checked, a
@@ -161,8 +209,12 @@ has `data-card-id` (its instance id), used to scroll to a related card.
 
 ## Epics
 
-Logic in `state/cardEpics.ts` (mark/unmark, add/remove members, colour, progress),
-format in `parsers/epics.ts` (on `parsers/helpers/jsonBlock.ts`).
+Core `epics.ts` resolves membership, applies changes, selects colours and totals member
+counts and size weights. The picker and card menu pass the expected parent ID, or
+`null` for a card without a parent. Core checks it before moving a member, removing
+it or promoting it to an epic. `state/cardEpics.ts` supplies the owning board's Tasks and archive
+classification. `boardModifiers.ts` commits size removal and promotion together.
+`parsers/epics.ts` reads and writes the existing JSON block.
 [Deletion cleanup](#deletion-and-reference-cleanup) covers epic cards and members. The epic index (epic by
 id, member → epic) is built once per board state. UI: `zones/epicChip.tsx` (member chip
 `epic`, epic card chips `epic-card` and `epic-progress`), menu items in
@@ -205,11 +257,10 @@ A custom engine (not a library):
   path (`[laneIndex, itemIndex]`) and a scope id (`<leafId>:::<filePath>`).
 - `SortManager` moves siblings out of the way and shows placeholders; `ScrollManager`
   auto-scrolls; `DragOverlay` renders the dragged clone.
-- The drop itself is handled in `view/DragDropApp.tsx`: same-board moves, cross-board moves,
-  moving into/out of a "Complete" lane, and drops of files/links from outside Obsidian.
-
-Paths passed to `moveEntity`/`insertEntity` are *slot* paths counted before removal — see
-`tests/unit/helpers/boardTree.test.ts` for the exact semantics.
+- `view/DragDropApp.tsx` resolves the participating views and passes selections to
+  the state adapters for cards, lists and external text. The drop path describes
+  the slot **before** removal. Core `moveCard` and `moveLane` adjust same-parent
+  positions and reject invalid slots. The engine does not edit the board.
 
 ## Obsidian specifics that bite
 
@@ -232,20 +283,75 @@ and no host types. The plugin imports source modules so its esbuild bundle remai
 even before a standalone build. The block ID tokenizer, card-size tags, estimates, completion-on-move policy and the
 lossless JSON block codec are shared. Obsidian resolves Tasks statuses and supplies file access.
 `npm run test:core` builds and runs the package in plain Node without the Vitest host shims.
-It runs as part of `npm run check`. See the [remaining extraction work](planning-roadmap.md).
+It runs as part of `npm run check`. See the [roadmap](planning-roadmap.md).
 
 ### Card moves and history
 
 Core `moveCard` takes positions before removal. Reordering keeps status intact. On a lane change,
 the owning manager resolves Tasks once and supplies both the moved card and any successor.
-Automatic routing passes the already resolved card. Linked display order stays with the host.
-Both adapters use `cardEvents` for matched snapshots. The plugin matches identities and
-coalesces edits. Standalone attaches the actor and stores the retry ID on the status event.
+Automatic routing passes the already resolved card. Core `menuMoveSlot` checks the
+original text, status and identity before selecting a live edge. Combined lists supply
+the owner path once. `linkedMenuLane` checks the current link and unique destination
+against the selected file, heading and runtime ID.
+Both adapters use `cardEvents` for matched snapshots. Core `recordCardHistory` uses
+`appendCardEvent` to combine consecutive edits. The standalone adapter attaches
+the actor and stores the operation ID on the event for the requested action.
+
+### Editing card text
+
+The editor keeps its original item while other views can update the board. Menus and
+pickers pass the rendered item to `editItemText`. Core `editCardText` checks the position,
+instance ID, prior text and any existing block ID before running a nested Tasks action
+or invoking the host parser. Parse against the current card to retain status changes
+and IDs assigned by a timer or relation. Copy only the affected list and card.
+
+Both Enter and the mobile submit button check the result before closing CodeMirror.
+An applied edit or an identical draft on the same card closes the editor. A conflict
+leaves the editor focused with its original comparison text, so another attempt
+cannot silently overwrite a newer edit. Escape discards the in-memory draft.
+
+The owning manager rejects text edits while rendering an incoming file revision.
+A change to the board or its Markdown during a host callback invalidates the result.
+Only the latest pending load can publish its board. Background writes retain their
+existing revision check in `vault.process`.
+
+For an offline `edit`, `prepareTextEdit` checks both titles and resolves one
+canonical single-line card by its block ID. It compares the exact original row,
+replaces it in place and parses the result again. Verify that the new row still
+belongs to the same list and that the other cards and their IDs are unchanged.
+Use `cardEvents` for the edit and keep its operation ID separate from UI edits.
+See [the request and retry rules](standalone.md#edit-one-card).
+
+### Adding and editing lists
+
+The core operations in `lanes.ts` append at the current end or insert relative to a
+rendered list. Check the position, instance ID and original title before using a
+menu action. The Markdown diff can reuse a position's ID across external changes.
+`updateLane` applies only the edited fields to the live list. A heading and its
+WIP limit form one edit. The adapter maintains each view's collapse positions,
+updates the completion destination and linked sources, and announces a successful
+rename once. The originating pane's ID is transient and never written to Markdown.
+
+`LaneEditor` captures the opening value and callback for Enter, mobile submit and
+outside clicks on descriptions. A conflicting submit leaves the draft open. Sort
+comparators run on a copy of the current cards. The core accepts only permutations
+of those cards. A direction-only change stays in memory.
+
+For a list drag, `view/linkedDrop.ts` captures the immutable lane, including when
+collapsed, and consumes it once after the animation. Core `moveLane` interprets
+pre-removal slots. Cross-board transfers use `insertLaneAt` and `deleteEntry`.
+The adapter in `state/laneMovement.ts` maps each pane's collapse flags by lane ID.
+A missing flag means expanded. Preparing a journal entry leaves all panes untouched.
 
 ### Creation, duplication and splitting
 
-Core `insertCards` reserves IDs across a batch. The adapter supplies IDs in use on the
-board and parses the card text. `duplicateEntry` copies a card or list before the original
+Core `reservedBlockIds` combines the IDs in use with references from history, relations and
+epics. Both readers use the same metadata validators. Core `insertCards` reserves IDs across
+a batch. External text drops use `state/externalDrop.ts` to resolve the visible
+slot, parse the batch and ask Tasks about completion before a single insertion.
+The plugin can allocate fresh IDs. Standalone creation rejects collisions and
+checks the saved Markdown layout against the expected insertion before staging a write.
+`duplicateEntry` copies a card or list before the original
 and clears copied block IDs. `splitCard` edits the first line through the host parser,
 then inserts the remaining lines as open cards. History observes one edit and new cards.
 
@@ -264,24 +370,44 @@ existing history intact while relation and epic cleanup continue.
 Core `archiveCards` appends individual and completed cards and prepends whole lists.
 The host supplies Tasks status classification, date formatting and list collapse state.
 UI actions pass the rendered ID to protect neighbors against delayed delivery.
+When an open board exceeds its positive archive limit, `limitArchive` keeps the
+last entries in file order. Zero keeps the legacy unlimited behavior.
 
 `restoreCard` accepts an owning board snapshot, a block ID or live instance ID, and a
 destination lane ID and slot. It returns replacement collections only for an unambiguous
 match. Keep archive dates as part of the text. Restoring into a completing lane preserves
-the original mark. The caller owns history comparison and persistence. Only tests call
-restore today. There is no new command, file format or standalone write capability.
+the original mark. The caller owns history comparison and persistence.
+
+For standalone `archive` and `restore`, `archiveLayout.ts` splices one original
+Markdown row with its continuations, then compares the parsed result with
+`archiveCards` or `restoreCard`. The owner, card, action and revision come from
+the authorized command. Restore approval includes the exact destination.
+`standaloneArchive.ts` rejects any resulting archive that `limitArchive` would
+truncate on reopening. It compares placements with `cardEvents` and records
+one attributed event when history is enabled. Both commands use the existing
+single-file journal. The desktop has an archive action. Restoration is available
+through the optional tools.
 
 ### Complete and reopen
 
-An ordinary status edit uses `statusMark`, `statusTransition` and `statusEvent` in the core.
-The UI checks the live item ID and prior mark at the rendered position before calling Tasks.
-Tasks may supply a custom cycle or a successor. Board modifiers route only the original,
-and the normal state diff records the user's changes. UI actions use the live board session
-and do not add agent attribution or operation IDs to a user's file.
+Checkboxes, quick actions and Planning call the owning board's `toggleCardDone`
+modifier. Core `applyCardStatus` validates the position, runtime ID, previously known
+block ID and prior mark before asking the host to resolve the live text. The plugin
+adapter in `state/completion.ts` calls Tasks once and parses its result. A nested
+toggle of the same card is ignored. The adapter discards results if a participating
+board changes during resolution.
 
-The CLI and MCP pass a trusted policy, board snapshot, status command and clock to
-`prepareStatusCommand`. Unsupported recurrence, archived cards and custom marks
-require the host. The adapter checks the grant and revision again before replacing
+Core `statusOccurrences` preserves the original card's identity and strips copied
+block IDs from new occurrences, including on manual moves with recording disabled.
+`statusTransition` selects a unique completing destination on entry into DONE.
+Only the original moves there. A manual lane change uses its chosen destination.
+The usual history comparison records all changes from one edit at the same time.
+The plugin and standalone adapter share `statusMark`, `statusTransition` and
+`statusEvent`. Only the standalone adapter adds agent attribution and retry IDs.
+
+The CLI and MCP pass a trusted policy, board snapshot, typed command and clock to
+`prepareWriteCommand` for creation, text edits, moves, archive operations and status changes.
+Recurrence and custom marks require the host. The adapter checks the grant and revision again before replacing
 a changed file. Only a matching recorded event can acknowledge a stale retry.
 See [local commands](standalone.md) for the result contract and storage limits.
 
