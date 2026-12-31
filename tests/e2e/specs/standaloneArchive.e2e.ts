@@ -110,6 +110,8 @@ for (const record of [true, false]) {
       );
 
       await browser.reloadObsidian({ vault });
+      // The fresh offline vault opens the invitation after layout restoration.
+      await browser.$('button=Skip tour').waitForDisplayed();
       await resetWorkspace();
       await openBoard('Archived.md');
       await expectEventually(() => cardTitles(0), ['Publish']);
