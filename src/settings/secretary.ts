@@ -12,6 +12,7 @@ import opencode from '../../agent-kit/providers/opencode.md?raw';
 import targetSetup from '../../agent-kit/separate-agent.md?raw';
 import setup from '../../agent-kit/setup.md?raw';
 import skill from '../../agent-kit/starlane-secretary/SKILL.md?raw';
+import { showFirstConversation } from './secretaryConversation';
 
 const providers: Record<string, string> = { hermes, openclaw, opencode, generic };
 const profiles: Record<string, string> = {
@@ -220,13 +221,14 @@ export function openSecretary(app: App) {
       enabled: false,
     },
   ];
+  const agentLabel = () => providerNames[provider] + ' · ' + (target() ?? t('Current agent'));
   function review(container: HTMLElement) {
     const list = container.createEl('dl', { cls: c('secretary-summary') });
     function row(label: string, value: string) {
       list.createEl('dt', { text: label });
       list.createEl('dd', { text: value });
     }
-    row(t('External agent'), providerNames[provider] + ' · ' + (target() ?? t('Current agent')));
+    row(t('External agent'), agentLabel());
     row(t('Access profile'), profileNames[profile] + (readOnly ? ' · ' + t('Read-only') : ''));
     row(t('Board aliases'), scope.trim() || t('Manual summary only'));
     row(t('Private channel alias'), channel.trim() || t('Ask first'));
@@ -267,8 +269,28 @@ export function openSecretary(app: App) {
       '--- END SKILL.md ---',
     ].join('\n\n');
   }
-  function draw(step: number) {
-    modal.titleEl.setText(t('Set up a secretary') + ' · ' + String(step + 1) + ' / 3');
+  function copyButton(input: HTMLTextAreaElement, details?: HTMLDetailsElement) {
+    new Setting(el).addButton((b) =>
+      b
+        .setButtonText(details ? t('Copy instructions') : t('Copy first message'))
+        .onClick(async () => {
+          try {
+            await el.win.navigator.clipboard.writeText(input.value);
+          } catch {
+            if (details) details.open = true;
+            input.focus();
+            input.select();
+            new Notice(t('Copy the selected text manually.'));
+            return;
+          }
+          if (!input.isConnected) return;
+          if (details) draw(3, true);
+          else b.setButtonText(t('Copied'));
+        })
+    );
+  }
+  function draw(step: number, copied = false) {
+    modal.titleEl.setText(t('Set up a secretary') + ' · ' + String(step + 1) + ' / 4');
     el.empty();
     if (step === 0) {
       new Setting(el).setName(t('External agent')).addDropdown((d) =>
@@ -395,19 +417,7 @@ export function openSecretary(app: App) {
       });
       input.readOnly = true;
       input.value = prompt();
-      new Setting(el).addButton((b) =>
-        b.setButtonText(t('Copy instructions')).onClick(async () => {
-          try {
-            await el.win.navigator.clipboard.writeText(input.value);
-            b.setButtonText(t('Copied'));
-          } catch {
-            details.open = true;
-            input.focus();
-            input.select();
-            new Notice(t('Copy the selected text manually.'));
-          }
-        })
-      );
+      copyButton(input, details);
       if (routines.some((r) => r.enabled)) {
         el.createEl('p', {
           text: t(
@@ -416,12 +426,15 @@ export function openSecretary(app: App) {
         });
       }
     }
+    if (step === 3) {
+      copyButton(showFirstConversation(el, provider, agentLabel(), copied));
+    }
     const controls = new Setting(el);
     if (step)
       controls.addButton((b) => b.setButtonText(t('Previous step')).onClick(() => draw(step - 1)));
     controls.addButton((b) =>
       b
-        .setButtonText(step === 2 ? t('Close') : t('Next step'))
+        .setButtonText(step === 3 ? t('Close') : t('Next step'))
         .setCta()
         .onClick(() => {
           const name = target();
@@ -447,7 +460,7 @@ export function openSecretary(app: App) {
               return;
             }
           }
-          if (step === 2) modal.close();
+          if (step === 3) modal.close();
           else draw(step + 1);
         })
     );

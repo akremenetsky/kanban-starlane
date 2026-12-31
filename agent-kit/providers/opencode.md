@@ -20,7 +20,7 @@ the skill action for starlane-secretary. Do not mix V1 permission or tools
 fields with V2 permissions in one agent definition. Check inherited wildcard
 permissions too. A skill rule alone does not restrict shell or file access.
 
-After installation, if interactive handoff is unavailable, ask the user to
+For manual handoff, ask the user to
 select the intended agent in the confirmed project and send this message
 in a new session (translate the words after the mention):
 “@starlane-secretary Start our first planning conversation.”

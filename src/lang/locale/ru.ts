@@ -159,6 +159,18 @@ const lang: Partial<Lang> = {
   'Review the instructions and paste them into a private chat. Nothing has been sent or scheduled.':
     'Проверь инструкции и вставь их в личный чат с агентом. Отправки и запусков по расписанию пока нет.',
   'Agent instructions': 'Инструкции для агента',
+  'First conversation with your secretary': 'Первый разговор с секретарём',
+  'Copy first message': 'Скопировать первое сообщение',
+  'First message': 'Первое сообщение',
+  'Instructions copied. Paste them into a private chat before copying the first message.':
+    'Инструкции скопированы. Сначала вставьте их в приватный чат, затем копируйте первое сообщение.',
+  'Paste the instructions from the previous step into a private chat first.':
+    'Сначала вставьте инструкции с предыдущего шага в приватный чат.',
+  'After setup, choose whether to start now or later. If the chat does not open, select the agent above and send this message.':
+    'После настройки выберите, когда начать планирование — сейчас или позже. Если чат не откроется, выберите указанного выше агента и отправьте ему это сообщение.',
+  'Use the starlane-secretary skill.': 'Используй скилл starlane-secretary.',
+  'If I have a plan, offer to resume it. Otherwise help me choose a goal, review an existing project or plan today.':
+    'Если у меня уже есть план, предложи к нему вернуться. Иначе помоги выбрать цель, разобрать текущий проект или спланировать сегодняшний день.',
   'Copy instructions': 'Скопировать инструкции',
   Copied: 'Скопировано',
   'Copy the selected text manually.': 'Скопируй выделенный текст вручную.',

@@ -28,6 +28,10 @@ describe('secretary installation prompt', () => {
       }
       const setup = prompt.split('--- BEGIN SKILL.md ---')[0];
       expect(setup).toContain('Reuse an identical installation');
+      expect(setup).toContain('interactive session');
+      expect(setup).toContain('Start planning now or later?');
+      expect(setup).toContain('verified launch command');
+      expect(setup).toContain('Installation and planning are separate statuses');
       expect(setup).toContain('Never overwrite local changes');
       expect(setup).not.toContain('Begin with First conversation now');
       expect(prompt).toContain('one weekly outcome');

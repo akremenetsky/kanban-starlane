@@ -27,6 +27,7 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 
 | Delivery | Evidence at checkpoint | Remaining work |
 | --- | --- | --- |
+| First conversation | `feature/secretary-first-conversation` follows #127. The wizard offers a localized starter after copy or manual advance. All setup prompts request a consent-based interactive handoff or verified manual steps. | Wizard and prompts tested offline. Live chat switching depends on provider capabilities and remains unverified. |
 | OpenCode | `feature/opencode-secretary` adds wizard, prompt composition and offline snapshot verification after #126. OpenCode 2.7.0 listed the generated skill, primary agent and agent-specific skill rule in a disposable project after server initialization. | No model call, live MCP access, automation or delivery tested |
 | Separate agents for all providers | `feature/universal-secretary-agent` extends #125 to OpenClaw and generic providers. The wizard keeps each provider’s selection local to this session. | Live support and handoff depend on the provider and remain unverified. |
 | Secretary setup and handoff | Local `feature/planning-discovery` adds an optional Hermes target, localized review and secretary kit 1.1.0. Installation instructions stay outside the saved skill. | Offline tests cover prompt and wizard behavior. Actual provider installation, handoff and job reuse remain unverified. |
