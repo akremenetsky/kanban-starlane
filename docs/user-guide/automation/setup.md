@@ -94,6 +94,20 @@ is available at `.opencode/skills/starlane-secretary/SKILL.md`. Other agents in
 the project may also discover it. Verify the intended agent's permissions in a
 new session. A project does not need to contain your vault.
 
+### Start a conversation in OpenCode 2.x
+
+Select the intended agent in the project and open a new session. To load the
+skill explicitly, send this message:
+
+> @starlane-secretary Start our first planning conversation.
+
+If you already have a plan, ask to resume it instead. If the mention fails,
+check the skill ID, its source path and the selected agent's `skill` permission.
+In OpenCode 2.x, agent-specific rules in `opencode.json` use
+`agents.<id>.permissions`. Avoid mixing [V1 and V2 fields](https://opencode.ai/docs/migrate-v1/)
+in the same agent definition. Check inherited file and shell access separately.
+A skill rule alone does not restrict either one.
+
 ## Check your agent's capabilities
 
 | Choice | What to verify before relying on it |

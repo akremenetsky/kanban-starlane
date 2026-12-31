@@ -47,6 +47,10 @@ describe('secretary installation prompt', () => {
     const opencode = render('opencode');
     expect(opencode).toContain('.opencode/skills/starlane-secretary/SKILL.md');
     expect(opencode).toContain('primary agent');
+    expect(opencode).toContain('OpenCode 2.x');
+    expect(opencode).toContain('agents.<id>.permissions');
+    expect(opencode).toContain('@starlane-secretary');
+    expect(opencode).toContain('Do not promise an automatic greeting');
     expect(opencode).toContain('private delivery');
     expect(opencode).not.toMatch(/cronjob_manage|Gateway/);
     expect(render('generic')).not.toMatch(/cronjob_manage|Gateway|OpenCode/i);
