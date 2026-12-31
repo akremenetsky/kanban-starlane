@@ -2502,6 +2502,33 @@ body:not(.native-scrollbars) .kanban-starlane__scroll-container::-webkit-scrollb
 .kanban-starlane__filter-plan {
   max-width: min(14em, 100%);
 }
+.kanban-starlane__planning-news {
+  display: grid;
+  gap: var(--size-4-3);
+
+  > div {
+    background-color: var(--background-secondary);
+    padding: var(--size-4-4);
+    border-radius: var(--radius-m);
+  }
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--size-4-2);
+    margin: 0;
+  }
+
+  svg {
+    color: var(--interactive-accent);
+    vertical-align: middle;
+  }
+
+  > button {
+    justify-self: end;
+  }
+}
+
 .kanban-starlane__tour-example {
   padding: var(--size-4-4);
   margin-block: var(--size-4-4);

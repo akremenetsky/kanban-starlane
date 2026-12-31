@@ -7,6 +7,11 @@ import { describe, expect, it } from 'vitest';
 import { board, readFixture } from '../../setup/fixtures';
 import { loadBoard, summarize } from '../../setup/harness';
 
+it('keeps the planning shortcut independent of planning data', async () => {
+  const { stateManager } = await loadBoard(readFixture('boards/planning-button.md'));
+  expect(stateManager.getSetting('show-planning')).toBe(false);
+});
+
 it('reads optional completion policies on the owning board', async () => {
   const { board: b } = await loadBoard(readFixture('boards/completion-rules.md'));
   expect(b.data.settings).toMatchObject({

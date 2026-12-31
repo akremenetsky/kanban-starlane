@@ -1,6 +1,15 @@
 // English
 
 const en = {
+  Build: 'Build',
+  'What’s new in Kanban Starlane': 'What’s new in Kanban Starlane',
+  'Goals and weekly focus': 'Goals and weekly focus',
+  'AI secretary': 'AI secretary',
+  'Set a goal and plan your week with cards from several boards. Look for the four-point star beside the new board button.':
+    'Set a goal and plan your week with cards from several boards. Look for the four-point star beside the new board button.',
+  'Prepare instructions for an optional assistant. Nothing is sent and no access is granted during setup.':
+    'Prepare instructions for an optional assistant. Nothing is sent and no access is granted during setup.',
+
   'Fix duplicate card IDs on this board before linking cards.':
     'Fix duplicate card IDs on this board before linking cards.',
   'Choose another board': 'Choose another board',

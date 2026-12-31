@@ -99,6 +99,10 @@ Only linked lanes use it so far; tree operations are unit-tested in
 Set `OBSIDIAN_PLUGIN_DIR=/path/to/vault/.obsidian/plugins/kanban-starlane` to also install
 into another vault.
 
+The basic vault starts with no saved settings. Each WebdriverIO worker dismisses
+the invitation before interacting with boards. Installation and upgrade scenarios
+launch separate vaults and handle the dialogs themselves.
+
 ## Desktop upgrade rehearsal
 
 Build tag `0.4.0` in a separate checkout with `OBSIDIAN_PLUGIN_DIR` unset. Point
@@ -112,10 +116,11 @@ E2E_VERSIONS=all E2E_PREVIOUS_DIST=/path/to/0.4.0/dist \
 ```
 
 In a disposable vault the earlier build starts without settings and saves a global lane width and a card event.
-The test replaces only the three plugin artifacts, verifies unchanged board bytes
-and settings, then checks the next edit retains the original ID and event.
+The test replaces only the three plugin artifacts, opens Planning from the update
+dialog (dismisses it on mobile), checks that no planning note was created and
+verifies unchanged board bytes and settings, then checks the next edit retains the original ID and event.
 After restarting Obsidian it checks the rendered width, checkbox, board bytes and
-saved settings again. The second case repeats the upgrade in desktop mobile
+saved settings again. The update dialog must stay closed. The second case repeats the upgrade in desktop mobile
 emulation and uses a touch gesture to uncheck the card.
 
 ## Release files and provenance

@@ -4,7 +4,14 @@ import { join } from 'node:path';
 import type KanbanPlugin from 'src/plugin/KanbanPlugin';
 import { obsidianPage } from 'wdio-obsidian-service';
 
-import { cleanInstall, releaseFiles, tap, waitForStarlane } from '../freshVault';
+import {
+  cleanInstall,
+  files,
+  releaseFiles,
+  reloadWindow,
+  tap,
+  waitForStarlane,
+} from '../freshVault';
 import {
   card,
   cardTitles,
@@ -31,10 +38,15 @@ async function install(build: string) {
   await obsidianPage.enablePlugin(id);
 }
 
-async function verifyUpgrade(mobile: boolean) {
+function previousBuild() {
   const previous = process.env.E2E_PREVIOUS_DIST;
   if (!previous) throw Error('Set E2E_PREVIOUS_DIST to a local build of tag 0.4.0');
   expect(JSON.parse(readFileSync(join(previous, 'manifest.json'), 'utf8')).version).toBe('0.4.0');
+  return previous;
+}
+
+async function verifyUpgrade(mobile: boolean) {
+  const previous = previousBuild();
   // Boot the old version first. Current defaults must not seed the upgrade.
   await cleanInstall('tests/e2e/vaults/basic', mobile);
   await install(previous);
@@ -58,6 +70,23 @@ async function verifyUpgrade(mobile: boolean) {
   await obsidianPage.disablePlugin(id);
   await install('dist');
   await waitForStarlane();
+  const news = browser.$(cls('planning-news'));
+  await news.waitForDisplayed();
+  await news.waitForStable();
+  expect(await news.getText()).toContain('AI secretary');
+  if (mobile) await tap(await news.$('button=Dismiss'));
+  else {
+    await news.$('button=Open planning').click();
+    await browser.$(cls('planning-start')).waitForDisplayed();
+    await resetWorkspace();
+  }
+  await news.waitForExist({ reverse: true });
+  expect(
+    await browser.executeObsidian(({ app }) => app.vault.adapter.exists('Starlane/Planning.md'))
+  ).toBe(false);
+  expect(
+    await browser.$('.side-dock-ribbon-action[aria-label*="Open planning"] svg').isExisting()
+  ).toBe(true);
   await openBoard(file);
   await expectEventually(() => cardTitles(0), ['First card', 'Second card #tag']);
   expect(await readFile(file)).toBe(saved);
@@ -89,3 +118,23 @@ it('upgrades a 0.4.0 board and global settings using only the three release arti
 
 it('retains settings and accepts touch after the upgrade in desktop mobile emulation', () =>
   verifyUpgrade(true));
+
+it('opens the secretary from the Russian announcement without creating notes', async () => {
+  await cleanInstall('tests/e2e/vaults/empty');
+  await browser.execute(() => localStorage.setItem('language', 'ru'));
+  await reloadWindow();
+  await install(previousBuild());
+  await browser.executeObsidian(async ({ app }) => {
+    const old = app.plugins.plugins['kanban-starlane'] as KanbanPlugin;
+    await old.updateSettings({ ...old.settings, 'lane-width': 321 });
+  });
+  await obsidianPage.disablePlugin(id);
+  await install('dist');
+  const news = browser.$(cls('planning-news'));
+  await news.waitForDisplayed();
+  await news.waitForStable();
+  expect(await news.getText()).toContain('Цели и фокус недели');
+  await news.$('button=Настроить секретаря').click();
+  await browser.$(cls('secretary')).waitForDisplayed();
+  expect(await files()).toEqual([]);
+});

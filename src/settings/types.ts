@@ -28,6 +28,7 @@ export type DatePosition = 'body' | 'both' | 'footer';
 
 export interface KanbanSettings {
   /** Planning preferences belong to the vault. Ignore board frontmatter for these. */
+  'planning-intro-seen'?: boolean;
   'planning-enabled'?: boolean;
   'planning-folder'?: string;
   'planning-week-start'?: number;
@@ -85,6 +86,7 @@ export interface KanbanSettings {
   'size-tag'?: string;
   'size-weights'?: Partial<Record<CardSize, number>>;
   'show-filter'?: boolean;
+  'show-planning'?: boolean;
   'show-relative-date'?: boolean;
   'show-search'?: boolean;
   'show-set-view'?: boolean;
@@ -146,6 +148,7 @@ export const settingKeyLookup: Set<keyof KanbanSettings> = new Set([
   'size-tag',
   'size-weights',
   'show-filter',
+  'show-planning',
   'show-relative-date',
   'show-search',
   'show-set-view',

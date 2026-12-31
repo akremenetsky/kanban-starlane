@@ -1,12 +1,40 @@
 import { browser, expect } from '@wdio/globals';
 import { obsidianPage } from 'wdio-obsidian-service';
 
-import { cls, resetWorkspace } from '../helpers';
+import { cls, openBoard, resetWorkspace } from '../helpers';
 
 describe('optional planning assistant', function () {
   beforeEach(async function () {
     await resetWorkspace();
     await obsidianPage.resetVault();
+  });
+
+  it('opens planning from a board and offers the secretary before and after setup', async () => {
+    const star = browser.$('.side-dock-ribbon-action[aria-label*="Open planning"]');
+    await star.waitForDisplayed();
+    expect(await star.$('svg.lucide-sparkle').isExisting()).toBe(true);
+    expect(
+      await browser.execute(
+        (el) => el.previousElementSibling?.getAttribute('aria-label'),
+        await star.getElement()
+      )
+    ).toContain('Create new board');
+    await openBoard('Boards/Basic.md');
+    const button = browser.$('.view-action[aria-label="Open planning"]');
+    await button.waitForDisplayed();
+    await button.click();
+    for (const configured of [false, true]) {
+      if (configured) {
+        await browser.$(cls('planning-start')).click();
+        await browser.$(cls('planning-tab-goals')).waitForDisplayed();
+      }
+      const secretary = browser.$(cls('planning-secretary'));
+      await secretary.waitForDisplayed();
+      await secretary.click();
+      await browser.$(cls('secretary')).waitForDisplayed();
+      await browser.keys('Escape');
+      await browser.$(cls('secretary')).waitForExist({ reverse: true });
+    }
   });
 
   it('replays and dismisses the tour without creating files', async () => {

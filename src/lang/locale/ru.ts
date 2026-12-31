@@ -2,6 +2,15 @@
 import { Lang } from './en';
 
 const lang: Partial<Lang> = {
+  Build: 'Сборка',
+  'What’s new in Kanban Starlane': 'Что нового в Kanban Starlane',
+  'Goals and weekly focus': 'Цели и фокус недели',
+  'AI secretary': 'AI-секретарь',
+  'Set a goal and plan your week with cards from several boards. Look for the four-point star beside the new board button.':
+    'Поставьте цель и составьте план на неделю из карточек разных досок. Открыть планирование можно по четырёхконечной звезде рядом с кнопкой создания доски.',
+  'Prepare instructions for an optional assistant. Nothing is sent and no access is granted during setup.':
+    'Подготовьте инструкции для AI-секретаря. При настройке плагин ничего не отправляет и не предоставляет доступ к хранилищу.',
+
   'Fix duplicate card IDs on this board before linking cards.':
     'Чтобы связать карточки, исправьте повторяющиеся ID на этой доске.',
   'Choose another board': 'Выбрать другую доску',

@@ -88,6 +88,12 @@ If another source card (including an archived one) shares a selected ID with rec
 events, the whole move stops before either write. These rules apply to board actions
 and never rewrite IDs while reading a file.
 
+### Planning shortcut
+
+The optional boolean `show-planning` controls the planning button in the board
+header and defaults to visible. It is independent of planning controls on cards.
+The announcement flag `planning-intro-seen` belongs only in plugin settings.
+
 ### Linked lanes
 
 A lane can also show the cards of lanes on other boards. This is stored only in the

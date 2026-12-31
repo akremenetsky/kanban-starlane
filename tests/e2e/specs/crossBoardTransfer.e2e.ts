@@ -62,6 +62,7 @@ it('retargets a moved epic and its blocker after an ID collision and a restart',
   await resetWorkspace();
   await browser.reloadObsidian({ plugins: ['kanban-starlane'] });
   await waitForStarlane();
+  await browser.$('button=Skip tour').waitForDisplayed();
   await resetWorkspace();
   await openBoard(target);
   await expectEventually(async () => (await chip('Launch', 'blocked')).isExisting(), true);

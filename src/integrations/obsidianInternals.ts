@@ -6,10 +6,16 @@
  */
 import type { Extension } from '@codemirror/state';
 import type { EditorView, ViewUpdate } from '@codemirror/view';
-import 'obsidian';
+import type { App } from 'obsidian';
+
+/** Close the settings window before opening a workspace tab or dialog. */
+export function closeSettings(app: App) {
+  app.setting?.close();
+}
 
 declare module 'obsidian' {
   interface App {
+    setting?: { close(): void };
     /** Community plugins. */
     plugins: {
       enabledPlugins: Set<string>;

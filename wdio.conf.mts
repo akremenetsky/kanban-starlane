@@ -56,6 +56,16 @@ export const config: WebdriverIO.Config = {
   logLevel: 'warn',
   outputDir: 'tests/e2e/.artifacts',
 
+  // Every worker starts in a fresh basic vault. Close the invitation explicitly
+  // before any board interaction. First-run and upgrade tests boot their own vaults.
+  before: async () => {
+    const skip = browser.$('button=Skip tour');
+    await skip.waitForDisplayed({ timeout: 15000 });
+    await skip.waitForStable();
+    await skip.click();
+    await skip.waitForExist({ reverse: true });
+  },
+
   afterTest: async function (test, _context, { passed }) {
     if (!passed) {
       const name = `${test.parent} ${test.title}`.replace(/[^a-z0-9]+/gi, '-');

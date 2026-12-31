@@ -89,6 +89,10 @@ npm run check      # typecheck, lint, format check, unit tests
 npm run test:e2e   # end-to-end tests in real Obsidian
 ```
 
+After `install-plugin`, restart Obsidian or disable and re-enable Kanban Starlane.
+Compare the build ID printed by the installer with the one at the top of
+**Settings → Kanban Starlane**. Development builds can share a version number.
+
 Start with [AGENTS.md](AGENTS.md) (conventions and workflow — for humans and AI agents alike)
 and [docs/dev/](docs/dev/architecture.md) (architecture, board format, testing, decisions).
 

@@ -1,5 +1,6 @@
 import { App, Modal, Notice, Setting } from 'obsidian';
 import { c } from 'src/components/helpers';
+import { closeSettings } from 'src/integrations/obsidianInternals';
 import { t } from 'src/lang/helpers';
 
 import generic from '../../agent-kit/providers/generic.md?raw';
@@ -14,11 +15,22 @@ const profiles: Record<string, string> = {
   autonomous: 'Autonomous',
 };
 
-export function secretarySettings(el: HTMLElement, app: App) {
+export function secretarySettings(el: HTMLElement, app: App, openPlanning: () => void) {
+  const launch = (action: () => void) => () => {
+    closeSettings(app);
+    action();
+  };
+  new Setting(el)
+    .setName(t('Goals and weekly focus'))
+    .addButton((b) => b.setButtonText(t('Open planning')).setCta().onClick(launch(openPlanning)));
+  new Setting(el)
+    .setName(t('AI secretary'))
+    .addButton((b) =>
+      b.setButtonText(t('Set up a secretary')).onClick(launch(() => openSecretary(app)))
+    );
   new Setting(el)
     .setName(t('Planning help'))
-    .addButton((b) => b.setButtonText(t('Replay the tour')).onClick(() => openTour(app)))
-    .addButton((b) => b.setButtonText(t('Set up a secretary')).onClick(() => openSecretary(app)));
+    .addButton((b) => b.setButtonText(t('Replay the tour')).onClick(launch(() => openTour(app))));
 }
 
 export function inviteToTour(app: App) {

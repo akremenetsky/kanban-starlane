@@ -1,6 +1,6 @@
 import { ItemView, WorkspaceLeaf } from 'obsidian';
 import { render, unmountComponentAtNode } from 'preact/compat';
-import { PLANNING_VIEW, WEEK_VIEW } from 'src/constants';
+import { PLANNING_ICON, PLANNING_VIEW, WEEK_VIEW } from 'src/constants';
 import { t } from 'src/lang/helpers';
 import type KanbanPlugin from 'src/plugin/KanbanPlugin';
 
@@ -26,7 +26,7 @@ class PlanningView extends ItemView {
     return this.weekly ? t('Weekly focus') : t('Planning');
   }
   getIcon() {
-    return 'lucide-star';
+    return PLANNING_ICON;
   }
   protected async onOpen() {
     render(<Workspace store={this.store} pinned={this.weekly} />, this.contentEl);
@@ -52,7 +52,6 @@ export function registerPlanning(plugin: KanbanPlugin) {
   });
   plugin.registerView(PLANNING_VIEW, (leaf) => new PlanningView(leaf, store));
   plugin.registerView(WEEK_VIEW, (leaf) => new WeeklyView(leaf, store));
-  plugin.addRibbonIcon('lucide-star', t('Open planning'), () => void store.open(false));
   plugin.registerEvent(
     app.metadataCache.on('changed', (file) => {
       void store.indexed(file.path).catch(() => store.notify());

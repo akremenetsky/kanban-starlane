@@ -9,7 +9,7 @@ import {
 } from 'obsidian';
 import { render, unmountComponentAtNode, useEffect, useState } from 'preact/compat';
 import { DateSuggest, TimeSuggest } from 'src/components/Editor/suggest';
-import { FRONTMATTER_KEY, VIEW_ICON, VIEW_TYPE } from 'src/constants';
+import { FRONTMATTER_KEY, PLANNING_ICON, VIEW_ICON, VIEW_TYPE } from 'src/constants';
 import { watchTaskStatuses } from 'src/integrations/tasks';
 import { t } from 'src/lang/helpers';
 import { basicFrontmatter } from 'src/parsers/markers';
@@ -17,6 +17,7 @@ import { registerPlanning } from 'src/planning/register';
 import type { PlanningStore } from 'src/planning/store';
 import { KanbanSettingsTab } from 'src/settings/SettingsTab';
 import { applyDefaultTags } from 'src/settings/defaults';
+import { showPlanningNews } from 'src/settings/planningNews';
 import { inviteToTour } from 'src/settings/secretary';
 import { KanbanSettings } from 'src/settings/types';
 import { StateManager } from 'src/state/StateManager';
@@ -82,14 +83,11 @@ export default class KanbanPlugin extends Plugin {
 
   async loadSettings() {
     const saved = (await this.loadData()) as KanbanSettings | null;
-    this.settings = Object.assign({}, saved);
-    if (!saved) this.app.workspace.onLayoutReady(() => this.register(inviteToTour(this.app)));
-
-    const withDefaults = applyDefaultTags(this.settings);
-    if (withDefaults) {
-      this.settings = withDefaults;
-      await this.saveSettings();
-    }
+    this.settings = applyDefaultTags(saved ?? {}) ?? saved ?? {};
+    const introduce = !this.settings['planning-intro-seen'];
+    if (introduce) this.settings = { ...this.settings, 'planning-intro-seen': true };
+    if (this.settings !== saved) await this.saveSettings();
+    return introduce ? (saved ? 'update' : 'welcome') : null;
   }
 
   async saveSettings() {
@@ -140,7 +138,7 @@ export default class KanbanPlugin extends Plugin {
 
   async onload() {
     this.trackSessionWrite = await registerSession(this);
-    await this.loadSettings();
+    const intro = await this.loadSettings();
 
     this.MarkdownEditor = getEditorClass(this.app);
 
@@ -203,6 +201,17 @@ export default class KanbanPlugin extends Plugin {
     this.addRibbonIcon(VIEW_ICON, t('Create new board'), () => {
       void this.newKanban();
     });
+    this.addRibbonIcon(PLANNING_ICON, t('Open planning'), () => void this.planning.open(false));
+    if (intro) {
+      this.app.workspace.onLayoutReady(() => {
+        if (!this._loaded) return;
+        this.register(
+          intro === 'welcome'
+            ? inviteToTour(this.app)
+            : showPlanningNews(this.app, () => void this.planning.open(false))
+        );
+      });
+    }
   }
 
   handleShift = (e: KeyboardEvent) => {

@@ -61,7 +61,14 @@ export async function cardTitles(laneIndex: number): Promise<string[]> {
 /** Close modals and every tab so each test starts from an empty workspace. */
 export async function resetWorkspace() {
   for (let i = 0; i < 5 && (await browser.$$('.modal-container').length) > 0; i++) {
-    await browser.keys('Escape');
+    const skip = browser.$('button=Skip tour');
+    if (await skip.isExisting()) {
+      await skip.waitForStable();
+      await skip.click();
+      await skip.waitForExist({ reverse: true });
+    } else {
+      await browser.keys('Escape');
+    }
   }
   await browser.executeObsidian(({ app }) => {
     app.workspace.iterateRootLeaves((leaf) => leaf.detach());

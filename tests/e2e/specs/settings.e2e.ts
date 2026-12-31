@@ -1,7 +1,15 @@
 import { browser, expect } from '@wdio/globals';
+import type KanbanPlugin from 'src/plugin/KanbanPlugin';
 import { obsidianPage } from 'wdio-obsidian-service';
 
-import { expectEventually, openBoard, readFile, resetWorkspace, waitForFile } from '../helpers';
+import {
+  cls,
+  expectEventually,
+  openBoard,
+  readFile,
+  resetWorkspace,
+  waitForFile,
+} from '../helpers';
 
 /** The settings row (in the open modal) whose name is `name`. */
 async function settingRow(name: string) {
@@ -67,12 +75,13 @@ describe('board settings modal', function () {
     expect(await readFile('Boards/Basic.md')).toContain('%% kanban-starlane:settings');
   });
 
-  it('restores the seven board actions exactly once when switching boards in one leaf', async () => {
+  it('restores the eight board actions exactly once when switching boards in one leaf', async () => {
     const labels = [
       'Open board settings',
       'Board view',
       'Search...',
       'Filter',
+      'Open planning',
       'Open as markdown',
       'Archive completed cards',
       'Add a list',
@@ -110,27 +119,59 @@ describe('board settings modal', function () {
     await addListButton.waitForExist();
 
     await browser.executeObsidianCommand('kanban-starlane:open-board-settings');
+    await clickIn('Open planning', '.checkbox-container');
     await clickIn('Add a list', '.checkbox-container');
 
     await addListButton.waitForExist({ reverse: true, timeout: 5000 });
+    expect(await browser.$('.view-action[aria-label="Open planning"]').isExisting()).toBe(false);
   });
 });
 
 describe('global settings tab', function () {
-  afterEach(async function () {
-    await browser.executeObsidian(({ app }) => (app as any).setting.close());
-  });
-
-  it('is titled with the plugin name', async function () {
+  beforeEach(async function () {
+    await resetWorkspace();
     await browser.executeObsidian(({ app }) => {
-      (app as any).setting.open();
-      (app as any).setting.openTabById('kanban-starlane');
+      const settings = app.setting as {
+        open(): void;
+        openTabById(id: string): void;
+        close(): void;
+      };
+      settings.open();
+      settings.openTabById('kanban-starlane');
     });
-
-    // Newer Obsidian opens settings in a separate window, so read the tab's DOM directly.
-    const title = await browser.executeObsidian(
-      ({ app }) => (app as any).setting.activeTab?.containerEl.querySelector('h3')?.textContent
-    );
-    expect(title).toBe('Kanban Starlane');
   });
+
+  afterEach(async function () {
+    await browser.executeObsidian(({ app }) => app.setting?.close());
+  });
+
+  it('shows the build and planning actions before general settings', async function () {
+    // Newer Obsidian opens settings in a separate window, so read the tab's DOM directly.
+    const text = await browser.executeObsidian(({ app }) => {
+      const plugin = app.plugins.plugins['kanban-starlane'] as KanbanPlugin;
+      return plugin.settingsTab.containerEl.textContent;
+    });
+    expect(text).toContain('Kanban Starlane');
+    expect(text).toMatch(/Build [a-f0-9]{10}/);
+    expect(text).toMatch(
+      /Open planning.*Set up a secretary.*Show planning on cards.*Display card checkbox/s
+    );
+  });
+
+  for (const [label, target] of [
+    ['Open planning', 'planning'],
+    ['Set up a secretary', 'secretary'],
+    ['Replay the tour', 'tour'],
+  ]) {
+    it('launches ' + label + ' from settings', async () => {
+      await browser.executeObsidian(({ app }, name) => {
+        const plugin = app.plugins.plugins['kanban-starlane'] as KanbanPlugin;
+        const buttons = plugin.settingsTab.containerEl.querySelectorAll('button');
+        Array.from(buttons)
+          .find((button) => button.textContent === name)!
+          .click();
+      }, label);
+      await browser.$(cls(target)).waitForDisplayed();
+    });
+  }
 });

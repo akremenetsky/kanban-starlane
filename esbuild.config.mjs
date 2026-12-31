@@ -11,6 +11,7 @@
 import esbuild from 'esbuild';
 import { lessLoader } from 'esbuild-plugin-less';
 import fs from 'fs';
+import { createHash } from 'node:crypto';
 import { builtinModules as builtins } from 'node:module';
 import path from 'path';
 import process from 'process';
@@ -32,6 +33,15 @@ const installPlugin = {
     build.onEnd((result) => {
       if (result.errors.length) return;
 
+      // Fingerprint the emitted assets before stamping the fixed-width placeholder.
+      const main = path.join(outdir, 'main.js');
+      const code = fs.readFileSync(main, 'utf8');
+      const buildId = createHash('sha256')
+        .update(code)
+        .update(fs.readFileSync(path.join(outdir, 'styles.css')))
+        .digest('hex')
+        .slice(0, 10);
+      fs.writeFileSync(main, code.replace('SLBUILDID0', buildId));
       fs.copyFileSync('manifest.json', path.join(outdir, 'manifest.json'));
 
       for (const target of installTargets) {
@@ -44,7 +54,7 @@ const installPlugin = {
       }
 
       console.log(
-        `[build] ${new Date().toLocaleTimeString()} -> ${[outdir, ...installTargets].join(', ')}`
+        `[build] ${new Date().toLocaleTimeString()} build ${buildId} -> ${[outdir, ...installTargets].join(', ')}`
       );
     });
   },

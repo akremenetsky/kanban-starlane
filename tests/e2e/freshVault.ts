@@ -77,6 +77,10 @@ export async function waitForStarlane() {
       ),
     { timeout: 10000, timeoutMsg: 'Starlane did not finish loading' }
   );
+  // Restoring a workspace can finish after plugin registration and open startup dialogs.
+  await browser.executeObsidian(
+    ({ app }) => new Promise<void>((resolve) => app.workspace.onLayoutReady(() => resolve()))
+  );
 }
 
 export async function tap(target: WebdriverIO.Element) {
