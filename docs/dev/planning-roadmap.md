@@ -145,9 +145,17 @@ chooses Edit card because [#122](https://github.com/akremenetsky/kanban-starlane
 opened tag search. Both focused specs passed together on both versions.
 Local checks passed with 188 Node and 693 Vitest tests.
 
-The owner authorized updating and merging #120, #121, #122 and #123 in order
-after each head passes CI. Check GitHub before resuming. Retarget each successor
-to `main` after its predecessor merges. Use the merged `main` for subsequent work.
+[PR #120](https://github.com/akremenetsky/kanban-starlane/pull/120) merged as
+943f938 and [#121](https://github.com/akremenetsky/kanban-starlane/pull/121) as
+311b966 after all three checks passed. The combined branch passed 134 desktop
+specs locally. Both CI runs of #122 at f5f0974 lost a tag suggestion on 1.8.7,
+once in table and once on the board. Blurring the field reproduced the failure
+on both versions. Explicitly selecting the field and checking its focus before
+choosing a tag passed all six filter cases per version even with a forced blur.
+
+The owner authorized updating and merging #122 and #123 in order after each
+head passes CI. Check GitHub before resuming. Retarget #123 to `main` once
+#122 merges. Use the merged `main` for subsequent work.
 
 All six sections are complete within the desktop scope agreed on 2026-12-30.
 The owner skipped live delivery and scheduling. Do not send, schedule or connect
@@ -157,6 +165,11 @@ and publication out of scope.
 The previous handoff recorded owner authorization for pushing, ordinary PRs and merging after green CI.
 #48 already contains #44 and #47.
 Do not replay the separate UI worktrees. The combined code is in Git.
+
+The [card roadmap](card-roadmap.md#integration-handoff) follows #120 with
+cross-board relations (#121, 869e134) and cross-board epics (#122, a676d42).
+The guide and README follow in #123. The owner separately authorized all
+three integrations on 2026-12-31, subject to the CI gate above.
 
 ### Where to resume in the code
 

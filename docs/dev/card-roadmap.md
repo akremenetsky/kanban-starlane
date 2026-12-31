@@ -115,7 +115,22 @@ Each step is a separate PR from `main`. Steps 1–3 need no new syntax in board 
       [the shared note](board-format.md#links-between-boards) and
       `crossBoardRelations.e2e.ts`. Branch `feature/cross-board-relations`
       builds on PR #120 at 8c06627 and the shared core in cc14e19.
-- [ ] **9. Epics across boards.** Same mechanism as step 8.
+- [x] **9. Epics across boards.** Add a member from another board from either
+      end, follow the link and remove the membership. Progress uses the member's
+      completion rules and the epic owner's weights. A moved epic keeps its
+      colour and remote members. See `crossBoardEpics.e2e.ts` and
+      `crossBoardTransfer.e2e.ts`. Local branch `feature/cross-board-epics`
+      follows `feature/cross-board-relations` at 869e134.
+
+### Integration handoff
+
+Step 8 is PR #121 on #120. Step 9 is PR #122 on #121. See the
+[planning handoff](planning-roadmap.md#session-handoff) for integration order.
+On 2026-12-30, verified both features on desktop Obsidian 1.8.7 and 1.16.2,
+including cancellation, duplicate IDs, an occupied note, rename, a transfer
+with a destination ID collision, restart and removal. Test with the two
+[Cross boards](../../test-vault/README.md). No new command-line writes,
+mobile device testing or release are part of these steps.
 
 ## Decisions
 
