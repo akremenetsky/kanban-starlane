@@ -3,6 +3,14 @@
 Short records of decisions that shape the project. Newest first. Add an entry when a
 decision is not obvious from the code (format changes, dependencies, trade-offs).
 
+## 2026-12-31 — Offer a named secretary for any provider
+
+The same optional setup request applies to Hermes, OpenClaw and generic agents.
+Keep each choice local to its provider during a wizard session. Only include
+`targetAgent` when the user opted in for the selected provider. Ask the provider
+to verify support before installation and stop if the requested agent cannot
+be confirmed. Do not silently install in the initiating agent.
+
 ## 2026-12-31 — Separate Hermes setup from the planning conversation
 
 Use the current Hermes agent by default. A dedicated agent is an optional target

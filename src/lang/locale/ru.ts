@@ -111,10 +111,10 @@ const lang: Partial<Lang> = {
   'Weekly focus': 'Фокус недели',
   'Weekly review': 'Обзор недели',
   'Period review': 'Итоги периода',
-  'Use a separate Hermes agent': 'Использовать отдельного агента Hermes',
-  'Ask Hermes to create or reuse an agent with its own memory and schedule.':
-    'Попросить Hermes создать нового или выбрать существующего агента со своей памятью и расписанием.',
-  'Hermes agent name': 'Имя агента Hermes',
+  'Use a separate agent': 'Использовать отдельного агента',
+  'Check whether the provider can create or reuse a named agent. If unsupported, ask before using the current agent.':
+    'Проверить, можно ли создать или выбрать агента по имени. Если такой возможности нет, спросить, продолжать ли с текущим агентом.',
+  'Agent name': 'Имя агента',
   'Choose a separate name using letters, numbers, hyphens or underscores. Start with a letter or number.':
     'Выбери отдельное имя из латинских букв, цифр, дефисов и подчёркиваний. Начни с буквы или цифры.',
   'Current agent': 'Текущий агент',

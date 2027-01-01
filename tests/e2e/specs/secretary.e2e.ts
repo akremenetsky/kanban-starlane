@@ -111,7 +111,7 @@ describe('optional planning assistant', function () {
     await wizard.$('summary').click();
     await wizard.$('textarea').waitForDisplayed();
     const prompt = await wizard.$('textarea').getValue();
-    expect(prompt).not.toContain('hermesAgent');
+    expect(prompt).not.toContain('targetAgent');
     expect(prompt).not.toContain('starlane-bot');
     expect(prompt).toContain('"profile": "Advisor"');
     expect(prompt).toContain('"readOnly": true');
@@ -147,7 +147,7 @@ describe('optional planning assistant', function () {
     expect(await review()).toContain('No reminders');
     expect(await wizard.getText()).not.toContain('check the next run');
     const prompt = await wizard.$('textarea').getValue();
-    expect(prompt).toContain('"hermesAgent": "coach-plans"');
+    expect(prompt).toContain('"targetAgent": "coach-plans"');
     expect(prompt).toContain('"routines": []');
     expect(prompt).toContain('If the agent already exists');
     expect(prompt).toContain('Never install in the initiating agent');
@@ -162,13 +162,45 @@ describe('optional planning assistant', function () {
     await previous();
     await previous();
     await provider().selectByAttribute('value', 'openclaw');
-    expect(await separate().isDisplayed()).toBe(false);
+    expect(await separate().isDisplayed()).toBe(true);
+    expect(await name().isExisting()).toBe(false);
     await next();
     await next();
     expect(await review()).not.toContain('coach-plans');
-    expect(await wizard.$('textarea').getValue()).not.toContain('hermesAgent');
+    expect(await wizard.$('textarea').getValue()).not.toContain('targetAgent');
+    await previous();
+    await previous();
+    await provider().selectByAttribute('value', 'hermes');
+    expect(await name().getValue()).toBe('coach-plans');
     await browser.keys('Escape');
   });
+
+  for (const provider of ['openclaw', 'generic']) {
+    it('checks support before requesting a separate agent for ' + provider, async () => {
+      await browser.executeObsidianCommand('kanban-starlane:open-secretary');
+      const wizard = browser.$(cls('secretary'));
+      await wizard.waitForDisplayed();
+      await wizard.waitForStable();
+      await wizard.$('select').selectByAttribute('value', provider);
+      const choice = wizard.$(cls('secretary-separate'));
+      expect(await choice.isDisplayed()).toBe(true);
+      expect(await wizard.$(cls('secretary-agent-name')).isExisting()).toBe(false);
+      await choice.$('.checkbox-container').click();
+      await wizard.$(cls('secretary-agent-name') + ' input').setValue('weekly-coach');
+      await wizard.$('button.mod-cta').click();
+      await wizard.$('button.mod-cta').click();
+      expect(await wizard.$(cls('secretary-summary')).getText()).toContain('weekly-coach');
+      const text = await wizard.$('textarea').getValue();
+      expect(text).toContain('"targetAgent": "weekly-coach"');
+      expect(text).toContain('If unsupported');
+      expect(text).toContain('Never install in the initiating agent');
+      expect(text).not.toMatch(/hermes/i);
+      expect(text).toContain('## ' + provider);
+      if (provider === 'generic') expect(text).not.toMatch(/openclaw|gateway/i);
+      else expect(text).toContain('Do not change Gateway');
+      await browser.keys('Escape');
+    });
+  }
 
   it('builds an offline prompt for a scoped provider without activating jobs', async () => {
     await browser.executeObsidianCommand('kanban-starlane:open-secretary');
