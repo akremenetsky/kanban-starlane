@@ -1,8 +1,8 @@
 # Set up Hermes Agent, OpenClaw or OpenCode
 
-Use the three-step wizard to prepare a prompt for an external AI assistant.
+Use the four-step wizard to prepare a prompt for an external AI assistant.
 Have a private chat ready with the provider you already use. You can complete
-all three steps offline and decide later whether to share the instructions.
+all four steps offline and decide later whether to share the instructions.
 
 Open the command palette and choose **Set up a secretary**. You can also start
 from **Settings → Kanban Starlane → Planning → AI secretary** or the last step of the
@@ -59,13 +59,31 @@ the full English prompt.
 
 ![Review of a read-only setup with three proposed reminders](../assets/secretary-summary.png)
 
-Choose **Copy instructions** even if the details are collapsed. If clipboard
-access fails, copy the selected text manually. **Close** discards the form entries.
-The wizard sends nothing and creates no agent or scheduled jobs.
+Choose **Copy instructions** even if the details are collapsed. This opens the
+last step. If clipboard access fails, copy the selected text manually and choose
+**Next step**. The wizard sends nothing and creates no agent or scheduled jobs.
 
-## Installation and first conversation
+## 4. First conversation with your secretary
 
-Paste the instructions into a private chat. For a separate agent, confirm
+Paste the setup instructions before copying another message. **Previous step**
+takes you back to the same instructions. **Close** discards the form entries.
+
+After the agent verifies installation, choose whether to start planning now or
+later. A skill check in a background session cannot start a conversation you
+can reply to. If you choose to start now, the provider should open or continue
+a chat with the intended agent when it can. Otherwise, follow its instructions
+to select that agent and open a private session.
+
+Choose **Copy first message** and send it in that session if the conversation
+has not started. The message asks to resume an existing plan or start with a
+goal, a project or today. It includes no aliases or schedule. Hermes uses
+`/starlane-secretary` and OpenCode uses `@starlane-secretary`. For OpenClaw and
+other agents the message asks for the skill by name. If your client cannot
+use a shortcut, ask it to load `starlane-secretary` by name.
+
+## Verify the installation
+
+For a separate agent, confirm
 whether to create the proposed agent or reuse an existing one. Check its model
 and tools before approving changes. If the provider cannot switch to the target,
 open that agent's session yourself and verify the skill there. If separate agents

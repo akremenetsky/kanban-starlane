@@ -19,6 +19,6 @@ credentials or broad tools. Separate state alone does not isolate file access.
 If the target is ambiguous or approval is declined, stop and ask how to proceed.
 
 After approval, create or reuse only the confirmed target. Apply the installation
-checks there. Hand off to a verified session of that agent for First conversation.
-If a handoff is unavailable, tell the user how to open that session and provide
-the reviewed preferences to carry over privately. Only the confirmed target may start planning.
+checks there. Follow the interactive handoff steps only after installation.
+If switching fails, never start planning in the initiating agent. Let the user
+carry over reviewed preferences privately to the confirmed target.

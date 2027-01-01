@@ -153,6 +153,16 @@ describe('optional planning assistant', function () {
     expect(prompt).toContain('Never install in the initiating agent');
     expect(prompt).toContain('one weekly outcome');
     expect(prompt.split('--- BEGIN SKILL.md ---')[1]).not.toContain('coach-plans');
+    await wizard.$('button=Copy instructions').click();
+    await wizard.$('button=Copy first message').waitForDisplayed({ timeout: 2500 });
+    expect(await wizard.getText()).toContain('Hermes · coach-plans');
+    const message = await wizard.$('textarea').getValue();
+    expect(message).toContain('/starlane-secretary ');
+    expect(message).not.toMatch(/Prototype|coach-plans|targetAgent/);
+    await wizard.$('button=Copy first message').click();
+    expect(await wizard.getText()).toContain('Copied');
+    await previous();
+    expect(await wizard.$('textarea').getValue()).toBe(prompt);
     await previous();
     await previous();
     expect(await name().getValue()).toBe('coach-plans');
@@ -204,7 +214,14 @@ describe('optional planning assistant', function () {
         );
         expect(text).toContain('.opencode/skills/starlane-secretary/SKILL.md');
       }
-      await browser.keys('Escape');
+      await wizard.$('button.mod-cta').click();
+      expect(await wizard.getText()).toContain('First conversation with your secretary');
+      expect(await wizard.getText()).toContain('weekly-coach');
+      const starter = await wizard.$('textarea').getValue();
+      expect(starter.startsWith('@starlane-secretary ')).toBe(provider === 'opencode');
+      expect(starter).toContain('existing project');
+      await wizard.$('button=Close').click();
+      await wizard.waitForExist({ reverse: true });
     });
   }
 
@@ -222,6 +239,8 @@ describe('optional planning assistant', function () {
     expect(text).not.toContain('## hermes');
     expect(text).toContain('Assistant');
     expect(text).toContain('First conversation');
+    await wizard.$('button.mod-cta').click();
+    expect(await wizard.getText()).toContain('OpenClaw · Current agent');
     await browser.keys('Escape');
   });
 });

@@ -20,6 +20,11 @@ agent** in the Obsidian wizard to request a named agent. The provider must verif
 support before proceeding and ask for a new choice if unavailable. The installation
 instructions are separate from the skill so they do not repeat on scheduled runs.
 
+After successful setup, the agent should offer to start planning now or later.
+For a manual handoff, verify the selected agent and open its interactive chat.
+Use the wizard's **Copy first message** or ask the agent to load
+`starlane-secretary` and start or resume planning.
+
 Alternatively, paste [the shared skill](starlane-secretary/SKILL.md) followed by the
 [Hermes](providers/hermes.md), [OpenClaw](providers/openclaw.md), [OpenCode](providers/opencode.md) or
 [generic](providers/generic.md) section and ask the agent to start First conversation.

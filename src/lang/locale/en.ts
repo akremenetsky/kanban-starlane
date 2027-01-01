@@ -157,6 +157,18 @@ const en = {
   'Review the instructions and paste them into a private chat. Nothing has been sent or scheduled.':
     'Review the instructions and paste them into a private chat. Nothing has been sent or scheduled.',
   'Agent instructions': 'Agent instructions',
+  'First conversation with your secretary': 'First conversation with your secretary',
+  'Copy first message': 'Copy first message',
+  'First message': 'First message',
+  'Instructions copied. Paste them into a private chat before copying the first message.':
+    'Instructions copied. Paste them into a private chat before copying the first message.',
+  'Paste the instructions from the previous step into a private chat first.':
+    'Paste the instructions from the previous step into a private chat first.',
+  'After setup, choose whether to start now or later. If the chat does not open, select the agent above and send this message.':
+    'After setup, choose whether to start now or later. If the chat does not open, select the agent above and send this message.',
+  'Use the starlane-secretary skill.': 'Use the starlane-secretary skill.',
+  'If I have a plan, offer to resume it. Otherwise help me choose a goal, review an existing project or plan today.':
+    'If I have a plan, offer to resume it. Otherwise help me choose a goal, review an existing project or plan today.',
   'Copy instructions': 'Copy instructions',
   Copied: 'Copied',
   'Copy the selected text manually.': 'Copy the selected text manually.',

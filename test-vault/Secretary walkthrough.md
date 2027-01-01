@@ -7,7 +7,11 @@
 3. Go back, choose OpenCode and request a separate agent named `weekly-coach`.
    Check the summary, then expand the instructions. Look for `## opencode` and
    the project skill path. OpenClaw Gateway instructions should be absent.
-4. Close the wizard. Nothing has been sent or scheduled. No real agent is required.
+4. Choose **Copy instructions**. Check the fourth step shows OpenCode and
+   `weekly-coach`. The first message starts with `@starlane-secretary`.
+   Use **Previous step** to return to your choices, then **Next step** to
+   preview the message again without copying. Close the wizard.
+   Nothing has been sent or scheduled. No real agent is required.
 
 ## Review a goal without a secretary
 
