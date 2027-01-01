@@ -20,6 +20,14 @@ baseline, 2 as the target and 4 as the current value. Open Review. Check that
 Goal measurements shows a change of −8 in the weekly review and Markdown report
 even if you have never saved a morning plan.
 
+## Compare planning tabs
+
+In Week, add an outcome and use **Edit outcome** to link a goal. Choose two
+cards, check one and verify the colored progress bar is half full. Visit Goals
+to see the result on its goal. Open Today and compare the workload with your
+capacity. Start the day, add a card and check the new bar in Review.
+Narrow the pane to check the stacked layout.
+
 ## Keep the week in sight
 
 Open [[Boards/Project]]. Set up Planning if needed. Add an outcome called

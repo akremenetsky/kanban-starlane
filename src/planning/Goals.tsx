@@ -1,9 +1,11 @@
 import { useState } from 'preact/compat';
+import { Horizon } from 'src/components/StarlaneArt';
 import { c } from 'src/components/helpers';
 import { t } from 'src/lang/helpers';
 
 import { goalHierarchy, goalProgress } from '../../packages/core/src/planning';
 import { GoalEditor, confidence, statuses } from './GoalEditor';
+import { AreaTag, areaColor } from './Progress';
 import type { PlanningStore } from './store';
 
 const percent = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 1 });
@@ -23,24 +25,30 @@ export function Goals({ store }: { store: PlanningStore }) {
   const activities = store.activities();
   return (
     <>
-      <button className={c('planning-new')} onClick={() => setEditing({})}>
-        {t('New goal')}
-      </button>
+      <header className={c('plan-heading')}>
+        <h2>{t('Goals')}</h2>
+        <button className={c('planning-new') + ' mod-cta'} onClick={() => setEditing({})}>
+          {t('New goal')}
+        </button>
+      </header>
+      {!data.goals.length && (
+        <article className={c('plan-empty')}>
+          <h3>{t('What would you like to achieve?')}</h3>
+          <Horizon />
+        </article>
+      )}
       <div className={c('planning-grid')}>
         {data.goals.map((goal) => {
           const p = goalProgress(goal, today, activities),
             area = data.areas.find((a) => a.id === goal.areaId),
             m = goal.metric;
+          const results = store.week.outcomes.filter((item) => item.goalId === goal.id);
           return (
-            <article key={goal.id}>
-              <small>
-                {area && /^#[0-9a-f]{6}$/i.test(area.color) && (
-                  <svg width="10" height="10" aria-hidden="true">
-                    <circle cx="5" cy="5" r="5" fill={area.color} />
-                  </svg>
-                )}{' '}
-                {area?.icon} {area?.name} · {statuses()[goal.status]}
-              </small>
+            <article key={goal.id} style={{ '--plan-color': areaColor(area) }}>
+              <div className={c('plan-meta')}>
+                <AreaTag area={area} label={t('Goals')} />
+                <small>{statuses()[goal.status]}</small>
+              </div>
               <h3>{goal.outcome}</h3>
               {goal.parentId && (
                 <p>
@@ -146,6 +154,14 @@ export function Goals({ store }: { store: PlanningStore }) {
                       </li>
                     ))}
                   </ul>
+                </div>
+              )}
+              {results.length > 0 && (
+                <div className={c('goal-results')}>
+                  <small>{t('Weekly focus')}</small>
+                  {results.map((r, i) => (
+                    <p key={i}>{r.result}</p>
+                  ))}
                 </div>
               )}
               <button onClick={() => setEditing({ id: goal.id })}>{t('Edit goal')}</button>

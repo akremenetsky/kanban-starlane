@@ -19,7 +19,10 @@ the beta* measures how many testers actually joined.
    of 9 on that date. On December 29, enter the new total of 18. The goal
    shows 36% progress.
 
-![Goals for offline reliability, beta testers and store assets with their targets and pace](../assets/goal-measurements.png)
+![Goals for offline reliability, beta testers and store assets with their targets and linked weekly outcomes](../assets/goal-measurements.png)
+
+A goal card shows the linked outcomes for the current week under **Weekly focus**.
+Completing the cards in an outcome does not change a numeric measurement.
 
 ### Choose a metric
 

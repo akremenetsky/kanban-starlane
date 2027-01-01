@@ -18,6 +18,9 @@ You can start from your boards even if you have no weekly plan.
 5. Choose **Start day**. Starlane saves the morning selection and capacity.
    The original selection stays available for review even if priorities change.
 
+The **Workload** bar compares the number of cards with your available capacity.
+The count still shows the full workload when it exceeds capacity.
+
 ### Leave room for interruptions
 
 **Suggested reserve** uses the average number of cards added after the start

@@ -13,8 +13,8 @@ or moving cards to a new list.
 3. Under that outcome, select **Choose card**, pick `Atlas launch.md`, then
    *Cache map tiles*. Repeat for *Test airplane mode*. A single outcome can
    include cards from several boards.
-4. If you have a [goal](goals.md) such as *Improve offline reliability*, select it under
-   **Outcome goal**. This gives the group context. Each card keeps its own
+4. If you have a [goal](goals.md) such as *Improve offline reliability*, expand
+   **Edit outcome** and select it under **Outcome goal**. This gives the group context. Each card keeps its own
    goal link.
 
 Two other outcomes for the same launch could be *Welcome new hikers* and
@@ -22,6 +22,10 @@ Two other outcomes for the same launch could be *Welcome new hikers* and
 store artwork. Each can have its own goal.
 
 ![Three weekly outcomes group ten cards on the Atlas launch board](../assets/weekly-outcomes.png)
+
+The colored bar on each outcome counts checked cards. **Workload** below the
+outcomes shows estimates and the share of completed cards across the week.
+Use **Edit outcome** to rename a result or change its goal.
 
 You can also right-click a board card and select **Add to weekly focus**.
 Starlane looks for an outcome with the same goal and creates a group if needed.
