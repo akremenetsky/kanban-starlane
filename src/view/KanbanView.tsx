@@ -15,7 +15,7 @@ import type { EditorController } from 'src/components/Editor/MarkdownEditor';
 import { Kanban } from 'src/components/Kanban';
 import { BasicMarkdownRenderer } from 'src/components/MarkdownRenderer/MarkdownRenderer';
 import { c } from 'src/components/helpers';
-import { FRONTMATTER_KEY, VIEW_ICON, VIEW_TYPE } from 'src/constants';
+import { FRONTMATTER_KEY, PLANNING_ICON, VIEW_ICON, VIEW_TYPE } from 'src/constants';
 import { getParentWindow } from 'src/dnd/util/getWindow';
 import { gotoNextDailyNote, gotoPrevDailyNote } from 'src/integrations/dailyNotes';
 import { t } from 'src/lang/helpers';
@@ -420,6 +420,12 @@ export class KanbanView extends TextFileView implements HoverParent {
         label: t('Filter'),
         onClick: () => this.emitter.emit('toggleFilter', undefined),
         className: c('filter-button'),
+      },
+      {
+        setting: 'show-planning',
+        icon: PLANNING_ICON,
+        label: t('Open planning'),
+        onClick: () => void this.plugin.planning.open(false),
       },
       {
         setting: 'show-view-as-markdown',

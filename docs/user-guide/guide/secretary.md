@@ -20,7 +20,7 @@ Choose the smallest setup that fits your task.
 | Try structured card commands on a test copy | [Experimental CLI and MCP](../automation/tools.md) |
 
 Run **Set up a secretary** from the command palette or open **Settings → Kanban
-Starlane → Planning help**. Starlane assembles the English instructions locally.
+Starlane → Planning → AI secretary**. Starlane assembles the English instructions locally.
 You can review them offline. The wizard does not send data, save your entries,
 grant access, test connectivity or schedule jobs. When you paste text into a chat,
 you share it with that provider.

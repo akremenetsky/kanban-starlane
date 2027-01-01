@@ -2502,6 +2502,77 @@ body:not(.native-scrollbars) .kanban-starlane__scroll-container::-webkit-scrollb
 .kanban-starlane__filter-plan {
   max-width: min(14em, 100%);
 }
+.kanban-starlane__star {
+  vertical-align: -0.12em;
+}
+.kanban-starlane__landscape,
+.kanban-starlane__horizon {
+  --sl-sun: #fffaf3;
+  --sl-far: #c6baf9;
+  --sl-mid: #9d89e7;
+  --sl-near: #7055c8;
+  display: block;
+  width: 100%;
+  height: auto;
+  color: #6643b8;
+  border-radius: var(--radius-m);
+
+  .theme-dark & {
+    --sl-sun: #564b82;
+    --sl-far: #615595;
+    --sl-mid: #514480;
+    --sl-near: #40326e;
+    color: #e2d6ff;
+  }
+}
+.kanban-starlane__landscape {
+  background: #e8e3ff;
+  .theme-dark & { background: #31294e; }
+}
+.kanban-starlane__planning.kanban-starlane__planning-setup {
+  max-width: 540px;
+  form { margin-bottom: var(--size-4-3); }
+}
+.kanban-starlane__review-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--size-4-2);
+  padding-inline-start: var(--size-4-3);
+  background: var(--background-secondary);
+  border-radius: var(--radius-m);
+  .kanban-starlane__horizon {
+    align-self: flex-end;
+    width: min(38%, 240px);
+  }
+}
+.kanban-starlane__planning-news {
+  display: grid;
+  gap: var(--size-4-3);
+
+  > section {
+    background-color: var(--background-secondary);
+    padding: var(--size-4-4);
+    border-radius: var(--radius-m);
+  }
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--size-4-2);
+    margin: 0;
+  }
+
+  h3 svg {
+    color: var(--interactive-accent);
+    vertical-align: middle;
+  }
+
+  > button {
+    justify-self: end;
+  }
+}
+
 .kanban-starlane__tour-example {
   padding: var(--size-4-4);
   margin-block: var(--size-4-4);

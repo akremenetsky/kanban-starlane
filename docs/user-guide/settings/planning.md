@@ -3,6 +3,9 @@
 Open **Settings → Kanban Starlane → Planning**. These preferences apply to the
 whole vault. You can [start planning](../guide/planning.md) without changing them.
 
+Choose **Open planning** for goals and weekly focus or **Set up a secretary**
+for the optional assistant. The plugin version and build ID appear above these actions.
+
 ## Show planning on cards
 
 On by default. Turn it off to hide planning controls in board and list views.
@@ -26,5 +29,5 @@ Existing goals keep their dates when you change this preference.
 ## Planning help
 
 Use **Planning help** in the global plugin settings to replay the
-[tour](../getting-started/tour.md) or to [set up a secretary](../automation/setup.md).
+[tour](../getting-started/tour.md) or choose **AI secretary** to [set up a secretary](../automation/setup.md).
 Both are optional. The wizard prepares instructions to copy into a private chat.

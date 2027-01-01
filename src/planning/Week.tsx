@@ -1,4 +1,5 @@
 import { useState } from 'preact/compat';
+import { Horizon, Star } from 'src/components/StarlaneArt';
 import { c } from 'src/components/helpers';
 import { t } from 'src/lang/helpers';
 
@@ -244,8 +245,7 @@ export function WeeklyPane({ store }: { store: PlanningStore }) {
     <>
       <div className={c('week-toolbar')}>
         <span>
-          <span aria-hidden="true">✦ </span>
-          {week.start}
+          <Star /> {week.start}
         </span>
         <button
           className={c('week-edit')}
@@ -259,7 +259,12 @@ export function WeeklyPane({ store }: { store: PlanningStore }) {
         <Week store={store} />
       ) : (
         <div className={c('week-summary')}>
-          {!week.outcomes.length && <p>{t('Add your first outcome in Edit week.')}</p>}
+          {!week.outcomes.length && (
+            <>
+              <Horizon />
+              <p>{t('Add your first outcome in Edit week.')}</p>
+            </>
+          )}
           {week.outcomes.map((group, i) => {
             const done = group.cards.filter((card) => store.describe(card)?.done).length;
             return (

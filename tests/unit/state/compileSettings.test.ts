@@ -21,6 +21,7 @@ describe('compileSettings', () => {
       'quick-actions': ['done', 'date', 'next-lane'],
       'show-add-list': true,
       'show-filter': true,
+      'show-planning': true,
       'tag-action': 'obsidian',
       'tag-colors': [],
     });

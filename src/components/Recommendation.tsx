@@ -4,6 +4,7 @@ import { RECOMMENDATION_PATH } from 'src/constants';
 import { t } from 'src/lang/helpers';
 import { type RecommendationData, readRecommendation } from 'src/shared/recommendation';
 
+import { Star } from './StarlaneArt';
 import { c } from './helpers';
 
 export interface RecommendationProps {
@@ -84,7 +85,9 @@ export function Recommendation({ app, scope, root = 'Starlane' }: Recommendation
   return (
     <div className={c('recommendation')} ref={ref}>
       <details open={scope === 'planning'}>
-        <summary>✦ {headline}</summary>
+        <summary>
+          <Star /> {headline}
+        </summary>
         <small>
           {current.source} · {scope} · {current.updated} → {current.expires}
         </small>

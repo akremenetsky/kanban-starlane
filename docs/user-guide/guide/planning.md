@@ -10,8 +10,10 @@ Creating, editing, dragging and archiving cards work with or without a plan.
 
 ## Start with one outcome
 
-1. Run **Open planning** from the command palette or select the star in the
-   ribbon. Opening the tab alone creates no note.
+1. Run **Open planning** from the command palette or select the four-point star
+   in the desktop board header or ribbon. By default it sits next to **Create
+   new board** in the ribbon. You can also use **Settings → Kanban Starlane →
+   Planning → Open planning**. Opening the tab alone creates no note.
 2. Choose a **Folder** and select **Set up planning**. The default location
    is `Starlane/Planning.md`.
 3. In **Week**, choose **Add outcome**. For example, name it *Make maps work

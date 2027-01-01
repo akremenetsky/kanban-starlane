@@ -5,7 +5,7 @@ Have a private chat ready with the provider you already use. You can complete
 all three steps offline and decide later whether to share the instructions.
 
 Open the command palette and choose **Set up a secretary**. You can also start
-from **Settings → Kanban Starlane → Planning help** or the last step of the
+from **Settings → Kanban Starlane → Planning → AI secretary** or the last step of the
 [tour](../getting-started/tour.md).
 
 ## 1. Choose your agent and scope

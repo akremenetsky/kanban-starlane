@@ -76,6 +76,7 @@ export function compileSettings(
     'show-board-settings': raw('show-board-settings') ?? true,
     'show-search': raw('show-search') ?? true,
     'show-filter': raw('show-filter') ?? true,
+    'show-planning': raw('show-planning') ?? true,
     'show-set-view': raw('show-set-view') ?? true,
     'tag-colors': raw('tag-colors') ?? [],
     'tag-sort': raw('tag-sort') ?? [],

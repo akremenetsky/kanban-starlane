@@ -1,8 +1,10 @@
 import { Notice } from 'obsidian';
 import { useEffect, useState } from 'preact/compat';
 import { Recommendation } from 'src/components/Recommendation';
+import { Horizon, Landscape } from 'src/components/StarlaneArt';
 import { c } from 'src/components/helpers';
 import { t } from 'src/lang/helpers';
+import { openSecretary } from 'src/settings/secretary';
 
 import {
   type CardRef,
@@ -206,10 +208,15 @@ function Review({ store }: { store: PlanningStore }) {
           }}
         />
       </label>
-      <h3>
-        {selected.start} — {selected.end}
-      </h3>
-      {days.length === 0 && <p>{t('No snapshots for this period.')}</p>}
+      <div className={c('review-heading')}>
+        <div>
+          <h3>
+            {selected.start} — {selected.end}
+          </h3>
+          {days.length === 0 && <p>{t('No snapshots for this period.')}</p>}
+        </div>
+        <Horizon />
+      </div>
       <Report
         store={store}
         key={selected.start + selected.end}
@@ -276,9 +283,15 @@ export function Workspace({ store, pinned }: { store: PlanningStore; pinned: boo
   const [tab, setTab] = useState('week');
   const [, update] = useState(0);
   useEffect(() => store.subscribe(() => update((v) => v + 1)), [store]);
+  const secretary = (
+    <button className={c('planning-secretary')} onClick={() => openSecretary(store.plugin.app)}>
+      {t('Set up a secretary')}
+    </button>
+  );
   if (!store.configured)
     return (
-      <div className={c('planning')}>
+      <div className={c('planning') + ' ' + c('planning-setup')}>
+        <Landscape />
         <h2>{t('Planning')}</h2>
         <p>{t('Choose a folder for Planning.md. Goals and plans work without an agent.')}</p>
         <form
@@ -301,6 +314,7 @@ export function Workspace({ store, pinned }: { store: PlanningStore; pinned: boo
             {t('Set up planning')}
           </button>
         </form>
+        {secretary}
       </div>
     );
   const tabs = { day: t('Today'), week: t('Week'), goals: t('Goals'), review: t('Review') };
@@ -319,6 +333,7 @@ export function Workspace({ store, pinned }: { store: PlanningStore; pinned: boo
             </button>
           ))}
           <button onClick={() => void store.open(true)}>{t('Pin week')}</button>
+          {secretary}
         </nav>
       )}
       {store.pendingMoves.length > 0 && (

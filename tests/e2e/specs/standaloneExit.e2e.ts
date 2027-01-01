@@ -113,6 +113,8 @@ it('reopens an offline completion and MCP retry with the same links and history 
 
     // This vault was never open in Obsidian while the independent processes wrote to it.
     await browser.reloadObsidian({ vault });
+    // The fresh offline vault opens the invitation after layout restoration.
+    await browser.$('button=Skip tour').waitForDisplayed();
     await resetWorkspace();
     await verifyDesktop(board, saved, true);
     await openBoard('Desktop.md');

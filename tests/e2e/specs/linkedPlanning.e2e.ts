@@ -158,6 +158,7 @@ it('keeps weekly focus, filters and edits scoped to a blocked linked epic member
   const member = await card(0, title);
   const star = cls('item-title-wrapper') + ' ' + cls('item-focus');
   await member.$(star).waitForDisplayed();
+  expect(await member.$(star).$('svg path[fill="currentColor"]').isExisting()).toBe(true);
   expect((await member.getCSSProperty('border-left-color')).parsed.hex).toBe('#e93147');
   expect((await member.getCSSProperty('border-bottom-color')).parsed.hex).toBe('#e5484d');
   for (const id of ['epic', 'blocked', 'date', 'relations']) {

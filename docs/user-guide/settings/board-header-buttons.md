@@ -9,6 +9,8 @@ Hide any of the buttons shown in a board's header. All are on by default:
 - **Search…**
 - **Filter** — filter cards by tags and boards, see
   [Filtering by tags and boards](../guide/search.md#filtering-by-tags-and-boards)
+- **Open planning** — the four-point star opens [Planning](../guide/planning.md).
+  Hiding it here leaves the ribbon shortcut available.
 - **Board view**
 
 Default header:

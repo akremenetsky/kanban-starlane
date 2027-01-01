@@ -4,6 +4,7 @@ import { JSX, memo } from 'preact/compat';
 import { Icon } from 'src/components/Icon/Icon';
 import { KanbanContext } from 'src/components/context';
 import { c } from 'src/components/helpers';
+import { PLANNING_ICON } from 'src/constants';
 import { Path } from 'src/dnd/types';
 import { t } from 'src/lang/helpers';
 import { Item } from 'src/model/types';
@@ -76,7 +77,7 @@ function actionButton(
     case 'focus':
       if (focus === undefined) return null;
       return {
-        icon: 'lucide-sparkle',
+        icon: PLANNING_ICON,
         label: focusLabel(focus),
         pressed: focus,
         run: () => void planAction('toggle', stateManager, boardModifiers, item),
@@ -232,7 +233,7 @@ export const QuickActions = memo(function QuickActions(props: QuickActionsProps)
               button.run(atButton(e, e.currentTarget));
             }}
           >
-            {action === 'focus' ? '✦' : <Icon name={button.icon} />}
+            <Icon name={button.icon} />
           </button>
         );
       })}

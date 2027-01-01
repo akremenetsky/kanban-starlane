@@ -56,6 +56,7 @@ export async function freshVault(locale: 'en' | 'ru', mobile = false) {
   const invitation = browser.$('.modal-content');
   await invitation.waitForDisplayed();
   await invitation.waitForStable();
+  expect(await invitation.$(cls('landscape')).getAttribute('aria-hidden')).toBe('true');
   expect(await invitation.getText()).toContain(
     locale === 'ru' ? 'Добро пожаловать в Starlane' : 'Welcome to Starlane'
   );
@@ -76,6 +77,10 @@ export async function waitForStarlane() {
         ({ app }) => !!(app.plugins.plugins['kanban-starlane'] as KanbanPlugin)?.planning
       ),
     { timeout: 10000, timeoutMsg: 'Starlane did not finish loading' }
+  );
+  // Restoring a workspace can finish after plugin registration and open startup dialogs.
+  await browser.executeObsidian(
+    ({ app }) => new Promise<void>((resolve) => app.workspace.onLayoutReady(() => resolve()))
   );
 }
 

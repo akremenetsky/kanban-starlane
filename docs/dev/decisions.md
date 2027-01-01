@@ -3,6 +3,14 @@
 Short records of decisions that shape the project. Newest first. Add an entry when a
 decision is not obvious from the code (format changes, dependencies, trade-offs).
 
+## 2026-12-31 — Introduce planning once per vault
+
+Development builds share a manifest version. Use a feature-specific flag in plugin
+settings so upgrading an existing setup shows the planning announcement once.
+A vault without saved settings gets the welcome tour invitation instead. Neither
+dialog creates planning notes. Register the four-point star immediately after
+the new board action and leave saved ribbon customizations to Obsidian.
+
 ## 2026-12-30 — Share cross-board relations and epic memberships in one note
 
 The owner chose a single vault note, [Card links](board-format.md#links-between-boards).

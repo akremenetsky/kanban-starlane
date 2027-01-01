@@ -53,6 +53,7 @@ import {
   storedDatePosition,
 } from './defaults';
 import { createSearchSelect, getListOptions } from './searchSelect';
+import { secretarySettings } from './secretary';
 import { KanbanSettings, QUICK_ACTIONS, QuickAction } from './types';
 
 export function renderSettings(ctx: SettingsContext, title: string) {
@@ -67,19 +68,16 @@ export function renderSettings(ctx: SettingsContext, title: string) {
         ),
   });
 
-  renderGeneral(ctx);
-  renderQuickActions(ctx);
-  renderCardSize(ctx);
-  renderCardRelations(ctx);
-  renderCardEpics(ctx);
-  renderTags(ctx);
-  renderDates(ctx);
-  renderArchive(ctx);
-  renderInlineMetadata(ctx);
-  renderLinkedMetadata(ctx);
-  renderHeaderButtons(ctx);
   if (!local) {
+    containerEl.createEl('small', {
+      text: ctx.manager.plugin.manifest.version + ' · ' + t('Build') + ' ' + 'SLBUILDID0',
+    });
     heading(ctx, t('Planning'));
+    secretarySettings(
+      containerEl,
+      ctx.manager.app,
+      () => void ctx.manager.plugin.planning.open(false)
+    );
     toggleSetting(ctx, 'planning-enabled', {
       name: t('Show planning on cards'),
       desc: t('Hiding planning controls keeps goals, weekly focus and daily tracking active.'),
@@ -109,6 +107,17 @@ export function renderSettings(ctx: SettingsContext, title: string) {
       ],
     });
   }
+  renderGeneral(ctx);
+  renderQuickActions(ctx);
+  renderCardSize(ctx);
+  renderCardRelations(ctx);
+  renderCardEpics(ctx);
+  renderTags(ctx);
+  renderDates(ctx);
+  renderArchive(ctx);
+  renderInlineMetadata(ctx);
+  renderLinkedMetadata(ctx);
+  renderHeaderButtons(ctx);
 }
 
 function renderGeneral(ctx: SettingsContext) {
@@ -636,6 +645,7 @@ function renderHeaderButtons(ctx: SettingsContext) {
     ['show-board-settings', t('Open board settings')],
     ['show-search', t('Search...')],
     ['show-filter', t('Filter')],
+    ['show-planning', t('Open planning')],
     ['show-set-view', t('Board view')],
   ];
 

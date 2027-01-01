@@ -162,6 +162,7 @@ it('shows both ends of a cross-board blocker even with identical block IDs', asy
   await resetWorkspace();
   await browser.reloadObsidian({ plugins: ['kanban-starlane'] });
   await waitForStarlane();
+  await browser.$('button=Skip tour').waitForDisplayed();
   // Restart also restores the welcome dialog in the disposable profile.
   await resetWorkspace();
   await openBoard(from);
