@@ -1,4 +1,4 @@
-# Starlane secretary kit 1.0.0
+# Starlane secretary kit 1.1.0
 
 This optional kit works with a private chat and summaries you choose to share. It does
 not install a connector, grant vault access or register scheduled jobs. You can try the
@@ -13,6 +13,10 @@ node agent-kit/compose.mjs hermes
 node agent-kit/compose.mjs openclaw
 node agent-kit/compose.mjs generic
 ```
+
+The command targets the current agent. For a separate Hermes agent, use the
+Obsidian wizard and select **Use a separate Hermes agent**. The installation
+instructions are separate from the skill so they do not repeat on scheduled runs.
 
 Alternatively, paste [the shared skill](starlane-secretary/SKILL.md) followed by the
 [Hermes](providers/hermes.md), [OpenClaw](providers/openclaw.md) or

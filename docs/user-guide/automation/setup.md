@@ -12,6 +12,14 @@ from **Settings → Kanban Starlane → Planning → AI secretary** or the last 
 
 - Under **External agent**, choose **Hermes** for Hermes Agent, **OpenClaw**
   or **Other agent** for a general prompt.
+- Hermes uses the current agent by default. Turn on **Use a separate Hermes agent**
+  to propose a new or existing agent by name. Keep `starlane-bot` or enter another
+  identifier. The wizard accepts Latin letters, digits, hyphens and underscores,
+  starting with a letter or digit. The name `default` is reserved for the current
+  setup path. Hermes checks whether the name is available and supported.
+- Change **Access profile** to see which actions require confirmation. With
+  **Forbid all edits** on, the description explains the read-only rule for all
+  profiles. Turn it off to see the selected profile's rules again.
 - For a first conversation, change **Access profile** from **Assistant** to
   **Advisor** and turn on **Forbid all edits**. Review [permissions](permissions.md)
   before granting tools.
@@ -20,6 +28,10 @@ from **Settings → Kanban Starlane → Planning → AI secretary** or the last 
   which board it means. Keep personal paths, passwords and tokens out of the wizard.
 
 ![Hermes with the Advisor profile, Forbid all edits enabled and no board aliases](../assets/secretary-advisor.png)
+
+The Hermes agent determines where the skill, memory and reminders belong. The
+access profile describes what that agent should ask you to approve. Separate
+agent state alone cannot restrict file access. Review actual tool permissions.
 
 Choose **Next step**.
 
@@ -36,18 +48,33 @@ with the provider separately. Choose **Next step**.
 
 ## 3. Review and copy
 
-Read **Agent instructions**. The first part lists your preferences. Check the
-aliases, time zone and routines. An empty `routines` list means manual mode.
-Use **Previous step** to correct a choice.
+Check the agent, access profile, sources, private destination, time zone and
+proposed reminders in the summary. **No reminders** means manual planning.
+Use **Previous step** to correct a choice. Expand **View instructions** to inspect
+the full English prompt.
 
-Choose **Copy instructions**. If clipboard access fails, copy the selected text
-manually. Choose **Done** to close the wizard. Starlane discards the form entries
-when you close it.
+![Review of a read-only setup with three proposed reminders](../assets/secretary-summary.png)
 
-Paste the English instructions into the intended private chat. Ask the assistant
-to reply in your preferred language. It should offer to choose a goal, review a
-project or plan today, asking one question at a time. You can decline to save the
-instructions as a reusable skill and keep working in this chat.
+Choose **Copy instructions** even if the details are collapsed. If clipboard
+access fails, copy the selected text manually. **Close** discards the form entries.
+The wizard sends nothing and creates no agent or scheduled jobs.
+
+## Installation and first conversation
+
+Paste the instructions into a private chat. For a separate Hermes agent, confirm
+whether to create the proposed agent or reuse an existing one. Check its model
+and tools before approving changes. If the provider cannot switch to the target,
+open that agent's session yourself and verify the skill there.
+
+The prompt asks the agent to reuse a matching skill, review differences before
+updates and preserve local changes. Verify the skill loads in a fresh session.
+You can also decline installation and plan manually. Approve reminders separately.
+Check for matching jobs, including paused ones, before adding any.
+
+In the target session, start with a goal, an existing project or just today.
+For a goal, agree on what success looks like and how to measure it. Choose one
+weekly outcome and a concrete action for today. You can do this from your own
+summary without giving the agent access to boards.
 
 ## Check your agent's capabilities
 

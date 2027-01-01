@@ -6,6 +6,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 ## Unreleased
 
 ### Added
+- Review secretary preferences before copying instructions. Hermes can use the current agent or request a separate one. Secretary kit 1.1.0 separates installation from planning, checks for existing skills and reminders, and guides a goal into a weekly outcome and today's action.
 - Use the filled Starlane star for planning and weekly focus. The welcome, update, planning setup, empty weekly sidebar and review screens now include illustrations in light and dark colors.
 - Discover goals and the optional AI secretary in a one-time update dialog and at the top of plugin settings. Open Planning from the four-point star beside the new board button or in a board header.
 - Group cards from several boards under one epic. Track their combined progress with the epic's size weights. Sync `Starlane/Card links.md` with the boards to keep these connections.
@@ -46,6 +47,7 @@ All notable changes to Kanban Starlane. Kanban Starlane is a modified version of
 - Narrow cards now group extra header and footer details under **+N**. Open the counter to use the hidden actions.
 
 ### Fixed
+- The AI secretary wizard now explains the selected access profile immediately and shows when read-only mode overrides it.
 - Inserting a list works after Obsidian restores a board tab without its list collapse settings.
 - The offline secretary checker flags missing access evidence for selected boards, invalid schedules and ambiguous job names. It checks the recipient, permissions and next run of every active duplicate.
 - Standalone writes keep history in its original position when a hand-edited board stores relations before it.

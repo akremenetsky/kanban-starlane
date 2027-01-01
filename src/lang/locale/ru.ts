@@ -111,11 +111,38 @@ const lang: Partial<Lang> = {
   'Weekly focus': 'Фокус недели',
   'Weekly review': 'Обзор недели',
   'Period review': 'Итоги периода',
+  'Use a separate Hermes agent': 'Использовать отдельного агента Hermes',
+  'Ask Hermes to create or reuse an agent with its own memory and schedule.':
+    'Попросить Hermes создать нового или выбрать существующего агента со своей памятью и расписанием.',
+  'Hermes agent name': 'Имя агента Hermes',
+  'Choose a separate name using letters, numbers, hyphens or underscores. Start with a letter or number.':
+    'Выбери отдельное имя из латинских букв, цифр, дефисов и подчёркиваний. Начни с буквы или цифры.',
+  'Current agent': 'Текущий агент',
+  'Read-only': 'Только чтение',
+  'Manual summary only': 'Только ручная сводка',
+  'Ask first': 'Уточнить у меня',
+  'Proposed reminders': 'Предлагаемые напоминания',
+  'No reminders': 'Без напоминаний',
+  Weekdays: 'По будням',
+  'On Mondays': 'По понедельникам',
+  'On Fridays': 'По пятницам',
+  'Last day of each agreed period': 'В последний день каждого согласованного периода',
+  'Board aliases do not grant access. Confirm permissions with your agent.':
+    'Псевдонимы не дают доступа к доскам. Согласуй права с агентом.',
+  'No boards selected. The agent can plan from a summary you provide.':
+    'Доски не выбраны. Расскажи агенту о задачах, чтобы составить план.',
+  'View instructions': 'Посмотреть инструкции',
   'External agent': 'Внешний агент',
   'Other agent': 'Другой агент',
   'Access profile': 'Уровень доступа',
-  'Advisor asks before direct edits. Assistant can perform requested tasks. Autonomous can also propose and apply plan changes. Goal edits and deletion always require approval or stay disabled.':
-    'Советник спрашивает перед правкой. Помощник выполняет поручения. Самостоятельный агент также может менять план по своей инициативе. Удаление и изменение целей требуют подтверждения или запрещены.',
+  'Advisor asks before editing a task you specify. It cannot act on its own, edit goals or delete anything.':
+    'Советник запрашивает подтверждение перед правкой задачи по вашей просьбе. Ему запрещено вносить изменения по своей инициативе, менять цели и удалять данные.',
+  'Assistant edits tasks on request. It asks before making changes on its own, editing goals or deleting anything.':
+    'Помощник меняет задачи по вашей просьбе. Для изменений по своей инициативе, правки целей и удаления данных он запрашивает подтверждение.',
+  'Autonomous can change tasks and plans on its own. It asks before editing goals or deleting anything.':
+    'Самостоятельный агент может менять задачи и планы по своей инициативе. Для правки целей и удаления данных он запрашивает подтверждение.',
+  'Read-only applies to every profile. The agent may read approved sources and make suggestions. All edits and deletions are forbidden.':
+    'Для всех профилей действует режим «Только чтение». Агент может читать разрешённые источники и давать рекомендации. Любые изменения и удаления запрещены.',
   Advisor: 'Советник',
   Assistant: 'Помощник',
   Autonomous: 'Самостоятельный',

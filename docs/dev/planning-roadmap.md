@@ -27,6 +27,8 @@ of the roadmap. Use isolated test profiles. Keep ordinary plugin installation un
 
 | Delivery | Evidence at checkpoint | Remaining work |
 | --- | --- | --- |
+| Secretary setup and handoff | Local `feature/planning-discovery` adds an optional Hermes target, localized review and secretary kit 1.1.0. Installation instructions stay outside the saved skill. | Offline tests cover prompt and wizard behavior. Actual provider installation, handoff and job reuse remain unverified. |
+| Secretary access hints | Local `feature/planning-discovery` updates the access description on profile and read-only changes. Prompt generation and tool permissions are unchanged | Keep descriptions aligned with the permission table |
 | Starlane artwork | Local `feature/planning-discovery` uses the original filled SVG star and two landscapes from the approved mockups. The welcome and update gates are unchanged | Check the palette with custom themes |
 | Planning discovery | Local `feature/planning-discovery` adds upgrade news, adjacent ribbon and board stars, settings shortcuts and build identification. Settings, secretary and upgrade from 0.4.0 passed on Obsidian 1.8.7 and 1.16.2, including desktop mobile emulation for upgrades | Verify saved ribbon order on customized installations. No release or push authorized for this change |
 | Specification and core workspace | Merged #41 and #42, shared card sizes, move policy, JSON codec, Node tests | Continue extracting shared operations |

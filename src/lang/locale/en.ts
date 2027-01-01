@@ -109,11 +109,38 @@ const en = {
   'Weekly focus': 'Weekly focus',
   'Weekly review': 'Weekly review',
   'Period review': 'Period review',
+  'Use a separate Hermes agent': 'Use a separate Hermes agent',
+  'Ask Hermes to create or reuse an agent with its own memory and schedule.':
+    'Ask Hermes to create or reuse an agent with its own memory and schedule.',
+  'Hermes agent name': 'Hermes agent name',
+  'Choose a separate name using letters, numbers, hyphens or underscores. Start with a letter or number.':
+    'Choose a separate name using letters, numbers, hyphens or underscores. Start with a letter or number.',
+  'Current agent': 'Current agent',
+  'Read-only': 'Read-only',
+  'Manual summary only': 'Manual summary only',
+  'Ask first': 'Ask first',
+  'Proposed reminders': 'Proposed reminders',
+  'No reminders': 'No reminders',
+  Weekdays: 'Weekdays',
+  'On Mondays': 'On Mondays',
+  'On Fridays': 'On Fridays',
+  'Last day of each agreed period': 'Last day of each agreed period',
+  'Board aliases do not grant access. Confirm permissions with your agent.':
+    'Board aliases do not grant access. Confirm permissions with your agent.',
+  'No boards selected. The agent can plan from a summary you provide.':
+    'No boards selected. The agent can plan from a summary you provide.',
+  'View instructions': 'View instructions',
   'External agent': 'External agent',
   'Other agent': 'Other agent',
   'Access profile': 'Access profile',
-  'Advisor asks before direct edits. Assistant can perform requested tasks. Autonomous can also propose and apply plan changes. Goal edits and deletion always require approval or stay disabled.':
-    'Advisor asks before direct edits. Assistant can perform requested tasks. Autonomous can also propose and apply plan changes. Goal edits and deletion always require approval or stay disabled.',
+  'Advisor asks before editing a task you specify. It cannot act on its own, edit goals or delete anything.':
+    'Advisor asks before editing a task you specify. It cannot act on its own, edit goals or delete anything.',
+  'Assistant edits tasks on request. It asks before making changes on its own, editing goals or deleting anything.':
+    'Assistant edits tasks on request. It asks before making changes on its own, editing goals or deleting anything.',
+  'Autonomous can change tasks and plans on its own. It asks before editing goals or deleting anything.':
+    'Autonomous can change tasks and plans on its own. It asks before editing goals or deleting anything.',
+  'Read-only applies to every profile. The agent may read approved sources and make suggestions. All edits and deletions are forbidden.':
+    'Read-only applies to every profile. The agent may read approved sources and make suggestions. All edits and deletions are forbidden.',
   Advisor: 'Advisor',
   Assistant: 'Assistant',
   Autonomous: 'Autonomous',

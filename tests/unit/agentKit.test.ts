@@ -13,7 +13,7 @@ describe('secretary installation prompt', () => {
     (provider) => {
       const prompt = render(provider);
       expect(prompt).toContain('name: starlane-secretary');
-      expect(prompt).toContain('Starlane secretary 1.0.0');
+      expect(prompt).toContain('Starlane secretary 1.1.0');
       expect(prompt).toContain('## ' + provider);
       for (const section of [
         'First conversation',
@@ -26,6 +26,12 @@ describe('secretary installation prompt', () => {
       ]) {
         expect(prompt).toContain('## ' + section);
       }
+      const setup = prompt.split('--- BEGIN SKILL.md ---')[0];
+      expect(setup).toContain('Reuse an identical installation');
+      expect(setup).toContain('Never overwrite local changes');
+      expect(setup).not.toContain('Begin with First conversation now');
+      expect(prompt).toContain('one weekly outcome');
+      expect(prompt).toContain('including paused jobs');
       expect(prompt).toContain('manual mode');
       expect(prompt).toContain('one question at a time');
       expect(prompt).toContain('4/8');

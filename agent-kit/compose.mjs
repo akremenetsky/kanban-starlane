@@ -13,9 +13,7 @@ const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8').trim
 
 console.log(
   [
-    'Use the enclosed skill for our planning conversation. Begin with First conversation now. ' +
-      'Before saving anything, ask permission. If approved, save the full skill including the ' +
-      'provider section as SKILL.md and verify it is available to subsequent sessions.',
+    read('setup.md'),
     '--- BEGIN SKILL.md ---',
     read('starlane-secretary/SKILL.md'),
     read(`providers/${provider}.md`),
