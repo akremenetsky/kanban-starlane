@@ -8,7 +8,7 @@ const render = (provider: string) =>
   });
 
 describe('secretary installation prompt', () => {
-  it.each(['hermes', 'openclaw', 'generic'])(
+  it.each(['hermes', 'openclaw', 'opencode', 'generic'])(
     'includes a complete portable %s skill',
     (provider) => {
       const prompt = render(provider);
@@ -44,7 +44,16 @@ describe('secretary installation prompt', () => {
   it('keeps platform capabilities scoped to the selected provider', () => {
     expect(render('hermes')).toContain('cronjob_manage');
     expect(render('openclaw')).toContain('Gateway');
-    expect(render('generic')).not.toMatch(/cronjob_manage|Gateway/);
+    const opencode = render('opencode');
+    expect(opencode).toContain('.opencode/skills/starlane-secretary/SKILL.md');
+    expect(opencode).toContain('primary agent');
+    expect(opencode).toContain('OpenCode 2.x');
+    expect(opencode).toContain('agents.<id>.permissions');
+    expect(opencode).toContain('@starlane-secretary');
+    expect(opencode).toContain('Do not promise an automatic greeting');
+    expect(opencode).toContain('private delivery');
+    expect(opencode).not.toMatch(/cronjob_manage|Gateway/);
+    expect(render('generic')).not.toMatch(/cronjob_manage|Gateway|OpenCode/i);
   });
   it('rejects unknown providers instead of interpolating paths', () => {
     expect(() => render('../README')).toThrow(/unknown provider/i);

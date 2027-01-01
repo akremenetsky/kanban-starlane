@@ -175,7 +175,7 @@ describe('optional planning assistant', function () {
     await browser.keys('Escape');
   });
 
-  for (const provider of ['openclaw', 'generic']) {
+  for (const provider of ['openclaw', 'opencode', 'generic']) {
     it('checks support before requesting a separate agent for ' + provider, async () => {
       await browser.executeObsidianCommand('kanban-starlane:open-secretary');
       const wizard = browser.$(cls('secretary'));
@@ -196,8 +196,14 @@ describe('optional planning assistant', function () {
       expect(text).toContain('Never install in the initiating agent');
       expect(text).not.toMatch(/hermes/i);
       expect(text).toContain('## ' + provider);
-      if (provider === 'generic') expect(text).not.toMatch(/openclaw|gateway/i);
-      else expect(text).toContain('Do not change Gateway');
+      if (provider === 'openclaw') expect(text).toContain('Do not change Gateway');
+      else expect(text).not.toMatch(/openclaw|gateway/i);
+      if (provider === 'opencode') {
+        expect(await wizard.$(cls('secretary-summary')).getText()).toContain(
+          'OpenCode · weekly-coach'
+        );
+        expect(text).toContain('.opencode/skills/starlane-secretary/SKILL.md');
+      }
       await browser.keys('Escape');
     });
   }

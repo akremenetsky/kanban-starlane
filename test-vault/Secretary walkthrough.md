@@ -4,7 +4,10 @@
    back and forth between steps. Press Escape. No example boards should appear.
 2. Run **Set up a secretary**. Choose OpenClaw, disable the reminders and select
    read-only mode. Inspect the preview for the chosen provider and empty routines.
-3. Close the wizard. Nothing has been sent or scheduled. No real agent is required.
+3. Go back, choose OpenCode and request a separate agent named `weekly-coach`.
+   Check the summary, then expand the instructions. Look for `## opencode` and
+   the project skill path. OpenClaw Gateway instructions should be absent.
+4. Close the wizard. Nothing has been sent or scheduled. No real agent is required.
 
 ## Review a goal without a secretary
 

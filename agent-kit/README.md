@@ -11,6 +11,7 @@ From the repository root, run **one** command with Node.js to print a copyable p
 ```sh
 node agent-kit/compose.mjs hermes
 node agent-kit/compose.mjs openclaw
+node agent-kit/compose.mjs opencode
 node agent-kit/compose.mjs generic
 ```
 
@@ -20,7 +21,7 @@ support before proceeding and ask for a new choice if unavailable. The installat
 instructions are separate from the skill so they do not repeat on scheduled runs.
 
 Alternatively, paste [the shared skill](starlane-secretary/SKILL.md) followed by the
-[Hermes](providers/hermes.md), [OpenClaw](providers/openclaw.md) or
+[Hermes](providers/hermes.md), [OpenClaw](providers/openclaw.md), [OpenCode](providers/opencode.md) or
 [generic](providers/generic.md) section and ask the agent to start First conversation.
 The ordinary Obsidian plugin installation is unchanged.
 
@@ -55,5 +56,6 @@ local customizations and verify each job's reference and permissions. Keep pause
 paused. To disconnect, stop the provider's scheduled jobs, revoke grants and remove the
 saved skill separately. Removing a plugin cannot stop an external scheduler.
 
-Provider references: [Hermes scheduled tasks](https://hermesagent.com/docs/user-guide/features/cron)
-and [OpenClaw automations](https://docs.openclaw.ai/automation/cron-jobs).
+Provider references: [Hermes scheduled tasks](https://hermesagent.com/docs/user-guide/features/cron),
+[OpenClaw automations](https://docs.openclaw.ai/automation/cron-jobs),
+[OpenCode agents](https://opencode.ai/docs/agents/) and [OpenCode skills](https://opencode.ai/docs/skills/).
